@@ -22,7 +22,7 @@ public class HoaDon {
     private LocalDateTime ngayLap;
     private String trangThai;
     private String phuongThucTT;
-    private BigDecimal tienKhachDua;   // chỉ có khi trả tiền mặt, chuyển khoản để null
+    private BigDecimal tienKhachDua;
     private BigDecimal tienThua;       // tiền mặt: tienKhachDua - tongTien
     private BigDecimal tongTien;
 
@@ -45,7 +45,8 @@ public class HoaDon {
         setPhuongThucTT(phuongThucTT);
         setTienKhachDua(tienKhachDua);
         setTienThua(tienThua);
-        setTongTien(tongTien);
+//        
+        setTongTien(tongTien); 
         setKhachHang(khachHang);
         setNhanVien(nhanVien);
     }
