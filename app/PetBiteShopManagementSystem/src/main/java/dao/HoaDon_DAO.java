@@ -62,6 +62,207 @@ public class HoaDon_DAO {
         }
         return dshd;
     }
+ // Lấy 20 hóa đơn gần nhất để hiển thị ban đầu khi mở chức năng tra cứu
+    public ArrayList<Object[]> getTop20HoaDonGanNhat() {
+        ArrayList<Object[]> dshd = new ArrayList<Object[]>();
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        PreparedStatement statement = null;
+        try {
+            String sql = "SELECT TOP 20 h.maHD, h.ngayLap, kh.hoTen AS tenKH, nv.hoTen AS tenNV, " +
+                         "h.phuongThucTT, h.tongTien, h.trangThai " +
+                         "FROM HoaDon h " +
+                         "JOIN KhachHang kh ON h.maKH = kh.maKH " +
+                         "JOIN NhanVien nv ON h.maNV = nv.maNV " +
+                         "ORDER BY h.ngayLap DESC, h.maHD DESC";
+            statement = con.prepareStatement(sql);
+            ResultSet rs = statement.executeQuery();
+
+            while (rs.next()) {
+                Object[] row = {
+                    rs.getString(1),
+                    rs.getString(2),
+                    rs.getString(3),
+                    rs.getString(4),
+                    rs.getString(5),
+                    rs.getDouble(6),
+                    rs.getString(7),
+                    "Chi tiết"
+                };
+                dshd.add(row);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (statement != null) statement.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return dshd;
+    }
+
+    // Tìm kiếm hóa đơn theo mã HD hoặc tên khách hàng (lấy tối đa 20 kết quả gần nhất nếu rỗng)
+    public ArrayList<Object[]> timKiemHoaDon(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return getTop20HoaDonGanNhat();
+        }
+
+        ArrayList<Object[]> dshd = new ArrayList<Object[]>();
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        PreparedStatement statement = null;
+        try {
+            String sql = "SELECT h.maHD, h.ngayLap, kh.hoTen AS tenKH, nv.hoTen AS tenNV, " +
+                         "h.phuongThucTT, h.tongTien, h.trangThai " +
+                         "FROM HoaDon h " +
+                         "JOIN KhachHang kh ON h.maKH = kh.maKH " +
+                         "JOIN NhanVien nv ON h.maNV = nv.maNV " +
+                         "WHERE h.maHD LIKE ? OR kh.hoTen LIKE ? " +
+                         "ORDER BY h.ngayLap DESC, h.maHD DESC";
+            statement = con.prepareStatement(sql);
+            String pattern = "%" + keyword.trim() + "%";
+            statement.setString(1, pattern);
+            statement.setString(2, pattern);
+            ResultSet rs = statement.executeQuery();
+
+            while (rs.next()) {
+                Object[] row = {
+                    rs.getString(1),
+                    rs.getString(2),
+                    rs.getString(3),
+                    rs.getString(4),
+                    rs.getString(5),
+                    rs.getDouble(6),
+                    rs.getString(7),
+                    "Chi tiết"
+                };
+                dshd.add(row);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (statement != null) statement.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return dshd;
+    }
+ // Lấy tổng số hóa đơn trong cơ sở dữ liệu
+    public int demTongSoHoaDon() {
+        int tong = 0;
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        PreparedStatement statement = null;
+        try {
+            String sql = "SELECT COUNT(*) FROM HoaDon";
+            statement = con.prepareStatement(sql);
+            ResultSet rs = statement.executeQuery();
+            if (rs.next()) {
+                tong = rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (statement != null) statement.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return tong;
+    }
+
+ // Lọc hóa đơn theo từ khóa, mốc thời gian nhanh hoặc khoảng ngày (yyyy-MM-dd)
+    public ArrayList<Object[]> locHoaDon(String keyword, String mucThoiGian, String tuNgay, String denNgay) {
+        ArrayList<Object[]> dshd = new ArrayList<Object[]>();
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        PreparedStatement statement = null;
+
+        boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
+        boolean hasTuNgay = tuNgay != null && !tuNgay.trim().isEmpty();
+        boolean hasDenNgay = denNgay != null && !denNgay.trim().isEmpty();
+
+        boolean isTop20Mode = ("20 gần đây nhất".equals(mucThoiGian) || mucThoiGian == null)
+                && !hasKeyword && !hasTuNgay && !hasDenNgay;
+
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT ");
+        if (isTop20Mode) {
+            sql.append("TOP 20 ");
+        }
+        sql.append("h.maHD, h.ngayLap, kh.hoTen AS tenKH, nv.hoTen AS tenNV, ")
+           .append("h.phuongThucTT, h.tongTien, h.trangThai ")
+           .append("FROM HoaDon h ")
+           .append("JOIN KhachHang kh ON h.maKH = kh.maKH ")
+           .append("JOIN NhanVien nv ON h.maNV = nv.maNV ")
+           .append("WHERE 1=1 ");
+
+        ArrayList<Object> params = new ArrayList<>();
+
+        if (hasKeyword) {
+            sql.append("AND (h.maHD LIKE ? OR kh.hoTen LIKE ?) ");
+            String kw = "%" + keyword.trim() + "%";
+            params.add(kw);
+            params.add(kw);
+        }
+
+        if ("Hôm nay".equals(mucThoiGian)) {
+            sql.append("AND CAST(h.ngayLap AS DATE) = CAST(GETDATE() AS DATE) ");
+        } else if ("7 ngày qua".equals(mucThoiGian)) {
+            sql.append("AND CAST(h.ngayLap AS DATE) >= DATEADD(DAY, -6, CAST(GETDATE() AS DATE)) ")
+               .append("AND CAST(h.ngayLap AS DATE) <= CAST(GETDATE() AS DATE) ");
+        } else if ("30 ngày qua".equals(mucThoiGian)) {
+            sql.append("AND CAST(h.ngayLap AS DATE) >= DATEADD(DAY, -29, CAST(GETDATE() AS DATE)) ")
+               .append("AND CAST(h.ngayLap AS DATE) <= CAST(GETDATE() AS DATE) ");
+        } else {
+            if (hasTuNgay) {
+                sql.append("AND CAST(h.ngayLap AS DATE) >= ? ");
+                params.add(tuNgay.trim());
+            }
+            if (hasDenNgay) {
+                sql.append("AND CAST(h.ngayLap AS DATE) <= ? ");
+                params.add(denNgay.trim());
+            }
+        }
+
+        sql.append("ORDER BY h.ngayLap DESC, h.maHD DESC");
+
+        try {
+            statement = con.prepareStatement(sql.toString());
+            for (int i = 0; i < params.size(); i++) {
+                statement.setObject(i + 1, params.get(i));
+            }
+            ResultSet rs = statement.executeQuery();
+
+            while (rs.next()) {
+                Object[] row = {
+                    rs.getString(1),
+                    rs.getString(2),
+                    rs.getString(3),
+                    rs.getString(4),
+                    rs.getString(5),
+                    rs.getDouble(6),
+                    rs.getString(7),
+                    "Chi tiết"
+                };
+                dshd.add(row);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (statement != null) statement.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return dshd;
+    }
 
     // ==========================================
     // 2. PHẦN DÀNH CHO BÁN HÀNG & THANH TOÁN
