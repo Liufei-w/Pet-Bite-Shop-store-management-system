@@ -67,9 +67,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     // Thông tin cửa hàng & cấu hình PayOS (lấy trên my.payos.vn)
     private static final String TEN_CUA_HANG = "PET BITE SHOP";
-    private static final String PAYOS_CLIENT_ID = "YOUR_CLIENT_ID";
-    private static final String PAYOS_API_KEY = "YOUR_API_KEY";
-    private static final String PAYOS_CHECKSUM_KEY = "YOUR_CHECKSUM_KEY";
+    private static final String PAYOS_CLIENT_ID = "152f07fd-2ba6-4cbe-844f-635f361fc04a";
+    private static final String PAYOS_API_KEY = "c6c041c9-095c-4111-a1f9-c0fdb2256139";
+    private static final String PAYOS_CHECKSUM_KEY = "f1d8bee29b2ca3dbab6e95c3013d82ea0b68075772892929c5469db29f6b3a63";
 
     private final DecimalFormat dfTien = new DecimalFormat("#,##0");
     private final HttpClient httpClient = HttpClient.newBuilder()
