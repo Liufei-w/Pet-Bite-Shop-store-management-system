@@ -102,6 +102,26 @@ public class HoaDon_DAO {
         }
         return dshd;
     }
+    
+    private String layHoacTaoMaKhachVangLai(Connection con) throws SQLException {
+        String sqlCheck = "SELECT TOP 1 maKH FROM KhachHang WHERE hoTen = N'Khách vãng lai'";
+        try (PreparedStatement ps = con.prepareStatement(sqlCheck);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getString("maKH");
+            }
+        }
+        // Mã và SĐT hợp lệ theo CHECK của bảng KhachHang (KH + 9 chữ số; SĐT 10 số bắt đầu 03/05/07/08/09).
+        String maKhachVangLai = "KH000000000";
+        String sqlInsert = "INSERT INTO KhachHang (maKH, hoTen, soDienThoai, gioiTinh, diaChi, trangThai) "
+                         + "VALUES (?, N'Khách vãng lai', ?, N'Khác', N'Tại quầy', 1)";
+        try (PreparedStatement psIns = con.prepareStatement(sqlInsert)) {
+            psIns.setString(1, maKhachVangLai);
+            psIns.setString(2, "0300000000");
+            psIns.executeUpdate();
+        }
+        return maKhachVangLai;
+    }
 
     // Tìm kiếm hóa đơn theo mã HD hoặc tên khách hàng (lấy tối đa 20 kết quả gần nhất nếu rỗng)
     public ArrayList<Object[]> timKiemHoaDon(String keyword) {
@@ -313,9 +333,14 @@ public class HoaDon_DAO {
                 stmtHD.setNull(6, java.sql.Types.DECIMAL);
             }
             
-            stmtHD.setBigDecimal(7, tongTienHang); // Truyền tổng tiền chưa gồm VAT vào đây
-            stmtHD.setString(8, hd.getKhachHang().getMaKH()); 
-            stmtHD.setString(9, hd.getNhanVien().getMaNV()); 
+            String maKH = (hd.getKhachHang() != null && hd.getKhachHang().getMaKH() != null
+                    && !hd.getKhachHang().getMaKH().trim().isEmpty())
+                    ? hd.getKhachHang().getMaKH().trim()
+                    : layHoacTaoMaKhachVangLai(con);
+
+            stmtHD.setBigDecimal(7, tongTienHang);
+            stmtHD.setString(8, maKH);
+            stmtHD.setString(9, hd.getNhanVien().getMaNV());
             stmtHD.executeUpdate();
 
             // 1. INSERT CHI TIẾT SẢN PHẨM VÀ TRỪ TỒN KHO (Đã bổ sung phần này)
@@ -344,7 +369,7 @@ public class HoaDon_DAO {
                 }
             }
 
-            // 2. INSERT CHI TIẾT DỊCH VỤ VÀ CẬP NHẬT TRẠNG THÁI LỊCH HẸN
+         // 2. INSERT CHI TIẾT DỊCH VỤ VÀ CẬP NHẬT TRẠNG THÁI LỊCH HẸN (NẾU CÓ)
             if (dsChiTietDV != null && !dsChiTietDV.isEmpty()) {
                 String sqlCTDV = "INSERT INTO ChiTietHoaDon_DichVu (maHD, maDV, maLichHen, donGia) VALUES (?, ?, ?, ?)";
                 String sqlUpdateDV = "UPDATE ChiTietLichHen SET trangThaiThanhToan = 1 WHERE maLichHen = ? AND maDV = ?";
@@ -353,20 +378,33 @@ public class HoaDon_DAO {
 
                 for (Object[] dv : dsChiTietDV) {
                     String maDV = (String) dv[0];
-                    String maLichHen = (String) dv[1];
                     BigDecimal donGia = (BigDecimal) dv[2];
 
-                    // Lưu chi tiết dịch vụ vào hóa đơn
-                    stmtCTDV.setString(1, hd.getMaHD());
-                    stmtCTDV.setString(2, maDV);
-                    stmtCTDV.setString(3, maLichHen);
-                    stmtCTDV.setBigDecimal(4, donGia);
-                    stmtCTDV.executeUpdate();
+                    if (dv[1] instanceof Number) {
+                        // Trường hợp bán dịch vụ trực tiếp tại quầy POS: {maDV, soLuong, donGia}
+                        int soLuong = ((Number) dv[1]).intValue();
+                        for (int k = 0; k < soLuong; k++) {
+                            stmtCTDV.setString(1, hd.getMaHD());
+                            stmtCTDV.setString(2, maDV);
+                            stmtCTDV.setNull(3, java.sql.Types.VARCHAR);
+                            stmtCTDV.setBigDecimal(4, donGia);
+                            stmtCTDV.executeUpdate();
+                        }
+                    } else {
+                        // Trường hợp thanh toán từ Lịch hẹn: {maDV, maLichHen, donGia}
+                        String maLichHen = (String) dv[1];
+                        stmtCTDV.setString(1, hd.getMaHD());
+                        stmtCTDV.setString(2, maDV);
+                        stmtCTDV.setString(3, maLichHen);
+                        stmtCTDV.setBigDecimal(4, donGia);
+                        stmtCTDV.executeUpdate();
 
-                    // Cập nhật trạng thái thanh toán của lịch hẹn thành đã thanh toán (1)
-                    stmtUpdateDV.setString(1, maLichHen);
-                    stmtUpdateDV.setString(2, maDV);
-                    stmtUpdateDV.executeUpdate();
+                        if (maLichHen != null && !maLichHen.trim().isEmpty()) {
+                            stmtUpdateDV.setString(1, maLichHen);
+                            stmtUpdateDV.setString(2, maDV);
+                            stmtUpdateDV.executeUpdate();
+                        }
+                    }
                 }
             }
 
