@@ -11,6 +11,8 @@ import java.awt.event.MouseMotionAdapter;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -177,13 +179,7 @@ public class InvoiceManagementPanel extends JPanel implements ActionListener {
                 int col = tableHDBody.columnAtPoint(evt.getPoint());
                 if (col == 7 && row >= 0) {
                     String maHD = tableHDBody.getValueAt(row, 0).toString();
-                    String khachHang = tableHDBody.getValueAt(row, 2).toString();
-                    JOptionPane.showMessageDialog(
-                        null,
-                        "Xem chi tiết hóa đơn:\n- Mã HD: " + maHD + "\n- Khách hàng: " + khachHang,
-                        "Chi tiết hóa đơn",
-                        JOptionPane.INFORMATION_MESSAGE
-                    );
+                    xemChiTietHoaDon(maHD);
                 }
             }
         });
@@ -634,5 +630,79 @@ public class InvoiceManagementPanel extends JPanel implements ActionListener {
             panel.setBorder(new MatteBorder(0, 0, 1, 0, new Color(236, 239, 244)));
             return panel;
         }
+    }
+
+    private void xemChiTietHoaDon(String maHD) {
+        Object[] hd = hd_dao.getHoaDonByMa(maHD);
+        if (hd == null) {
+            JOptionPane.showMessageDialog(this, "Không tìm thấy hóa đơn " + maHD, "Lỗi", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Chi tiết hóa đơn " + maHD, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setSize(760, 560);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(new EmptyBorder(15, 15, 15, 15));
+        content.setBackground(Color.WHITE);
+
+        JPanel pInfo = new JPanel(new GridLayout(0, 2, 8, 6));
+        pInfo.setOpaque(false);
+        DecimalFormat df = new DecimalFormat("#,##0");
+        String ngayLap = String.valueOf(hd[1]);
+        String tenKH = hd[9] == null ? "Khách vãng lai" : String.valueOf(hd[9]);
+        BigDecimal tongTienHang = (BigDecimal) hd[6];
+        BigDecimal thueSuat = (BigDecimal) hd[7];
+        BigDecimal tongTien = (BigDecimal) hd[8];
+        BigDecimal tienKhachDua = (BigDecimal) hd[4];
+        BigDecimal tienThua = (BigDecimal) hd[5];
+
+        pInfo.add(new JLabel("Mã hóa đơn:")); pInfo.add(new JLabel(String.valueOf(hd[0])));
+        pInfo.add(new JLabel("Ngày lập:")); pInfo.add(new JLabel(ngayLap));
+        pInfo.add(new JLabel("Khách hàng:")); pInfo.add(new JLabel(tenKH));
+        pInfo.add(new JLabel("Nhân viên:")); pInfo.add(new JLabel(String.valueOf(hd[10])));
+        pInfo.add(new JLabel("Phương thức TT:")); pInfo.add(new JLabel(String.valueOf(hd[3])));
+        pInfo.add(new JLabel("Trạng thái:")); pInfo.add(new JLabel(String.valueOf(hd[2])));
+        pInfo.add(new JLabel("Tiền hàng (chưa VAT):")); pInfo.add(new JLabel(df.format(tongTienHang) + " đ"));
+        pInfo.add(new JLabel("Thuế suất VAT:")); pInfo.add(new JLabel(thueSuat.multiply(new BigDecimal("100")).toPlainString() + "%"));
+        pInfo.add(new JLabel("Tổng thanh toán:")); pInfo.add(new JLabel(df.format(tongTien) + " đ"));
+        if (tienKhachDua != null) {
+            pInfo.add(new JLabel("Tiền khách đưa:")); pInfo.add(new JLabel(df.format(tienKhachDua) + " đ"));
+            pInfo.add(new JLabel("Tiền thừa:")); pInfo.add(new JLabel(df.format(tienThua) + " đ"));
+        }
+
+        String[] cols = {"Loại", "Mã", "Tên", "SL", "Đơn giá", "Thành tiền"};
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        ArrayList<Object[]> sp = hd_dao.getChiTietSanPhamByMaHD(maHD);
+        for (Object[] r : sp) {
+            BigDecimal thanhTien = (BigDecimal) r[4];
+            model.addRow(new Object[]{"SP", r[0], r[1], r[2], df.format(r[3]) + " đ", df.format(thanhTien) + " đ"});
+        }
+        ArrayList<Object[]> dv = hd_dao.getChiTietDichVuByMaHD(maHD);
+        for (Object[] r : dv) {
+            BigDecimal donGia = (BigDecimal) r[3];
+            int sl = (int) r[2];
+            model.addRow(new Object[]{"DV", r[0], r[1], sl, df.format(donGia) + " đ", df.format(donGia.multiply(BigDecimal.valueOf(sl))) + " đ"});
+        }
+
+        JTable tbl = new JTable(model);
+        tbl.setRowHeight(24);
+        tbl.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        JScrollPane scroll = new JScrollPane(tbl);
+
+        JButton btnDong = new JButton("Đóng");
+        btnDong.addActionListener(e -> dialog.dispose());
+        JPanel pBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        pBottom.setOpaque(false);
+        pBottom.add(btnDong);
+
+        content.add(pInfo, BorderLayout.NORTH);
+        content.add(scroll, BorderLayout.CENTER);
+        content.add(pBottom, BorderLayout.SOUTH);
+
+        dialog.setContentPane(content);
+        dialog.setVisible(true);
     }
 }

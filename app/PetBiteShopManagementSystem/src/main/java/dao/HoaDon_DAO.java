@@ -437,6 +437,96 @@ public class HoaDon_DAO {
     }
 
     // Đếm số lượng hóa đơn trong ngày để sinh mã STT (001, 002,...)
+    /** Lấy thông tin header của một hóa đơn theo mã. Trả về null nếu không tìm thấy. */
+    public Object[] getHoaDonByMa(String maHD) {
+        if (maHD == null || maHD.trim().isEmpty()) return null;
+        String sql = "SELECT h.maHD, h.ngayLap, h.trangThai, h.phuongThucTT, h.tienKhachDua, "
+                + "h.tienThua, h.tongTienHang, h.thueSuat, h.tongTien, kh.hoTen AS tenKH, h.maNV "
+                + "FROM HoaDon h LEFT JOIN KhachHang kh ON h.maKH = kh.maKH WHERE h.maHD = ?";
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        if (con == null) return null;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maHD.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new Object[]{
+                            rs.getString("maHD"),
+                            rs.getString("ngayLap"),
+                            rs.getString("trangThai"),
+                            rs.getString("phuongThucTT"),
+                            rs.getBigDecimal("tienKhachDua"),
+                            rs.getBigDecimal("tienThua"),
+                            rs.getBigDecimal("tongTienHang"),
+                            rs.getBigDecimal("thueSuat"),
+                            rs.getBigDecimal("tongTien"),
+                            rs.getString("tenKH"),
+                            rs.getString("maNV")
+                    };
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    /** Chi tiết sản phẩm của hóa đơn: Object[]{maSP, tenSP, soLuong, donGia, thanhTien}. */
+    public ArrayList<Object[]> getChiTietSanPhamByMaHD(String maHD) {
+        ArrayList<Object[]> data = new ArrayList<>();
+        if (maHD == null || maHD.trim().isEmpty()) return data;
+        String sql = "SELECT ct.maSP, sp.tenSP, ct.soLuong, ct.donGia, ct.thanhTien "
+                + "FROM ChiTietHoaDon_SanPham ct JOIN SanPham sp ON ct.maSP = sp.maSP "
+                + "WHERE ct.maHD = ? ORDER BY sp.tenSP";
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        if (con == null) return data;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maHD.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    data.add(new Object[]{
+                            rs.getString("maSP"),
+                            rs.getString("tenSP"),
+                            rs.getInt("soLuong"),
+                            rs.getBigDecimal("donGia"),
+                            rs.getBigDecimal("thanhTien")
+                    });
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return data;
+    }
+
+    /** Chi tiết dịch vụ của hóa đơn: Object[]{maDV, tenDV, soLuong, donGia}. */
+    public ArrayList<Object[]> getChiTietDichVuByMaHD(String maHD) {
+        ArrayList<Object[]> data = new ArrayList<>();
+        if (maHD == null || maHD.trim().isEmpty()) return data;
+        String sql = "SELECT ct.maDV, dv.tenDV, COUNT(*) AS soLuong, ct.donGia "
+                + "FROM ChiTietHoaDon_DichVu ct JOIN DichVu dv ON ct.maDV = dv.maDV "
+                + "WHERE ct.maHD = ? GROUP BY ct.maDV, dv.tenDV, ct.donGia ORDER BY dv.tenDV";
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        if (con == null) return data;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maHD.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    data.add(new Object[]{
+                            rs.getString("maDV"),
+                            rs.getString("tenDV"),
+                            rs.getInt("soLuong"),
+                            rs.getBigDecimal("donGia")
+                    });
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return data;
+    }
     public int demSoLuongHoaDonTrongNgay(String yymmdd) {
         int count = 0;
         ConnectDB.getInstance();
