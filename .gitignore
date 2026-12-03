@@ -4,3 +4,12 @@
 
 # Bỏ qua file tạm Microsoft Word
 ~$*.docx
+
+# Environment variables - Security
+.env
+.env.*
+!.env.example
+
+# Java compiled files
+bin/
+*.class

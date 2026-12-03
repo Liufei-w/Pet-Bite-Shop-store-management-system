@@ -69,6 +69,13 @@ public class SidebarPanel extends JPanel {
         menuListPanel.add(lblMenuTitle);
 
         addMenuItem(menuListPanel, "DASHBOARD", "Dashboard");
+
+        // Gộp "Bán hàng" vào "Hóa đơn": Lập hóa đơn (Bán hàng) + Tra cứu hóa đơn
+        List<String[]> hoaDonSubs = new ArrayList<>();
+        hoaDonSubs.add(new String[]{"BANHANG", "Lập hóa đơn (Bán hàng)"});
+        hoaDonSubs.add(new String[]{"INVOICES", "Tra cứu hóa đơn"});
+        addParentMenuItem(menuListPanel, "HOADON_PARENT", "Hóa đơn", hoaDonSubs);
+
         addMenuItem(menuListPanel, "CUSTOMERS", "Khách hàng");
         addMenuItem(menuListPanel, "PETS", "Thú cưng");
         addMenuItem(menuListPanel, "PRODUCT_TYPES", "Loại sản phẩm");
@@ -76,11 +83,8 @@ public class SidebarPanel extends JPanel {
         addMenuItem(menuListPanel, "SERVICES", "Dịch vụ");
         addMenuItem(menuListPanel, "APPOINTMENTS", "Lịch hẹn");
         addMenuItem(menuListPanel, "HISTORY", "Lịch sử chăm sóc");
-        addMenuItem(menuListPanel, "BANHANG", "Bán hàng");
-        addMenuItem(menuListPanel, "INVOICES", "Hóa đơn");
         addMenuItem(menuListPanel, "RETURNS", "Phiếu trả hàng");
         addMenuItem(menuListPanel, "EMPLOYEES", "Nhân viên");
-
 
         List<String[]> statSubs = new ArrayList<>();
         statSubs.add(new String[]{"STAT_REVENUE", "Thống kê doanh thu"});
@@ -408,6 +412,12 @@ public class SidebarPanel extends JPanel {
 
         if (screenCode.startsWith("STAT_")) {
             JPanel sub = subPanels.get("STAT_PARENT");
+            if (sub != null && !sub.isVisible()) {
+                sub.setVisible(true);
+                sub.getParent().revalidate();
+            }
+        } else if ("BANHANG".equals(screenCode) || "INVOICES".equals(screenCode)) {
+            JPanel sub = subPanels.get("HOADON_PARENT");
             if (sub != null && !sub.isVisible()) {
                 sub.setVisible(true);
                 sub.getParent().revalidate();

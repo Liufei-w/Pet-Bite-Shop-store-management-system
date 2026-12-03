@@ -42,7 +42,7 @@ public class MainFrame extends JFrame {
         contentPanel.add(new CareHistoryManagementPanel(), "HISTORY");
         contentPanel.add(new BanHangPanel(), "BANHANG");
         contentPanel.add(new InvoiceManagementPanel(), "INVOICES");
-        contentPanel.add(new PlaceholderPanel("PHIẾU TRẢ HÀNG & HOÀN TIỀN"), "RETURNS");
+        contentPanel.add(new ReturnManagementPanel(), "RETURNS");
         contentPanel.add(new EmployeeManagementPanel(), "EMPLOYEES");
 
         contentPanel.add(new ThongKePanel("STAT_REVENUE"), "STAT_REVENUE");
