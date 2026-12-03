@@ -212,6 +212,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
         // ----- KHỐI CHỌN KHÁCH HÀNG (POPUP KHÁCH VÃNG LAI + 10 NGƯỜI ĐẦU / LỌC SĐT) -----
         JPanel cardKH = createCardPanel("Khách hàng (Bấm vào ô để chọn hoặc nhập SĐT để lọc)");
         txtSearchKH = new JTextField();
+        apDungStyleInput(txtSearchKH);
         txtSearchKH.setFont(new Font("SansSerif", Font.PLAIN, 13));
         txtSearchKH.setPreferredSize(new Dimension(210, 36));
         txtSearchKH.setToolTipText("Bấm vào ô để chọn Khách vãng lai / 10 KH đầu hoặc nhập SĐT");
@@ -257,7 +258,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         cardKH.add(txtSearchKH);
 
-        lblInfoKH = new JLabel("<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn từ CSDL</font></html>");
+        lblInfoKH = new JLabel("<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn</font></html>");
         lblInfoKH.setFont(new Font("SansSerif", Font.PLAIN, 12));
         lblInfoKH.setForeground(MAU_CHU_CHINH);
         lblInfoKH.setBorder(new EmptyBorder(8, 0, 0, 0));
@@ -271,9 +272,10 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel cardTimSP = createCardPanel("Dịch vụ & Sản phẩm");
 
         txtSearchDV = new JTextField();
+        apDungStyleInput(txtSearchDV);
         txtSearchDV.setFont(new Font("SansSerif", Font.PLAIN, 13));
         txtSearchDV.setPreferredSize(new Dimension(210, 36));
-        txtSearchDV.setToolTipText("Bấm vào ô để xem 10 dịch vụ đầu hoặc nhập tên/mã dịch vụ để lọc");
+        txtSearchDV.setToolTipText("Bấm vào ô để xem dịch vụ hoặc nhập tên/mã dịch vụ để lọc");
 
         popupDichVu = new JPopupMenu();
         popupDichVu.setBackground(Color.WHITE);
@@ -339,6 +341,25 @@ public class BanHangPanel extends JPanel implements ActionListener {
         cardTimSP.add(Box.createVerticalStrut(8));
 
         txtSearchSP = new JTextField();
+        apDungStyleInput(txtSearchSP);
+        txtSearchSP.setForeground(new Color(122, 140, 160));
+        txtSearchSP.setText("Tìm sản phẩm...");
+        txtSearchSP.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                if ("Tìm sản phẩm...".equals(txtSearchSP.getText())) {
+                    txtSearchSP.setText("");
+                    txtSearchSP.setForeground(MAU_CHU_CHINH);
+                }
+            }
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (txtSearchSP.getText().trim().isEmpty()) {
+                    txtSearchSP.setForeground(new Color(122, 140, 160));
+                    txtSearchSP.setText("Tìm sản phẩm...");
+                }
+            }
+        });
         txtSearchSP.setFont(new Font("SansSerif", Font.PLAIN, 13));
         txtSearchSP.setPreferredSize(new Dimension(210, 36));
         txtSearchSP.setToolTipText("Nhập mã hoặc tên sản phẩm để lọc thẻ bên dưới");
@@ -373,11 +394,11 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         txtSearchSP.getDocument().addDocumentListener(new DocumentListener() {
             @Override
-            public void insertUpdate(DocumentEvent e) { napLuoiSanPham(txtSearchSP.getText().trim()); }
+            public void insertUpdate(DocumentEvent e) { if ("Tìm sản phẩm...".equals(txtSearchSP.getText())) return; napLuoiSanPham(txtSearchSP.getText().trim()); }
             @Override
-            public void removeUpdate(DocumentEvent e) { napLuoiSanPham(txtSearchSP.getText().trim()); }
+            public void removeUpdate(DocumentEvent e) { if ("Tìm sản phẩm...".equals(txtSearchSP.getText())) return; napLuoiSanPham(txtSearchSP.getText().trim()); }
             @Override
-            public void changedUpdate(DocumentEvent e) { napLuoiSanPham(txtSearchSP.getText().trim()); }
+            public void changedUpdate(DocumentEvent e) { if ("Tìm sản phẩm...".equals(txtSearchSP.getText())) return; napLuoiSanPham(txtSearchSP.getText().trim()); }
         });
 
         cboLoaiSP.addActionListener(e -> napLuoiSanPham(txtSearchSP.getText().trim()));
@@ -736,11 +757,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
         btnLamMoiGio.setToolTipText("Xóa giỏ hàng tạm");
 
         btnMoThanhToan = new JButton("TRẢ TIỀN");
+        apDungStyleNut(btnMoThanhToan, MAU_CAM, MAU_CHU_CHINH);
         btnMoThanhToan.setFont(new Font("SansSerif", Font.BOLD, 15));
-        btnMoThanhToan.setBackground(MAU_CAM);
-        btnMoThanhToan.setForeground(MAU_CHU_CHINH);
-        btnMoThanhToan.setFocusPainted(false);
-        btnMoThanhToan.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnMoThanhToan.setPreferredSize(new Dimension(160, 44));
 
         pNutPosnic.add(btnLamMoiGio, BorderLayout.WEST);
@@ -1016,18 +1034,12 @@ public class BanHangPanel extends JPanel implements ActionListener {
         pActionPay.setPreferredSize(new Dimension(0, 44));
 
         btnHuyThanhToan = new JButton("Hủy");
+        apDungStyleNut(btnHuyThanhToan, Color.WHITE, MAU_CHU_PHU);
         btnHuyThanhToan.setFont(new Font("SansSerif", Font.BOLD, 14));
-        btnHuyThanhToan.setBackground(Color.WHITE);
-        btnHuyThanhToan.setForeground(MAU_CHU_PHU);
-        btnHuyThanhToan.setBorder(new LineBorder(MAU_VIEN, 1, true));
-        btnHuyThanhToan.setFocusPainted(false);
-        btnHuyThanhToan.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         btnLuuHoaDon = new JButton("Lưu");
+        apDungStyleNut(btnLuuHoaDon, MAU_CAM, MAU_CHU_CHINH);
         btnLuuHoaDon.setFont(new Font("SansSerif", Font.BOLD, 14));
-        btnLuuHoaDon.setBackground(MAU_CAM);
-        btnLuuHoaDon.setForeground(MAU_CHU_CHINH);
-        btnLuuHoaDon.setFocusPainted(false);
         btnLuuHoaDon.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         pActionPay.add(btnHuyThanhToan);
@@ -1788,6 +1800,37 @@ public class BanHangPanel extends JPanel implements ActionListener {
     /** Tổng tiền đã làm tròn đến đồng (dùng chung cho QR PayOS và hóa đơn). */
     private BigDecimal layTongTienTamLamTron() {
         return layTongTienTam().setScale(0, RoundingMode.HALF_UP);
+    }
+
+    /** Áp dụng style hiện đại cho ô nhập/combobox: bo góc, padding. */
+    private void apDungStyleInput(JComponent c) {
+        c.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        c.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MAU_VIEN, 1, true),
+                new EmptyBorder(6, 10, 6, 10)));
+    }
+
+    /** Áp dụng style hiện đại + hover cho nút hành động. */
+    private void apDungStyleNut(JButton btn, Color bg, Color fg) {
+        btn.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btn.setBackground(bg);
+        btn.setForeground(fg);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(true);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(bg.darker(), 1, true),
+                new EmptyBorder(8, 16, 8, 16)));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                btn.setBackground(bg.brighter());
+            }
+            @Override
+            public void mouseExited(MouseEvent e) {
+                btn.setBackground(bg);
+            }
+        });
     }
 
     private static boolean laRong(String s) {
