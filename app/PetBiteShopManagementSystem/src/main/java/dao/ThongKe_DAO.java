@@ -23,12 +23,14 @@ public class ThongKe_DAO {
                      "WHERE CAST(h.ngayLap AS DATE) BETWEEN ? AND ? " +
                      "UNION ALL " +
                      "SELECT p.maPhieuTra AS maHD, p.ngayLap, N'Trả hàng' AS loai, " +
-                     "       COALESCE(kh.hoTen, N'Khách lẻ') AS tenKH, " +
-                     "       -COALESCE(p.soTienThucTra, 0) AS tienChuaVAT, -COALESCE(p.soTienThucTra, 0) AS thanhTien " +
-                     "FROM PhieuTraHang p " +
-                     "LEFT JOIN HoaDon h ON p.maHD = h.maHD " +
-                     "LEFT JOIN KhachHang kh ON h.maKH = kh.maKH " +
-                     "WHERE p.trangThai = N'Đã hoàn tất' AND CAST(p.ngayLap AS DATE) BETWEEN ? AND ?";
+                      "       COALESCE(kh.hoTen, N'Khách lẻ') AS tenKH, " +
+                      "       -COALESCE(p.soTienThucTra, 0) AS tienChuaVAT, " +
+                      "       -COALESCE(p.soTienThucTra, 0) * (1 + COALESCE(h.thueSuat, 0.10)) AS thanhTien " +
+                      "FROM PhieuTraHang p " +
+                      "LEFT JOIN HoaDon h ON p.maHD = h.maHD " +
+                      "LEFT JOIN KhachHang kh ON h.maKH = kh.maKH " +
+                      "WHERE p.trangThai = N'Đã hoàn tất' AND p.thoiDiemHoanTat IS NOT NULL " +
+                      "AND CAST(p.thoiDiemHoanTat AS DATE) BETWEEN ? AND ?";
 
         try {
             Connection con = ConnectDB.getInstance().getConnection();
@@ -77,7 +79,8 @@ public class ThongKe_DAO {
                      "    SELECT ptr.maSP, SUM(ptr.soLuongTra) AS slTra " +
                      "    FROM ChiTietPhieuTraHang ptr " +
                      "    JOIN PhieuTraHang p ON ptr.maPhieuTra = p.maPhieuTra " +
-                     "    WHERE p.trangThai = N'Đã hoàn tất' AND CAST(p.ngayLap AS DATE) BETWEEN ? AND ? " +
+                     "    WHERE p.trangThai = N'Đã hoàn tất' AND p.thoiDiemHoanTat IS NOT NULL " +
+                    "    AND CAST(p.thoiDiemHoanTat AS DATE) BETWEEN ? AND ? " +
                      "    GROUP BY ptr.maSP" +
                      ") sub_tra ON s.maSP = sub_tra.maSP";
 
@@ -114,19 +117,34 @@ public class ThongKe_DAO {
     public ArrayList<Object[]> getThongKeDichVu(String tuNgay, String denNgay) {
         ArrayList<Object[]> data = new ArrayList<>();
         String sql = "SELECT dv.maDV, dv.tenDV, dv.giaDichVu, " +
-                     "       COUNT(ct.maLichHen) AS soLuot, " +
-                     "       (COUNT(ct.maLichHen) * dv.giaDichVu) AS tongDoanhThuDV " +
+                     "       COALESCE(u.soLuot, 0) AS soLuot, " +
+                     "       COALESCE(u.tongDoanhThu, 0) AS tongDoanhThuDV " +
                      "FROM DichVu dv " +
-                     "JOIN ChiTietLichHen ct ON dv.maDV = ct.maDV " +
-                     "JOIN LichHen lh ON ct.maLichHen = lh.maLichHen " +
-                     "WHERE lh.trangThai = N'Hoàn thành' AND CAST(lh.ngayGioHen AS DATE) BETWEEN ? AND ? " +
-                     "GROUP BY dv.maDV, dv.tenDV, dv.giaDichVu";
+                     "JOIN (" +
+                     "    SELECT maDV, SUM(soLuot) AS soLuot, SUM(tongDoanhThu) AS tongDoanhThu FROM (" +
+                     "        SELECT ct.maDV, COUNT(*) AS soLuot, " +
+                     "               COUNT(*) * (SELECT giaDichVu FROM DichVu WHERE maDV = ct.maDV) AS tongDoanhThu " +
+                     "        FROM ChiTietLichHen ct " +
+                     "        JOIN LichHen lh ON ct.maLichHen = lh.maLichHen " +
+                     "        WHERE lh.trangThai = N'Hoàn thành' AND CAST(lh.ngayGioHen AS DATE) BETWEEN ? AND ? " +
+                     "        GROUP BY ct.maDV " +
+                     "        UNION ALL " +
+                     "        SELECT ct.maDV, COUNT(*) AS soLuot, SUM(ct.donGia) AS tongDoanhThu " +
+                     "        FROM ChiTietHoaDon_DichVu ct " +
+                     "        JOIN HoaDon h ON ct.maHD = h.maHD " +
+                     "        WHERE ct.maLichHen IS NULL AND CAST(h.ngayLap AS DATE) BETWEEN ? AND ? " +
+                     "        GROUP BY ct.maDV " +
+                     "    ) t GROUP BY maDV " +
+                     ") u ON dv.maDV = u.maDV " +
+                     "ORDER BY dv.maDV";
 
         try {
-            Connection con = ConnectDB.getConnection();
+            Connection con = ConnectDB.getInstance().getConnection();
             PreparedStatement pst = con.prepareStatement(sql);
             pst.setString(1, tuNgay);
             pst.setString(2, denNgay);
+            pst.setString(3, tuNgay);
+            pst.setString(4, denNgay);
             ResultSet rs = pst.executeQuery();
 
             int stt = 1;
@@ -135,7 +153,7 @@ public class ThongKe_DAO {
                     stt++,
                     rs.getString("maDV"),
                     rs.getString("tenDV"),
-                    rs.getDouble("giaDichVu"), 
+                    rs.getDouble("giaDichVu"),
                     rs.getInt("soLuot"),
                     rs.getDouble("tongDoanhThuDV")
                 };
