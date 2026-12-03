@@ -78,7 +78,7 @@ D:\PTUD
 - **`connectDB`** — `ConnectDB`: singleton giữ 1 `Connection` tĩnh tới SQL Server (URL/user/password **hard-code** trong file — xem Known Issues).
 - **`dao`** — tầng truy cập dữ liệu (JDBC, PreparedStatement, transaction):
   - `TaiKhoan_DAO` (đăng nhập, hash SHA-256, thêm/sửa tài khoản, có **fallback** tài khoản mẫu khi mất DB),
-  - `NhanVien_DAO`, `KhachHang_DAO`, `SanPham_DAO`, `LoaiSanPham_DAO`, `LichHen_DAO`, `HoaDon_DAO`, `ThongKe_DAO`.
+  - `NhanVien_DAO`, `KhachHang_DAO`, `SanPham_DAO`, `LoaiSanPham_DAO`, `LichHen_DAO`, `HoaDon_DAO`, `PhieuTraHang_DAO`, `ThongKe_DAO`.
 - **`entity`** — POJO tương ứng bảng DB, có kiểm tra ràng buộc trong setter (mã, SĐT, tuổi ≥ 18, giá > 0…).
 - **`view`** — toàn bộ giao diện Swing (panel/dialog/frame) + `AppTheme` (màu/font).
 - **`database`** — 2 file SQL: tạo schema và seed dữ liệu mẫu.
@@ -194,7 +194,7 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 | `HISTORY` | `CareHistoryManagementPanel` | **Đã triển khai** (lịch sử chăm sóc) |
 | `BANHANG` | `BanHangPanel` | **Đã triển khai** (POS + thanh toán + PayOS/QR) |
 | `INVOICES` | `InvoiceManagementPanel` | **Đã triển khai** (tra cứu/lọc hóa đơn, `HoaDon_DAO`) |
-| `RETURNS` | `PlaceholderPanel("PHIẾU TRẢ HÀNG & HOÀN TIỀN")` | **Dang dở** — dù DB + entity `PhieuTraHang` đã có |
+| `RETURNS` | `ReturnManagementPanel` | **Đã triển khai** (phiếu trả hàng & hoàn tiền: tạo/duyệt/từ chối/hoàn tất, hoàn tồn cho hàng nguyên vẹn) |
 | `EMPLOYEES` | `EmployeeManagementPanel` (+ `EmployeeAddPanel`, `EmployeeUpdatePanel`, `AccountUpdatePanel`) | **Đã triển khai** (gọi `NhanVien_DAO`, `TaiKhoan_DAO`) |
 | `STAT_REVENUE` / `STAT_PRODUCTS` / `STAT_SERVICES` / `STAT_INVENTORY` | `ThongKePanel(code)` | **Đã triển khai** (gọi `ThongKe_DAO`) |
 
@@ -203,12 +203,12 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 - Quản lý loại sản phẩm, sản phẩm (CRUD + transaction + sinh mã + trừ/cộng tồn).
 - Quản lý dịch vụ, lịch hẹn (tạo/đổi trạng thái/xóa, transaction), lịch sử chăm sóc.
 - Bán hàng POS: tìm sản phẩm/dịch vụ/khách, tính tiền, VAT 10%, tiền thừa, in QR thanh toán, tự động kiểm tra trạng thái PayOS, lưu hóa đơn (transaction, trừ tồn kho, đánh dấu dịch vụ đã thanh toán).
-- Tra cứu/lọc hóa đơn (theo từ khóa, mốc thời gian, khoảng ngày).
+- Tra cứu/lọc hóa đơn (theo từ khóa, mốc thời gian, khoảng ngày) + xem chi tiết hóa đơn (dialog chỉ đọc).
 - Quản lý nhân viên + tài khoản (thêm/sửa/đổi trạng thái, sinh mã).
-- Thống kê: doanh thu, số lượng sản phẩm, lượt dịch vụ, tồn kho.
+- Thống kê: doanh thu (biểu đồ cột + KPI + phân trang 10 dòng), số lượng sản phẩm, lượt dịch vụ, tồn kho.
 
 **Chức năng dang dở / chưa nối:**
-- `PETS` (quản lý thú cưng) và `RETURNS` (phiếu trả hàng): mới là `PlaceholderPanel`.
+- `PETS` (quản lý thú cưng) là `PlaceholderPanel` dù schema + entity đã có.
 - `CUSTOMERS` và `DASHBOARD`: chỉ hiển thị dữ liệu tĩnh/mock, chưa truy vấn DB.
 - Màn hình `PROFILE` ("Cá nhân" ở footer sidebar) **được gọi nhưng chưa đăng ký** trong `MainFrame` → bấm vào không chuyển màn hình (lỗi điều hướng).
 - `ACCOUNTS` có tiêu đề trong `NavigationController` nhưng **không có panel** đăng ký (không truy cập được từ menu chính).
@@ -228,8 +228,9 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 | `SanPham_DAO` | `timSanPhamTheoMaHoacTen()`, `getSanPhamTheoMa()`, `themSanPham()`, `capNhatSanPham()`, `locDanhSachQuanLy()`, `sinhMa()` | CRUD sản phẩm + transaction |
 | `LoaiSanPham_DAO` | `getAllLoaiSanPham()`, `themLoaiSanPham()`, `capNhatLoaiSanPham()`, `locLoaiSanPham()`, `sinhMaLoaiSanPham()` | CRUD loại sản phẩm + transaction |
 | `LichHen_DAO` | `getAllLichHen()`, `createLichHen()`, `updateTrangThai()`, `deleteLichHen()`, `getThuCungByKhachHang()` | Quản lý lịch hẹn + transaction |
-| `HoaDon_DAO` | `themHoaDon(hd, dsSP, dsDV)`, `getAllHDBody()`, `timKiemHoaDon()`, `locHoaDon()`, `getTop20HoaDonGanNhat()`, `demSoLuongHoaDonTrongNgay()` | Bán hàng + tra cứu hóa đơn (transaction) |
-| `ThongKe_DAO` | `getThongKeDoanhThu()`, `getThongKeSanPham()`, `getThongKeDichVu()`, `getBaoCaoTonKho()` | Báo cáo |
+| `HoaDon_DAO` | `themHoaDon(hd, dsSP, dsDV)`, `getAllHDBody()`, `timKiemHoaDon()`, `locHoaDon()`, `getTop20HoaDonGanNhat()`, `demSoLuongHoaDonTrongNgay()`, `getHoaDonByMa()`, `getChiTietSanPhamByMaHD()`, `getChiTietDichVuByMaHD()` | Bán hàng + tra cứu hóa đơn (transaction) |
+| `PhieuTraHang_DAO` | `themPhieuTraHang()`, `duyetPhieuTraHang()`, `tuChoiPhieuTraHang()`, `hoanTienPhieuTraHang()`, `conHanTra()`, `getSanPhamCoTheTra()` | Phiếu trả hàng & hoàn tiền (transaction) |
+| `ThongKe_DAO` | `getThongKeDoanhThu()`, `getThongKeSanPham()`, `getThongKeDichVu()`, `getBaoCaoTonKho()` | Báo cáo + biểu đồ doanh thu |
 
 - **Tích hợp API bên ngoài — PayOS (trong `BanHangPanel`):**
   - Tạo link thanh toán: `POST https://api-merchant.payos.vn/v2/payment-requests` (header `x-client-id`, `x-api-key`, chữ ký HMAC-SHA256 checksum).
@@ -303,11 +304,11 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 ## 11. Known Issues
 
 1. **Bí mật hard-code trong source:** `ConnectDB.java` chứa URL/user/password SQL Server dạng literal → rủi ro bảo mật; cần chuyển ra cấu hình ngoài.
-2. **PayOS placeholder:** `PAYOS_*` là `YOUR_...` → thanh toán chuyển khoản/QR không hoạt động nếu chưa cấu hình.
+2. **PayOS:** cấu hình qua biến môi trường (`PAYOS_CLIENT_ID/API_KEY/CHECKSUM_KEY`), có fallback hard-code trong `BanHangPanel` cho đồ án; thanh toán chuyển khoản/QR hoạt động khi cấu hình đúng.
 3. **Build Maven thiếu jar:** `pom.xml` chỉ khai báo `mssql-jdbc`; `core-3.5.3.jar` (ZXing) và `sqljdbc42.jar` chỉ có trong `.classpath` → `mvn package` có thể lỗi biên dịch `BanHangPanel`.
 4. **Điều hướng hỏng:** `SidebarPanel` gọi `switchScreen("PROFILE")` nhưng `MainFrame` không đăng ký màn hình `PROFILE` → mục "Cá nhân" không hoạt động. Tương tự `ACCOUNTS` có tiêu đề nhưng không có panel.
 5. **Chức năng là mock/tĩnh:** `DashboardPanel` (số liệu cứng), `CustomerManagementPanel` (bảng dữ liệu mẫu) chưa nối DB.
-6. **Chức năng dang dở:** `PETS`, `RETURNS` là `PlaceholderPanel` dù schema + entity đã sẵn sàng.
+6. **Chức năng dang dở:** `PETS` là `PlaceholderPanel` dù schema + entity đã sẵn sàng.
 7. **Không có test:** `src/test/java` trống → không có kiểm thử tự động.
 8. **Connection tĩnh dùng chung:** dễ phát sinh lỗi khi nhiều transaction/đa luồng; `autoCommit` bị thay đổi ở nhiều nơi.
 9. **Fallback đăng nhập** có thể gây nhầm lẫn giữa "sai mật khẩu" và "mất kết nối DB".
@@ -317,7 +318,7 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 
 ## 12. Future Development Notes
 
-- Hoàn thiện `PETS` (CRUD thú cưng, gắn khách hàng) và `RETURNS` (tạo/duyệt/hoàn tất phiếu trả, cộng lại tồn kho) — DB và entity đã có sẵn.
+- Hoàn thiện `PETS` (CRUD thú cưng, gắn khách hàng) — DB và entity đã có sẵn.
 - Nối `CustomerManagementPanel` và `DashboardPanel` với DAO (thay dữ liệu mock bằng truy vấn thật).
 - Thêm màn hình `PROFILE` (đổi mật khẩu/thông tin cá nhân) và `ACCOUNTS` (quản lý tài khoản hệ thống) hoặc gỡ tham chiếu chết.
 - Tách cấu hình DB/PayOS ra file ngoài/biến môi trường; không để secret trong source.
