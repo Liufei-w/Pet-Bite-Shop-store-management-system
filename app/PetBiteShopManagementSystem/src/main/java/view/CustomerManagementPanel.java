@@ -1670,25 +1670,39 @@ public class CustomerManagementPanel extends JPanel {
     // Xóa khách hàng
 
     private void delete() {
+        if (busy || loiTaiDuLieu || !daTaiDuLieu) {
+            return;
+        }
+
         KhachHang khachHang = selected();
 
         if (!editable(khachHang)) {
             return;
         }
 
-        String thongBao = "Xóa khách hàng "
-                + khachHang.getMaKH()
-                + "? Chỉ xóa được nếu chưa có dữ liệu liên kết.";
+        String thongBao =
+                "Bạn có chắc chắn muốn xóa khách hàng này?\n\n"
+                + "Mã khách hàng: " + khachHang.getMaKH() + "\n"
+                + "Họ và tên: " + layChuoi(khachHang.getHoTen()) + "\n"
+                + "Số điện thoại: "
+                + layChuoi(khachHang.getSoDienThoai()) + "\n\n"
+                + "Dữ liệu đã xóa không thể khôi phục bằng chương trình.\n"
+                + "Chỉ xóa được khách hàng chưa có dữ liệu liên kết.";
 
-        int luaChon = JOptionPane.showConfirmDialog(
+        Object[] luaChonNut = {"Xóa khách hàng", "Hủy"};
+
+        int luaChon = JOptionPane.showOptionDialog(
                 this,
                 thongBao,
-                "Xác nhận xóa",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE
+                "Xác nhận xóa khách hàng",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.WARNING_MESSAGE,
+                null,
+                luaChonNut,
+                luaChonNut[1]
         );
 
-        if (luaChon != JOptionPane.YES_OPTION) {
+        if (luaChon != 0) {
             return;
         }
 
@@ -1699,9 +1713,17 @@ public class CustomerManagementPanel extends JPanel {
 
             if (!thanhCong) {
                 throw new IllegalStateException(
-                        "Không tìm thấy khách hàng."
+                        "Không xóa được khách hàng. "
+                        + "Vui lòng làm mới và kiểm tra lại dữ liệu."
                 );
             }
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Xóa khách hàng thành công.",
+                    "Thông báo",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
 
             reload();
 
