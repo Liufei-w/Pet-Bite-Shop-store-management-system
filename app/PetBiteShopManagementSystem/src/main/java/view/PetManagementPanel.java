@@ -260,13 +260,28 @@ public class PetManagementPanel extends JPanel {
                     null, nut, nut[0]) == 0) {
                 try{
                     Owner chosen=(Owner)owner.getSelectedItem();if(chosen==null)throw new IllegalArgumentException("Chưa chọn chủ sở hữu.");
-                    LocalDate date=parseBirth(birth.getText()); BigDecimal w=PetData.weight(weight.getText(),false);
-                    dao.save(old==null?null:str(old[0]),name.getText(),type.getText(),breed.getText(),PetData.text((String)gender.getSelectedItem(),10,false),date,w,chosen.k.getMaKH(),old==null||active(old));
+                    String ten = name.getText().trim();
+                    String loai = type.getText().trim();
+                    String giong = breed.getText().trim();
+                    kiemTraThongTin(ten, loai, giong);
+                    LocalDate date = parseBirth(birth.getText());
+                    BigDecimal w = PetData.weight(weight.getText(), false);
+                    dao.save(old == null ? null : str(old[0]), ten, loai, giong,
+                            PetData.text((String) gender.getSelectedItem(), 10, false),
+                            date, w, chosen.k.getMaKH(), old == null || active(old));
                     JOptionPane.showMessageDialog(this,"Lưu thành công.");reload();return;
                 }catch(RuntimeException ex){error(ex);}
             }
         }catch(RuntimeException ex){error(ex);}
     }
+    private void kiemTraThongTin(String ten, String loai, String giong) {
+        if (ten.isEmpty()) throw new IllegalArgumentException("Chưa nhập tên thú cưng.");
+        if (loai.isEmpty()) throw new IllegalArgumentException("Chưa nhập loài thú cưng.");
+        if (ten.length() > 50) throw new IllegalArgumentException("Tên thú cưng tối đa 50 ký tự.");
+        if (loai.length() > 50) throw new IllegalArgumentException("Loài tối đa 50 ký tự.");
+        if (giong.length() > 50) throw new IllegalArgumentException("Giống tối đa 50 ký tự.");
+    }
+
     private void themDongNhap(JPanel form, String tieuDe, JComponent input) {
         JLabel label = new JLabel(tieuDe);
         label.setFont(AppTheme.FONT_PLAIN);
