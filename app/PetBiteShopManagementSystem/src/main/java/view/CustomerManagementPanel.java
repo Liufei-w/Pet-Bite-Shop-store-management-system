@@ -424,6 +424,12 @@ public class CustomerManagementPanel extends JPanel {
                 hoTen = PetData.text(hoTen, 50, true);
                 gt = PetData.text(gt, 10, false);
                 dc = PetData.text(dc, 200, false);
+                KhachHang khTrung = dao.getKhachHangTheoSDT(soDT);
+                if (khTrung != null && (themMoi || !khTrung.getMaKH().equals(cu.getMaKH()))) {
+                    JOptionPane.showMessageDialog(this, "Số điện thoại đã được sử dụng.",
+                            "Thông báo", JOptionPane.WARNING_MESSAGE);
+                    continue;
+                }
                 if (themMoi) {
                     dao.themKhachHang(hoTen, soDT, gt, dc);
                 } else {
