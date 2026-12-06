@@ -12,23 +12,30 @@ public class ConnectDB {
 		return instance;
 	}
 
-	public void connect() {
-		String url = "jdbc:sqlserver://localhost:1433;databaseName=PetBite;encrypt=true;trustServerCertificate=true";
-		String user = "sa";
-		String password = "sapassword";
+	public synchronized void connect() {
+
 
 		try {
-			con = DriverManager.getConnection(url, user, password);
+			if (con == null || con.isClosed() || !con.isValid(2)) {
+                if (con != null) con.close();
+                con = openConnection();
+            }
 
 		} catch (SQLException e) {
-			e.printStackTrace();
+			con = null;
+            e.printStackTrace();
 		}
 	}
 
-	public static Connection getConnection() {
-		if (con == null) {
-			instance.connect();
-		}
-		return con;
-	}
+    public static synchronized Connection getConnection() {
+        instance.connect();
+        return con;
+    }
+
+    public static Connection openConnection() throws SQLException {
+        return DriverManager.getConnection(
+            System.getenv().getOrDefault("PETBITE_DB_URL", "jdbc:sqlserver://localhost:1433;databaseName=PetBite;encrypt=true;trustServerCertificate=true"),
+            System.getenv().getOrDefault("PETBITE_DB_USER", "sa"),
+            System.getenv().getOrDefault("PETBITE_DB_PASSWORD", "sapassword"));
+    }
 }
