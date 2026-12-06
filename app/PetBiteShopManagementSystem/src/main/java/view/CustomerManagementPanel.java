@@ -8,6 +8,8 @@ import entity.KhachHang;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,7 +33,7 @@ public class CustomerManagementPanel extends JPanel {
     private final ArrayList<KhachHang> danhSach = new ArrayList<>();
     private final ArrayList<KhachHang> hienThi = new ArrayList<>();
 
-    private final JTextField txtSearch = new JTextField(21);
+    private final JTextField txtSearch = taoOTimKiem();
 
     private final JComboBox<String> cbStatus = new JComboBox<>(
             new String[]{
@@ -331,6 +333,139 @@ public class CustomerManagementPanel extends JPanel {
         return titles;
     }
 
+    private JTextField taoOTimKiem() {
+        JTextField textField = new JTextField() {
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
+
+                // Vẽ nền ô tìm kiếm
+                g2.setColor(Color.WHITE);
+
+                g2.fillRoundRect(
+                        0, 0,
+                        getWidth() - 1,
+                        getHeight() - 1,
+                        12, 12
+                );
+
+                // Đổi màu viền khi ô nhập được chọn
+                if (hasFocus()) {
+                    g2.setColor(AppTheme.SIDEBAR_BG);
+                } else {
+                    g2.setColor(AppTheme.BORDER);
+                }
+
+                g2.drawRoundRect(
+                        0, 0,
+                        getWidth() - 1,
+                        getHeight() - 1,
+                        12, 12
+                );
+
+                g2.dispose();
+
+                // Hiển thị nội dung người dùng nhập
+                super.paintComponent(g);
+
+                Graphics2D g3 = (Graphics2D) g.create();
+
+                g3.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
+
+                // Vẽ icon kính lúp
+                int viTriY = getHeight() / 2 - 8;
+
+                g3.setColor(new Color(100, 116, 139));
+
+                g3.setStroke(new BasicStroke(
+                        1.6f,
+                        BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND
+                ));
+
+                g3.drawOval(12, viTriY, 12, 12);
+
+                g3.drawLine(
+                        22, viTriY + 10,
+                        28, viTriY + 16
+                );
+
+                // Hiển thị gợi ý khi ô nhập đang trống
+                if (getText().isEmpty()) {
+                    g3.setFont(getFont());
+                    g3.setColor(new Color(100, 116, 139));
+
+                    FontMetrics fm = g3.getFontMetrics();
+
+                    int y = (getHeight() - fm.getHeight()) / 2
+                            + fm.getAscent();
+
+                    Insets insets = getInsets();
+
+                    g3.clipRect(
+                            insets.left,
+                            0,
+                            Math.max(0, getWidth()
+                                    - insets.left - insets.right),
+                            getHeight()
+                    );
+
+                    g3.drawString(
+                            "Tìm theo mã, họ tên hoặc SĐT...",
+                            insets.left,
+                            y
+                    );
+                }
+
+                g3.dispose();
+            }
+        };
+
+        textField.setOpaque(false);
+        textField.setFont(AppTheme.FONT_PLAIN);
+        textField.setForeground(AppTheme.SIDEBAR_BG);
+
+        textField.setPreferredSize(
+                new Dimension(320, 38)
+        );
+
+        textField.setBorder(
+                BorderFactory.createEmptyBorder(0, 36, 0, 12)
+        );
+
+        textField.setToolTipText(
+                "Tìm theo mã, họ tên hoặc số điện thoại"
+        );
+
+        textField.getAccessibleContext().setAccessibleName(
+                "Tìm kiếm khách hàng"
+        );
+
+        textField.addFocusListener(new FocusAdapter() {
+
+            @Override
+            public void focusGained(FocusEvent e) {
+                textField.repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                textField.repaint();
+            }
+        });
+
+        return textField;
+    }
+
     private JPanel taoPanelTimKiem() {
         JPanel filters = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 8, 6)
@@ -338,13 +473,6 @@ public class CustomerManagementPanel extends JPanel {
 
         filters.setOpaque(false);
 
-        txtSearch.setToolTipText(
-                "Tìm theo mã, họ tên hoặc số điện thoại"
-        );
-
-        txtSearch.setFont(AppTheme.FONT_PLAIN);
-
-        filters.add(new JLabel("Tìm kiếm:"));
         filters.add(txtSearch);
         filters.add(cbStatus);
         filters.add(cbSort);
@@ -421,16 +549,19 @@ public class CustomerManagementPanel extends JPanel {
                     @Override
                     public void insertUpdate(DocumentEvent e) {
                         filter();
+                        txtSearch.repaint();
                     }
 
                     @Override
                     public void removeUpdate(DocumentEvent e) {
                         filter();
+                        txtSearch.repaint();
                     }
 
                     @Override
                     public void changedUpdate(DocumentEvent e) {
                         filter();
+                        txtSearch.repaint();
                     }
                 }
         );
