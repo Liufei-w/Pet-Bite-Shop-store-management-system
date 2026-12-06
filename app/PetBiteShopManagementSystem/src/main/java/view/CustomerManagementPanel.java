@@ -84,30 +84,54 @@ public class CustomerManagementPanel extends JPanel {
 
     private void khoiTaoGiaoDien() {
         setBackground(AppTheme.MAIN_BG);
-        setLayout(new BorderLayout(0, 14));
-        setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+        setLayout(new BorderLayout(0, 16));
 
-        JPanel top = new JPanel(new BorderLayout(0, 12));
-        top.setOpaque(false);
+        setBorder(BorderFactory.createEmptyBorder(
+                20, 24, 20, 24
+        ));
 
-        top.add(taoPanelTieuDe(), BorderLayout.NORTH);
-        top.add(taoPanelTimKiem(), BorderLayout.CENTER);
+        add(taoPanelDanhSach(), BorderLayout.CENTER);
+    }
 
-        add(top, BorderLayout.NORTH);
-        add(taoPanelBang(), BorderLayout.CENTER);
-        add(taoPanelThaoTac(), BorderLayout.SOUTH);
+    private JPanel taoPanelDanhSach() {
+        JPanel panelDanhSach = new JPanel(new BorderLayout(0, 14));
+
+        panelDanhSach.setBackground(Color.WHITE);
+
+        panelDanhSach.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(AppTheme.BORDER),
+                        BorderFactory.createEmptyBorder(18, 18, 14, 18)
+                )
+        );
+
+        JPanel panelTren = new JPanel(new BorderLayout(0, 12));
+        panelTren.setOpaque(false);
+
+        panelTren.add(taoPanelTieuDe(), BorderLayout.NORTH);
+        panelTren.add(taoPanelTimKiem(), BorderLayout.CENTER);
+
+        panelDanhSach.add(panelTren, BorderLayout.NORTH);
+        panelDanhSach.add(taoPanelBang(), BorderLayout.CENTER);
+        panelDanhSach.add(taoPanelThaoTac(), BorderLayout.SOUTH);
+
+        return panelDanhSach;
     }
 
     private JPanel taoPanelTieuDe() {
-        JPanel titles = new JPanel(new GridLayout(2, 1, 0, 4));
+        JPanel titles = new JPanel(new GridLayout(2, 1, 0, 5));
         titles.setOpaque(false);
 
-        JLabel title = new JLabel("QUẢN LÝ KHÁCH HÀNG");
-        title.setFont(AppTheme.FONT_TITLE);
+        JLabel title = new JLabel("Danh sách khách hàng");
+
+        title.setFont(
+                AppTheme.FONT_TITLE.deriveFont(Font.BOLD, 20f)
+        );
+
         title.setForeground(AppTheme.SIDEBAR_BG);
 
         JLabel desc = new JLabel(
-                "Tra cứu, thêm, cập nhật và quản lý trạng thái khách hàng"
+                "Tra cứu và quản lý thông tin khách hàng"
         );
 
         desc.setForeground(new Color(100, 116, 139));
