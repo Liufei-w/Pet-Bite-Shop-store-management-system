@@ -11,6 +11,7 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.text.Collator;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Locale;
@@ -673,10 +674,28 @@ public class CustomerManagementPanel extends JPanel {
         );
     }
 
-    private void filter() {
-        String tuKhoa = txtSearch.getText()
-                .trim()
+    // Chuyển chuỗi thành chữ thường không dấu để tìm kiếm
+    private String chuanHoaChuoi(String chuoi) {
+        if (chuoi == null) {
+            return "";
+        }
+
+        String ketQua = chuoi.trim()
                 .toLowerCase(Locale.ROOT);
+
+        ketQua = Normalizer.normalize(
+                ketQua,
+                Normalizer.Form.NFD
+        );
+
+        ketQua = ketQua.replaceAll("\\p{M}+", "");
+        ketQua = ketQua.replace('đ', 'd');
+
+        return ketQua;
+    }
+
+    private void filter() {
+        String tuKhoa = chuanHoaChuoi(txtSearch.getText());
 
         int trangThai = cbStatus.getSelectedIndex();
 
@@ -692,13 +711,22 @@ public class CustomerManagementPanel extends JPanel {
                 continue;
             }
 
-            String thongTin = (
-                    khachHang.getMaKH() + " "
-                    + khachHang.getHoTen() + " "
-                    + khachHang.getSoDienThoai()
-            ).toLowerCase(Locale.ROOT);
+            String maKH = chuanHoaChuoi(
+                    khachHang.getMaKH()
+            );
 
-            if (thongTin.contains(tuKhoa)) {
+            String hoTen = chuanHoaChuoi(
+                    khachHang.getHoTen()
+            );
+
+            String soDienThoai = chuanHoaChuoi(
+                    khachHang.getSoDienThoai()
+            );
+
+            if (maKH.contains(tuKhoa)
+                    || hoTen.contains(tuKhoa)
+                    || soDienThoai.contains(tuKhoa)) {
+
                 hienThi.add(khachHang);
             }
         }
