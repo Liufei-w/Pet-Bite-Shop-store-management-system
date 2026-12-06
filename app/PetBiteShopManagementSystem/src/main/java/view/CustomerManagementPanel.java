@@ -302,6 +302,8 @@ public class CustomerManagementPanel extends JPanel {
         if (busy) lblCount.setText("Đang tải dữ liệu...");
         else if (loiTaiDuLieu) lblCount.setText(daTaiDuLieu ? "Dữ liệu cũ - hãy làm mới." : "Không tải được dữ liệu.");
         else if (!daTaiDuLieu) lblCount.setText("Chưa tải dữ liệu");
+        else if (danhSach.isEmpty()) lblCount.setText("Chưa có khách hàng.");
+        else if (hienThi.isEmpty()) lblCount.setText("Không tìm thấy khách hàng.");
         else lblCount.setText("Hiển thị " + hienThi.size() + " / " + danhSach.size() + " khách hàng");
     }
 
