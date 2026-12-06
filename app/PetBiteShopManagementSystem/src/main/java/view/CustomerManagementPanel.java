@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -98,10 +99,7 @@ public class CustomerManagementPanel extends JPanel {
     private void khoiTaoGiaoDien() {
         setBackground(AppTheme.MAIN_BG);
         setLayout(new BorderLayout(0, 16));
-
-        setBorder(BorderFactory.createEmptyBorder(
-                20, 24, 20, 24
-        ));
+        setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
         add(taoPanelThongKe(), BorderLayout.NORTH);
         add(taoPanelDanhSach(), BorderLayout.CENTER);
@@ -185,7 +183,6 @@ public class CustomerManagementPanel extends JPanel {
         };
 
         card.setOpaque(false);
-
         card.setBorder(
                 BorderFactory.createEmptyBorder(14, 18, 14, 18)
         );
@@ -215,7 +212,6 @@ public class CustomerManagementPanel extends JPanel {
         );
 
         panelNoiDung.setOpaque(false);
-
         panelNoiDung.add(lblTieuDe);
         panelNoiDung.add(lblSoLuong);
 
@@ -264,7 +260,6 @@ public class CustomerManagementPanel extends JPanel {
                 g2.drawOval(13, 10, 12, 12);
                 g2.drawRoundRect(8, 26, 22, 15, 10, 10);
 
-                // Vẽ ký hiệu theo trạng thái
                 if ("active".equals(loaiIcon)) {
                     g2.drawLine(32, 23, 36, 27);
                     g2.drawLine(36, 27, 43, 18);
@@ -349,7 +344,6 @@ public class CustomerManagementPanel extends JPanel {
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
-                // Vẽ nền ô tìm kiếm
                 g2.setColor(Color.WHITE);
 
                 g2.fillRoundRect(
@@ -359,7 +353,6 @@ public class CustomerManagementPanel extends JPanel {
                         12, 12
                 );
 
-                // Đổi màu viền khi ô nhập được chọn
                 if (hasFocus()) {
                     g2.setColor(AppTheme.SIDEBAR_BG);
                 } else {
@@ -375,7 +368,6 @@ public class CustomerManagementPanel extends JPanel {
 
                 g2.dispose();
 
-                // Hiển thị nội dung người dùng nhập
                 super.paintComponent(g);
 
                 Graphics2D g3 = (Graphics2D) g.create();
@@ -385,7 +377,6 @@ public class CustomerManagementPanel extends JPanel {
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
-                // Vẽ icon kính lúp
                 int viTriY = getHeight() / 2 - 8;
 
                 g3.setColor(new Color(100, 116, 139));
@@ -403,7 +394,7 @@ public class CustomerManagementPanel extends JPanel {
                         28, viTriY + 16
                 );
 
-                // Hiển thị gợi ý khi ô nhập đang trống
+                // Hiển thị gợi ý khi ô tìm kiếm trống
                 if (getText().isEmpty()) {
                     g3.setFont(getFont());
                     g3.setColor(new Color(100, 116, 139));
@@ -437,10 +428,7 @@ public class CustomerManagementPanel extends JPanel {
         textField.setOpaque(false);
         textField.setFont(AppTheme.FONT_PLAIN);
         textField.setForeground(AppTheme.SIDEBAR_BG);
-
-        textField.setPreferredSize(
-                new Dimension(320, 38)
-        );
+        textField.setPreferredSize(new Dimension(320, 38));
 
         textField.setBorder(
                 BorderFactory.createEmptyBorder(0, 36, 0, 12)
@@ -470,7 +458,6 @@ public class CustomerManagementPanel extends JPanel {
         return textField;
     }
 
-    // Đồng bộ giao diện các bộ lọc
     private void tuyChinhComboBox(
             JComboBox<String> comboBox,
             int chieuRong
@@ -510,7 +497,6 @@ public class CustomerManagementPanel extends JPanel {
                         int x = getWidth() / 2;
                         int y = getHeight() / 2;
 
-                        // Vẽ mũi tên hướng xuống
                         g2.drawLine(x - 4, y - 2, x, y + 2);
                         g2.drawLine(x, y + 2, x + 4, y - 2);
 
@@ -528,10 +514,7 @@ public class CustomerManagementPanel extends JPanel {
             }
 
             @Override
-            public void paint(
-                    Graphics g,
-                    JComponent c
-            ) {
+            public void paint(Graphics g, JComponent c) {
                 Graphics2D g2 = (Graphics2D) g.create();
 
                 g2.setRenderingHint(
@@ -575,7 +558,7 @@ public class CustomerManagementPanel extends JPanel {
                     Rectangle bounds,
                     boolean hasFocus
             ) {
-                // Nền đã được vẽ trong phương thức paint().
+                // Nền đã được vẽ trong paint()
             }
         });
 
@@ -583,9 +566,7 @@ public class CustomerManagementPanel extends JPanel {
                 BorderFactory.createEmptyBorder(0, 10, 0, 5)
         );
 
-        comboBox.setPreferredSize(
-                new Dimension(chieuRong, 38)
-        );
+        comboBox.setPreferredSize(new Dimension(chieuRong, 38));
 
         comboBox.setRenderer(new DefaultListCellRenderer() {
 
@@ -613,24 +594,18 @@ public class CustomerManagementPanel extends JPanel {
                     label.setOpaque(false);
 
                     label.setBorder(
-                            BorderFactory.createEmptyBorder(
-                                    0, 2, 0, 2
-                            )
+                            BorderFactory.createEmptyBorder(0, 2, 0, 2)
                     );
 
                 } else {
                     label.setOpaque(true);
 
                     label.setBorder(
-                            BorderFactory.createEmptyBorder(
-                                    8, 10, 8, 10
-                            )
+                            BorderFactory.createEmptyBorder(8, 10, 8, 10)
                     );
 
                     if (isSelected) {
-                        label.setBackground(
-                                new Color(232, 239, 245)
-                        );
+                        label.setBackground(new Color(232, 239, 245));
                     } else {
                         label.setBackground(Color.WHITE);
                     }
@@ -708,13 +683,8 @@ public class CustomerManagementPanel extends JPanel {
         table.setRowSelectionAllowed(true);
         table.setColumnSelectionAllowed(false);
 
-        table.setSelectionBackground(
-                new Color(225, 237, 249)
-        );
-
-        table.setSelectionForeground(
-                AppTheme.SIDEBAR_BG
-        );
+        table.setSelectionBackground(new Color(225, 237, 249));
+        table.setSelectionForeground(AppTheme.SIDEBAR_BG);
 
         table.setGridColor(new Color(232, 238, 244));
         table.setShowVerticalLines(false);
@@ -733,13 +703,11 @@ public class CustomerManagementPanel extends JPanel {
         );
 
         scroll.getViewport().setBackground(Color.WHITE);
-
         scroll.getVerticalScrollBar().setUnitIncrement(16);
 
         return scroll;
     }
 
-    // Thiết kế tiêu đề bảng
     private void tuyChinhTieuDeBang() {
         JTableHeader header = table.getTableHeader();
 
@@ -773,15 +741,8 @@ public class CustomerManagementPanel extends JPanel {
                                 );
 
                         label.setOpaque(true);
-
-                        label.setBackground(
-                                new Color(237, 242, 247)
-                        );
-
-                        label.setForeground(
-                                new Color(71, 97, 122)
-                        );
-
+                        label.setBackground(new Color(237, 242, 247));
+                        label.setForeground(new Color(71, 97, 122));
                         label.setFont(AppTheme.FONT_BOLD);
 
                         label.setText(
@@ -824,7 +785,6 @@ public class CustomerManagementPanel extends JPanel {
         );
     }
 
-    // Tùy chỉnh màu nền và cách hiển thị từng dòng
     private void tuyChinhDongDuLieu() {
         DefaultTableCellRenderer renderer =
                 new DefaultTableCellRenderer() {
@@ -869,9 +829,7 @@ public class CustomerManagementPanel extends JPanel {
                                 );
                             }
 
-                            label.setForeground(
-                                    new Color(51, 65, 85)
-                            );
+                            label.setForeground(new Color(51, 65, 85));
                         }
 
                         if (column == 0
@@ -900,6 +858,7 @@ public class CustomerManagementPanel extends JPanel {
                                             )
                                     )
                             );
+
                         } else {
                             label.setBorder(
                                     BorderFactory.createEmptyBorder(
@@ -908,7 +867,6 @@ public class CustomerManagementPanel extends JPanel {
                             );
                         }
 
-                        // Hiển thị đầy đủ nội dung khi rê chuột
                         String noiDung = value == null
                                 ? ""
                                 : value.toString();
@@ -926,15 +884,14 @@ public class CustomerManagementPanel extends JPanel {
         table.setDefaultRenderer(Object.class, renderer);
     }
 
-    // Phân bổ chiều rộng phù hợp cho từng cột
     private void dieuChinhDoRongCot() {
         int[] doRong = {
-                125,    // Mã khách hàng
-                180,    // Họ và tên
-                90,     // Giới tính
-                130,    // Số điện thoại
-                300,    // Địa chỉ
-                175     // Trạng thái
+                125,
+                180,
+                90,
+                130,
+                300,
+                175
         };
 
         int[] doRongToiThieu = {
@@ -957,7 +914,6 @@ public class CustomerManagementPanel extends JPanel {
         }
     }
 
-    // Hiển thị trạng thái khách hàng bằng nhãn màu
     private void tuyChinhCotTrangThai() {
         DefaultTableCellRenderer renderer =
                 new DefaultTableCellRenderer() {
@@ -980,16 +936,19 @@ public class CustomerManagementPanel extends JPanel {
                                 column
                         );
 
-                        setFont(AppTheme.FONT_PLAIN.deriveFont(Font.BOLD));
+                        setFont(
+                                AppTheme.FONT_PLAIN.deriveFont(Font.BOLD)
+                        );
+
                         setHorizontalAlignment(SwingConstants.CENTER);
                         setOpaque(true);
 
                         if (isSelected) {
-                            setBackground(
-                                    table.getSelectionBackground()
-                            );
+                            setBackground(table.getSelectionBackground());
+
                         } else if (row % 2 == 0) {
                             setBackground(Color.WHITE);
+
                         } else {
                             setBackground(new Color(248, 250, 252));
                         }
@@ -1001,9 +960,7 @@ public class CustomerManagementPanel extends JPanel {
                                     )
                             );
                         } else {
-                            setBorder(
-                                    BorderFactory.createEmptyBorder()
-                            );
+                            setBorder(BorderFactory.createEmptyBorder());
                         }
 
                         setToolTipText(
@@ -1022,13 +979,8 @@ public class CustomerManagementPanel extends JPanel {
                                 RenderingHints.VALUE_ANTIALIAS_ON
                         );
 
-                        // Vẽ nền ô theo màu của dòng
                         g2.setColor(getBackground());
-                        g2.fillRect(
-                                0, 0,
-                                getWidth(),
-                                getHeight()
-                        );
+                        g2.fillRect(0, 0, getWidth(), getHeight());
 
                         String trangThai = getText();
 
@@ -1057,7 +1009,6 @@ public class CustomerManagementPanel extends JPanel {
                         int chieuRongNhan = chieuRongChu + 34;
                         int chieuCaoNhan = 26;
 
-                        // Không để nhãn vượt ra ngoài ô
                         chieuRongNhan = Math.min(
                                 chieuRongNhan,
                                 getWidth() - 12
@@ -1076,7 +1027,6 @@ public class CustomerManagementPanel extends JPanel {
                         int x = (getWidth() - chieuRongNhan) / 2;
                         int y = (getHeight() - chieuCaoNhan) / 2;
 
-                        // Vẽ nền bo tròn của trạng thái
                         g2.setColor(mauNen);
 
                         g2.fillRoundRect(
@@ -1087,7 +1037,6 @@ public class CustomerManagementPanel extends JPanel {
                                 chieuCaoNhan
                         );
 
-                        // Vẽ chấm tròn nhận diện
                         g2.setColor(mauChu);
 
                         g2.fillOval(
@@ -1096,7 +1045,6 @@ public class CustomerManagementPanel extends JPanel {
                                 6, 6
                         );
 
-                        // Vẽ chữ trạng thái
                         int viTriChuY =
                                 (getHeight() - fm.getHeight()) / 2
                                 + fm.getAscent();
@@ -1118,11 +1066,12 @@ public class CustomerManagementPanel extends JPanel {
                     }
                 };
 
-        // Cột trạng thái có chỉ số 5
         table.getColumnModel()
                 .getColumn(5)
                 .setCellRenderer(renderer);
     }
+
+    // ==================== NÚT THAO TÁC ====================
 
     private JPanel taoPanelThaoTac() {
         JPanel bottom = new JPanel(new BorderLayout());
@@ -1130,7 +1079,10 @@ public class CustomerManagementPanel extends JPanel {
 
         bottom.add(lblCount, BorderLayout.WEST);
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel actions = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT)
+        );
+
         actions.setOpaque(false);
 
         actions.add(btnEdit);
@@ -1145,17 +1097,48 @@ public class CustomerManagementPanel extends JPanel {
     private static JButton button(String text, boolean primary) {
         JButton button = new JButton(text);
 
+        button.setUI(new BasicButtonUI());
         button.setFont(AppTheme.FONT_BOLD);
-        button.setFocusPainted(false);
+        button.setFocusPainted(true);
+        button.setOpaque(true);
+
+        button.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        button.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(AppTheme.BORDER),
+                        BorderFactory.createEmptyBorder(8, 16, 8, 16)
+                )
+        );
 
         if (primary) {
             button.setBackground(AppTheme.PRIMARY);
+            button.setForeground(AppTheme.SIDEBAR_BG);
+
+        } else if (text.equals("Sửa")) {
+            button.setBackground(new Color(219, 234, 254));
+            button.setForeground(new Color(29, 78, 216));
+
+        } else if (text.equals("Đổi trạng thái")) {
+            button.setBackground(new Color(255, 237, 213));
+            button.setForeground(new Color(180, 83, 9));
+
+        } else if (text.equals("Xóa")) {
+            button.setBackground(new Color(254, 226, 226));
+            button.setForeground(new Color(185, 28, 28));
+
         } else {
             button.setBackground(Color.WHITE);
+            button.setForeground(AppTheme.SIDEBAR_BG);
         }
 
-        button.setForeground(AppTheme.SIDEBAR_BG);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        int chieuRong = button.getPreferredSize().width;
+
+        button.setPreferredSize(
+                new Dimension(chieuRong, 38)
+        );
 
         return button;
     }
@@ -1165,6 +1148,7 @@ public class CustomerManagementPanel extends JPanel {
     private void dangKySuKien() {
         txtSearch.getDocument().addDocumentListener(
                 new DocumentListener() {
+
                     @Override
                     public void insertUpdate(DocumentEvent e) {
                         filter();
@@ -1207,6 +1191,7 @@ public class CustomerManagementPanel extends JPanel {
         );
 
         addComponentListener(new ComponentAdapter() {
+
             @Override
             public void componentShown(ComponentEvent e) {
                 reload();
@@ -1292,7 +1277,6 @@ public class CustomerManagementPanel extends JPanel {
         );
     }
 
-    // Chuyển chuỗi thành chữ thường không dấu để tìm kiếm
     private String chuanHoaChuoi(String chuoi) {
         if (chuoi == null) {
             return "";
@@ -1359,7 +1343,6 @@ public class CustomerManagementPanel extends JPanel {
             hienThi.sort(theoMa);
 
         } else if (kieuSapXep == 2) {
-
             Collator collator = Collator.getInstance(
                     Locale.forLanguageTag("vi-VN")
             );
@@ -1376,7 +1359,6 @@ public class CustomerManagementPanel extends JPanel {
         model.setRowCount(0);
 
         for (KhachHang khachHang : hienThi) {
-
             String tenTrangThai;
 
             if (khachHang.isTrangThai()) {
@@ -1437,6 +1419,19 @@ public class CustomerManagementPanel extends JPanel {
 
         btnAdd.setEnabled(!busy);
         btnRefresh.setEnabled(!busy);
+
+        if (choPhepThaoTac) {
+            btnEdit.setBackground(new Color(219, 234, 254));
+            btnStatus.setBackground(new Color(255, 237, 213));
+            btnDelete.setBackground(new Color(254, 226, 226));
+
+        } else {
+            Color mauVoHieuHoa = new Color(241, 245, 249);
+
+            btnEdit.setBackground(mauVoHieuHoa);
+            btnStatus.setBackground(mauVoHieuHoa);
+            btnDelete.setBackground(mauVoHieuHoa);
+        }
     }
 
     // ==================== THÊM VÀ SỬA ====================
@@ -1464,7 +1459,9 @@ public class CustomerManagementPanel extends JPanel {
             txtDiaChi.setText(khachHangCu.getDiaChi());
 
             if (khachHangCu.getGioiTinh() != null) {
-                cbGioiTinh.setSelectedItem(khachHangCu.getGioiTinh());
+                cbGioiTinh.setSelectedItem(
+                        khachHangCu.getGioiTinh()
+                );
             }
         }
 
@@ -1486,7 +1483,6 @@ public class CustomerManagementPanel extends JPanel {
         form.add(txtDiaChi);
 
         while (true) {
-
             int luaChon = JOptionPane.showConfirmDialog(
                     this,
                     form,
@@ -1523,7 +1519,6 @@ public class CustomerManagementPanel extends JPanel {
                 }
 
                 if (themMoi) {
-
                     dao.themKhachHang(
                             hoTen,
                             soDienThoai,
@@ -1532,7 +1527,6 @@ public class CustomerManagementPanel extends JPanel {
                     );
 
                 } else {
-
                     KhachHang khachHangMoi = new KhachHang(
                             khachHangCu.getMaKH(),
                             hoTen,
@@ -1542,7 +1536,9 @@ public class CustomerManagementPanel extends JPanel {
                             khachHangCu.isTrangThai()
                     );
 
-                    boolean thanhCong = dao.capNhatKhachHang(khachHangMoi);
+                    boolean thanhCong = dao.capNhatKhachHang(
+                            khachHangMoi
+                    );
 
                     if (!thanhCong) {
                         throw new IllegalStateException(
@@ -1551,7 +1547,10 @@ public class CustomerManagementPanel extends JPanel {
                     }
                 }
 
-                JOptionPane.showMessageDialog(this, "Lưu thành công.");
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Lưu thành công."
+                );
 
                 reload();
                 return;
@@ -1594,9 +1593,12 @@ public class CustomerManagementPanel extends JPanel {
 
         try {
             KhachHang khachHangMoi = new KhachHang(khachHang);
+
             khachHangMoi.setTrangThai(trangThaiMoi);
 
-            boolean thanhCong = dao.capNhatKhachHang(khachHangMoi);
+            boolean thanhCong = dao.capNhatKhachHang(
+                    khachHangMoi
+            );
 
             if (!thanhCong) {
                 throw new IllegalStateException(
@@ -1668,4 +1670,3 @@ public class CustomerManagementPanel extends JPanel {
         );
     }
 }
-
