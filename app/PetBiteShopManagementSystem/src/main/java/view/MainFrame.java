@@ -34,7 +34,7 @@ public class MainFrame extends JFrame {
         // Đăng ký các màn hình vào CardLayout
         contentPanel.add(new DashboardPanel(), "DASHBOARD");
         contentPanel.add(new CustomerManagementPanel(), "CUSTOMERS");
-        contentPanel.add(new PlaceholderPanel("QUẢN LÝ THÚ CƯNG"), "PETS");
+        contentPanel.add(new PetManagementPanel(), "PETS");
         contentPanel.add(new ProductTypeManagementPanel(), "PRODUCT_TYPES");
         contentPanel.add(new ProductManagementPanel(), "PRODUCTS");
         contentPanel.add(new ServiceManagementPanel(), "SERVICES");
@@ -63,7 +63,7 @@ public class MainFrame extends JFrame {
         add(sidebarPanel, BorderLayout.WEST);
         add(rightPanel, BorderLayout.CENTER);
 
-        // Mặc định hiển thị Quản lý dịch vụ giống hình tham chiếu
+        // Mặc định hiển thị Dashboard
         navController.switchScreen("DASHBOARD");
     }
 }
