@@ -14,6 +14,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.TreeMap;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -25,6 +26,7 @@ public class PetManagementPanel extends JPanel {
     private final ArrayList<Object[]> danhSach=new ArrayList<>(), hienThi=new ArrayList<>();
     private final JTextField oNhapTimKiem=new JTextField(21);
     private final JComboBox<String> hopChonTrangThai=new JComboBox<>(new String[]{"Tất cả trạng thái","Đang quản lý","Ngừng quản lý"});
+    private final JComboBox<String> hopChonChuNuoi = new JComboBox<>(new String[]{"Tất cả chủ nuôi"});
     private final DefaultTableModel moHinhBang=new DefaultTableModel(new String[]{"Mã thú cưng","Tên thú cưng","Loài","Giống","Giới tính","Ngày sinh","Cân nặng (kg)","Mã KH","Chủ sở hữu","SĐT","Trạng thái"},0){
         @Override public boolean isCellEditable(int row,int column){return false;}
     };
@@ -51,7 +53,18 @@ public class PetManagementPanel extends JPanel {
         oNhapTimKiem.setPreferredSize(new Dimension(250,35));
         hopChonTrangThai.setFont(AppTheme.FONT_PLAIN);
         hopChonTrangThai.setPreferredSize(new Dimension(155,35));
-        oNhapTimKiem.setToolTipText("Tìm mã, tên thú cưng, mã KH, tên chủ hoặc SĐT"); filters.add(new JLabel("Tìm kiếm:")); filters.add(oNhapTimKiem); filters.add(hopChonTrangThai); filters.add(nutLamMoi); filters.add(nutThemThuCung); top.add(filters,BorderLayout.CENTER);
+        oNhapTimKiem.setToolTipText("Tìm mã, tên thú cưng, mã KH, tên chủ hoặc SĐT"); filters.add(new JLabel("Tìm kiếm:")); filters.add(oNhapTimKiem); filters.add(hopChonTrangThai); filters.add(nutLamMoi); filters.add(nutThemThuCung);
+        JPanel locChuNuoi = new JPanel(new FlowLayout(FlowLayout.LEFT,8,6));
+        locChuNuoi.setOpaque(false);
+        hopChonChuNuoi.setFont(AppTheme.FONT_PLAIN);
+        hopChonChuNuoi.setPreferredSize(new Dimension(300,35));
+        locChuNuoi.add(new JLabel("Chủ nuôi:"));
+        locChuNuoi.add(hopChonChuNuoi);
+        JPanel panelLoc = new JPanel(new GridLayout(2,1));
+        panelLoc.setOpaque(false);
+        panelLoc.add(filters);
+        panelLoc.add(locChuNuoi);
+        top.add(panelLoc,BorderLayout.CENTER);
         JPanel panelTren = new JPanel(new BorderLayout(0,12));
         panelTren.setOpaque(false);
         panelTren.add(taoThongKe(), BorderLayout.NORTH);
@@ -64,6 +77,7 @@ public class PetManagementPanel extends JPanel {
         bottom.setBorder(BorderFactory.createEmptyBorder(5,12,5,12));
         count.setFont(AppTheme.FONT_PLAIN); bottom.add(count,BorderLayout.WEST); JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT)); actions.setOpaque(false); actions.add(nutSua); actions.add(nutTrangThai); actions.add(nutXoa); bottom.add(actions,BorderLayout.EAST); add(bottom,BorderLayout.SOUTH);
         oNhapTimKiem.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){filter();} public void removeUpdate(DocumentEvent e){filter();} public void changedUpdate(DocumentEvent e){filter();}});
+        hopChonChuNuoi.addActionListener(e->filter());
         hopChonTrangThai.addActionListener(e->filter()); nutLamMoi.addActionListener(e->reload()); nutThemThuCung.addActionListener(e->edit(null)); nutSua.addActionListener(e->{Object[] r=selected();if(r!=null)edit(r);}); nutTrangThai.addActionListener(e->changeStatus()); nutXoa.addActionListener(e->delete());
         bangThuCung.getSelectionModel().addListSelectionListener(e->updateButtons()); addComponentListener(new ComponentAdapter(){@Override public void componentShown(ComponentEvent e){reload();}}); updateButtons();
     }
@@ -116,7 +130,7 @@ public class PetManagementPanel extends JPanel {
         datLaiThongKe();
         new SwingWorker<ArrayList<Object[]>,Void>(){
             @Override protected ArrayList<Object[]> doInBackground(){return dao.getAllThuCung();}
-            @Override protected void done(){try{danhSach.clear();danhSach.addAll(get());capNhatThongKe();filter();}catch(Exception ex){danhSach.clear();datLaiThongKe();filter();count.setText("Không tải được dữ liệu");error(ex);}finally{busy=false;updateButtons();}}
+            @Override protected void done(){try{danhSach.clear();danhSach.addAll(get());capNhatThongKe();capNhatChuNuoi();filter();}catch(Exception ex){danhSach.clear();datLaiThongKe();capNhatChuNuoi();filter();count.setText("Không tải được dữ liệu");error(ex);}finally{busy=false;updateButtons();}}
         }.execute();
     }
     private static String str(Object o){return o==null?"":o.toString();}
@@ -128,9 +142,28 @@ public class PetManagementPanel extends JPanel {
         return chuoi.replaceAll("\\p{M}+", "").replace('đ', 'd');
     }
 
+    private void capNhatChuNuoi() {
+        Object daChon = hopChonChuNuoi.getSelectedItem();
+        TreeMap<String, String> chuNuoi = new TreeMap<>();
+        for (Object[] r : danhSach) {
+            chuNuoi.put(str(r[7]), str(r[8]));
+        }
+        DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+        model.addElement("Tất cả chủ nuôi");
+        for (String ma : chuNuoi.keySet()) {
+            model.addElement(ma + " - " + chuNuoi.get(ma));
+        }
+        hopChonChuNuoi.setModel(model);
+        if (daChon != null) hopChonChuNuoi.setSelectedItem(daChon);
+    }
+
     private void filter(){
         String key=khongDau(oNhapTimKiem.getText());int status=hopChonTrangThai.getSelectedIndex();hienThi.clear();moHinhBang.setRowCount(0);
-        for(Object[] r:danhSach){if(status==1&&!active(r)||status==2&&active(r))continue;String s=khongDau(str(r[0])+" "+str(r[1])+" "+str(r[7])+" "+str(r[8])+" "+str(r[9]));if(!s.contains(key))continue;hienThi.add(r);moHinhBang.addRow(new Object[]{r[0],r[1],r[2],r[3],r[4],birthText(r[5]),r[6],r[7],r[8],r[9],active(r)?"Đang quản lý":"Ngừng quản lý"});}
+        String chuNuoi = str(hopChonChuNuoi.getSelectedItem());
+        for(Object[] r:danhSach){
+            if (hopChonChuNuoi.getSelectedIndex() > 0
+                    && !chuNuoi.startsWith(str(r[7]) + " - ")) continue;
+            if(status==1&&!active(r)||status==2&&active(r))continue;String s=khongDau(str(r[0])+" "+str(r[1])+" "+str(r[7])+" "+str(r[8])+" "+str(r[9]));if(!s.contains(key))continue;hienThi.add(r);moHinhBang.addRow(new Object[]{r[0],r[1],r[2],r[3],r[4],birthText(r[5]),r[6],r[7],r[8],r[9],active(r)?"Đang quản lý":"Ngừng quản lý"});}
         count.setText("Hiển thị "+hienThi.size()+" / "+danhSach.size()+" thú cưng");updateButtons();
     }
     private Object[] selected(){int row=bangThuCung.getSelectedRow();int i=row<0?-1:bangThuCung.convertRowIndexToModel(row);return i<0||i>=hienThi.size()?null:hienThi.get(i);}
