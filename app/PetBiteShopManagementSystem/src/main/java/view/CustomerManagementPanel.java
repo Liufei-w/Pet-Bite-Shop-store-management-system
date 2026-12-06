@@ -22,6 +22,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
 
 public class CustomerManagementPanel extends JPanel {
 
@@ -689,19 +691,39 @@ public class CustomerManagementPanel extends JPanel {
         return filters;
     }
 
+    // ==================== BẢNG KHÁCH HÀNG ====================
+
     private JScrollPane taoPanelBang() {
         table.setFont(AppTheme.FONT_PLAIN);
-        table.setRowHeight(42);
+        table.setForeground(new Color(51, 65, 85));
+        table.setBackground(Color.WHITE);
+
+        table.setRowHeight(40);
         table.setFillsViewportHeight(true);
 
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setGridColor(AppTheme.BORDER);
+        table.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION
+        );
+
+        table.setRowSelectionAllowed(true);
+        table.setColumnSelectionAllowed(false);
+
+        table.setSelectionBackground(
+                new Color(225, 237, 249)
+        );
+
+        table.setSelectionForeground(
+                AppTheme.SIDEBAR_BG
+        );
+
+        table.setGridColor(new Color(232, 238, 244));
         table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+        table.setIntercellSpacing(new Dimension(0, 1));
 
-        table.getTableHeader().setFont(AppTheme.FONT_BOLD);
-        table.getTableHeader().setReorderingAllowed(false);
-
-        table.getColumnModel().getColumn(4).setPreferredWidth(230);
+        tuyChinhTieuDeBang();
+        tuyChinhDongDuLieu();
+        dieuChinhDoRongCot();
 
         JScrollPane scroll = new JScrollPane(table);
 
@@ -709,7 +731,229 @@ public class CustomerManagementPanel extends JPanel {
                 BorderFactory.createLineBorder(AppTheme.BORDER)
         );
 
+        scroll.getViewport().setBackground(Color.WHITE);
+
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+
         return scroll;
+    }
+
+    // Thiết kế tiêu đề bảng
+    private void tuyChinhTieuDeBang() {
+        JTableHeader header = table.getTableHeader();
+
+        header.setFont(AppTheme.FONT_BOLD);
+        header.setReorderingAllowed(false);
+        header.setPreferredSize(new Dimension(0, 40));
+
+        header.setBackground(new Color(237, 242, 247));
+        header.setForeground(AppTheme.SIDEBAR_BG);
+
+        header.setDefaultRenderer(
+                new DefaultTableCellRenderer() {
+
+                    @Override
+                    public Component getTableCellRendererComponent(
+                            JTable table,
+                            Object value,
+                            boolean isSelected,
+                            boolean hasFocus,
+                            int row,
+                            int column
+                    ) {
+                        JLabel label = (JLabel)
+                                super.getTableCellRendererComponent(
+                                        table,
+                                        value,
+                                        isSelected,
+                                        hasFocus,
+                                        row,
+                                        column
+                                );
+
+                        label.setOpaque(true);
+
+                        label.setBackground(
+                                new Color(237, 242, 247)
+                        );
+
+                        label.setForeground(
+                                new Color(71, 97, 122)
+                        );
+
+                        label.setFont(AppTheme.FONT_BOLD);
+
+                        label.setText(
+                                value == null
+                                        ? ""
+                                        : value.toString()
+                                                .toUpperCase(Locale.ROOT)
+                        );
+
+                        label.setBorder(
+                                BorderFactory.createCompoundBorder(
+                                        BorderFactory.createMatteBorder(
+                                                0, 0, 1, 0,
+                                                AppTheme.BORDER
+                                        ),
+                                        BorderFactory.createEmptyBorder(
+                                                0, 12, 0, 12
+                                        )
+                                )
+                        );
+
+                        if (column == 0
+                                || column == 2
+                                || column == 3
+                                || column == 5) {
+
+                            label.setHorizontalAlignment(
+                                    SwingConstants.CENTER
+                            );
+
+                        } else {
+                            label.setHorizontalAlignment(
+                                    SwingConstants.LEFT
+                            );
+                        }
+
+                        return label;
+                    }
+                }
+        );
+    }
+
+    // Tùy chỉnh màu nền và cách hiển thị từng dòng
+    private void tuyChinhDongDuLieu() {
+        DefaultTableCellRenderer renderer =
+                new DefaultTableCellRenderer() {
+
+                    @Override
+                    public Component getTableCellRendererComponent(
+                            JTable table,
+                            Object value,
+                            boolean isSelected,
+                            boolean hasFocus,
+                            int row,
+                            int column
+                    ) {
+                        JLabel label = (JLabel)
+                                super.getTableCellRendererComponent(
+                                        table,
+                                        value,
+                                        isSelected,
+                                        hasFocus,
+                                        row,
+                                        column
+                                );
+
+                        label.setOpaque(true);
+                        label.setFont(AppTheme.FONT_PLAIN);
+
+                        if (isSelected) {
+                            label.setBackground(
+                                    table.getSelectionBackground()
+                            );
+
+                            label.setForeground(
+                                    table.getSelectionForeground()
+                            );
+
+                        } else {
+                            if (row % 2 == 0) {
+                                label.setBackground(Color.WHITE);
+                            } else {
+                                label.setBackground(
+                                        new Color(248, 250, 252)
+                                );
+                            }
+
+                            label.setForeground(
+                                    new Color(51, 65, 85)
+                            );
+                        }
+
+                        if (column == 0
+                                || column == 2
+                                || column == 3
+                                || column == 5) {
+
+                            label.setHorizontalAlignment(
+                                    SwingConstants.CENTER
+                            );
+
+                        } else {
+                            label.setHorizontalAlignment(
+                                    SwingConstants.LEFT
+                            );
+                        }
+
+                        if (hasFocus) {
+                            label.setBorder(
+                                    BorderFactory.createCompoundBorder(
+                                            BorderFactory.createLineBorder(
+                                                    AppTheme.SIDEBAR_BG
+                                            ),
+                                            BorderFactory.createEmptyBorder(
+                                                    0, 11, 0, 11
+                                            )
+                                    )
+                            );
+                        } else {
+                            label.setBorder(
+                                    BorderFactory.createEmptyBorder(
+                                            0, 12, 0, 12
+                                    )
+                            );
+                        }
+
+                        // Hiển thị đầy đủ nội dung khi rê chuột
+                        String noiDung = value == null
+                                ? ""
+                                : value.toString();
+
+                        if (noiDung.isEmpty()) {
+                            label.setToolTipText(null);
+                        } else {
+                            label.setToolTipText(noiDung);
+                        }
+
+                        return label;
+                    }
+                };
+
+        table.setDefaultRenderer(Object.class, renderer);
+    }
+
+    // Phân bổ chiều rộng phù hợp cho từng cột
+    private void dieuChinhDoRongCot() {
+        int[] doRong = {
+                125,    // Mã khách hàng
+                180,    // Họ và tên
+                90,     // Giới tính
+                130,    // Số điện thoại
+                300,    // Địa chỉ
+                155     // Trạng thái
+        };
+
+        int[] doRongToiThieu = {
+                110,
+                130,
+                75,
+                110,
+                160,
+                140
+        };
+
+        for (int i = 0; i < doRong.length; i++) {
+            table.getColumnModel()
+                    .getColumn(i)
+                    .setMinWidth(doRongToiThieu[i]);
+
+            table.getColumnModel()
+                    .getColumn(i)
+                    .setPreferredWidth(doRong[i]);
+        }
     }
 
     private JPanel taoPanelThaoTac() {
