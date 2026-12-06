@@ -19,6 +19,7 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 
 public class PetManagementPanel extends JPanel {
     private final ThuCung_DAO dao=new ThuCung_DAO();
@@ -72,8 +73,7 @@ public class PetManagementPanel extends JPanel {
         panelTren.add(taoThongKe(), BorderLayout.NORTH);
         panelTren.add(top, BorderLayout.CENTER);
         add(panelTren, BorderLayout.NORTH);
-        bangThuCung.setFont(AppTheme.FONT_PLAIN); bangThuCung.setRowHeight(42); bangThuCung.setFillsViewportHeight(true); bangThuCung.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); bangThuCung.setGridColor(AppTheme.BORDER); bangThuCung.setShowVerticalLines(false); bangThuCung.getTableHeader().setFont(AppTheme.FONT_BOLD); bangThuCung.getTableHeader().setReorderingAllowed(false);
-        bangThuCung.setAutoResizeMode(JTable.AUTO_RESIZE_OFF); int[] widths={125,125,80,110,85,95,105,115,160,105,130}; for(int i=0;i<widths.length;i++)bangThuCung.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        chinhBang();
         JScrollPane scroll=new JScrollPane(bangThuCung); scroll.setBorder(BorderFactory.createLineBorder(AppTheme.BORDER)); add(scroll,BorderLayout.CENTER);
         JPanel bottom=new JPanel(new BorderLayout()); bottom.setBackground(Color.WHITE);
         bottom.setBorder(BorderFactory.createEmptyBorder(5,12,5,12));
@@ -84,6 +84,46 @@ public class PetManagementPanel extends JPanel {
         hopChonTrangThai.addActionListener(e->filter()); nutLamMoi.addActionListener(e->reload()); nutThemThuCung.addActionListener(e->edit(null)); nutSua.addActionListener(e->{Object[] r=selected();if(r!=null)edit(r);}); nutTrangThai.addActionListener(e->changeStatus()); nutXoa.addActionListener(e->delete());
         bangThuCung.getSelectionModel().addListSelectionListener(e->updateButtons()); addComponentListener(new ComponentAdapter(){@Override public void componentShown(ComponentEvent e){reload();}}); updateButtons();
     }
+    private void chinhBang() {
+        bangThuCung.setFont(AppTheme.FONT_PLAIN);
+        bangThuCung.setRowHeight(40);
+        bangThuCung.setFillsViewportHeight(true);
+        bangThuCung.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        bangThuCung.setGridColor(AppTheme.BORDER);
+        bangThuCung.setShowVerticalLines(false);
+        bangThuCung.setSelectionBackground(new Color(219,234,254));
+        bangThuCung.setSelectionForeground(AppTheme.SIDEBAR_BG);
+        bangThuCung.getTableHeader().setFont(AppTheme.FONT_BOLD);
+        bangThuCung.getTableHeader().setBackground(new Color(237,242,247));
+        bangThuCung.getTableHeader().setForeground(AppTheme.SIDEBAR_BG);
+        bangThuCung.getTableHeader().setPreferredSize(new Dimension(0,36));
+        bangThuCung.getTableHeader().setReorderingAllowed(false);
+        bangThuCung.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] widths = {125,125,80,110,85,110,115,115,160,115,140};
+        for (int i = 0; i < widths.length; i++) {
+            bangThuCung.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        bangThuCung.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focus, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focus, row, column);
+                setHorizontalAlignment(column == 1 || column == 3 || column == 8
+                        ? SwingConstants.LEFT : SwingConstants.CENTER);
+                if (!selected) {
+                    setBackground(row % 2 == 0 ? Color.WHITE : new Color(248,250,252));
+                    setForeground(AppTheme.SIDEBAR_BG);
+                }
+                if (column == 10) {
+                    setForeground("Đang quản lý".equals(value)
+                            ? new Color(21,128,61) : new Color(100,116,139));
+                }
+                setToolTipText(value == null ? null : value.toString());
+                return this;
+            }
+        });
+    }
+
     private JPanel taoThongKe() {
         JPanel panel = new JPanel(new GridLayout(1,3,12,0));
         panel.setOpaque(false);
