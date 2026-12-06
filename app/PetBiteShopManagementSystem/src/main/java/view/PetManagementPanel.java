@@ -36,6 +36,7 @@ public class PetManagementPanel extends JPanel {
     private final JLabel lblDangQuanLy = new JLabel("--");
     private final JLabel lblNgungQuanLy = new JLabel("--");
     private final JButton nutThemThuCung=button("+ Thêm thú cưng",true), nutSua=button("Sửa",false), nutTrangThai=button("Đổi trạng thái",false), nutXoa=button("Xóa",false), nutLamMoi=button("Làm mới",false);
+    private final JButton nutBoLoc = button("Bỏ lọc", false);
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private boolean busy;
 
@@ -60,6 +61,7 @@ public class PetManagementPanel extends JPanel {
         hopChonChuNuoi.setPreferredSize(new Dimension(300,35));
         locChuNuoi.add(new JLabel("Chủ nuôi:"));
         locChuNuoi.add(hopChonChuNuoi);
+        locChuNuoi.add(nutBoLoc);
         JPanel panelLoc = new JPanel(new GridLayout(2,1));
         panelLoc.setOpaque(false);
         panelLoc.add(filters);
@@ -78,6 +80,7 @@ public class PetManagementPanel extends JPanel {
         count.setFont(AppTheme.FONT_PLAIN); bottom.add(count,BorderLayout.WEST); JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT)); actions.setOpaque(false); actions.add(nutSua); actions.add(nutTrangThai); actions.add(nutXoa); bottom.add(actions,BorderLayout.EAST); add(bottom,BorderLayout.SOUTH);
         oNhapTimKiem.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){filter();} public void removeUpdate(DocumentEvent e){filter();} public void changedUpdate(DocumentEvent e){filter();}});
         hopChonChuNuoi.addActionListener(e->filter());
+        nutBoLoc.addActionListener(e -> boLoc());
         hopChonTrangThai.addActionListener(e->filter()); nutLamMoi.addActionListener(e->reload()); nutThemThuCung.addActionListener(e->edit(null)); nutSua.addActionListener(e->{Object[] r=selected();if(r!=null)edit(r);}); nutTrangThai.addActionListener(e->changeStatus()); nutXoa.addActionListener(e->delete());
         bangThuCung.getSelectionModel().addListSelectionListener(e->updateButtons()); addComponentListener(new ComponentAdapter(){@Override public void componentShown(ComponentEvent e){reload();}}); updateButtons();
     }
@@ -155,6 +158,13 @@ public class PetManagementPanel extends JPanel {
         }
         hopChonChuNuoi.setModel(model);
         if (daChon != null) hopChonChuNuoi.setSelectedItem(daChon);
+    }
+
+    private void boLoc() {
+        oNhapTimKiem.setText("");
+        hopChonTrangThai.setSelectedIndex(0);
+        hopChonChuNuoi.setSelectedIndex(0);
+        oNhapTimKiem.requestFocusInWindow();
     }
 
     private void filter(){
