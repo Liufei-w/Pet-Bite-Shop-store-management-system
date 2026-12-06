@@ -37,20 +37,6 @@ public class HoaDon {
         this.dsDichVu = new ArrayList<>();
     }
 
-    public HoaDon(String maHD, LocalDateTime ngayLap, String phuongThucTT, BigDecimal tienKhachDua,
-                  BigDecimal tienThua, BigDecimal tongTien, KhachHang khachHang, NhanVien nhanVien) {
-        this();
-        setMaHD(maHD);
-        setNgayLap(ngayLap);
-        setPhuongThucTT(phuongThucTT);
-        setTienKhachDua(tienKhachDua);
-        setTienThua(tienThua);
-//        
-        setTongTien(tongTien); 
-        setKhachHang(khachHang);
-        setNhanVien(nhanVien);
-    }
-
     public HoaDon(HoaDon hd) {
         this.maHD = hd.maHD;
         this.ngayLap = hd.ngayLap;
@@ -136,7 +122,7 @@ public class HoaDon {
         return tongTien;
     }
 
-    public void setTongTien(BigDecimal tongTien) {
+    void setTongTien(BigDecimal tongTien) {
         if (tongTien == null || tongTien.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Tổng tiền hóa đơn phải lớn hơn 0.");
         }
