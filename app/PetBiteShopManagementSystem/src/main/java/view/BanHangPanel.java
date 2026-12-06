@@ -4,7 +4,6 @@ import vn.payos.PayOS;
 import connectDB.ConnectDB;
 import dao.DichVu_DAO;
 import dao.HoaDon_DAO;
-import dao.LoaiSanPham_DAO;
 import dao.SanPham_DAO;
 import entity.ChiTietHoaDon_DichVu;
 import entity.ChiTietHoaDon_SanPham;
@@ -203,19 +202,79 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private JPanel taoCotTraiPOS() {
-        JPanel cotTrai = new JPanel(new BorderLayout(0, 10));
+        JPanel cotTrai = new JPanel();
+        cotTrai.setLayout(new BoxLayout(cotTrai, BoxLayout.Y_AXIS));
         cotTrai.setOpaque(false);
+        cotTrai.setBorder(new EmptyBorder(0, 0, 0, 0));
 
-        // ----- KHỐI CHỌN KHÁCH HÀNG & DỊCH VỤ (GridLayout 1:1) -----
-        JPanel blockTopLeft = new JPanel(new GridLayout(1, 2, 16, 0));
-        blockTopLeft.setOpaque(false);
+        // ==========================================
+        // 1. QUÉT MÃ VẠCH / TÌM SẢN PHẨM (TOP)
+        // ==========================================
+        JPanel cardScanner = createCardPanel("Quét mã vạch / Tìm sản phẩm");
 
-        // --- Khách hàng ---
+        JPanel scannerCenter = new JPanel(new BorderLayout(8, 8));
+        scannerCenter.setOpaque(false);
+        scannerCenter.setBorder(new EmptyBorder(0, 0, 0, 0));
+
+        // Large barcode input field
+        txtSearchSP = new JTextField();
+        apDungStyleInput(txtSearchSP);
+        txtSearchSP.setFont(new Font("SansSerif", Font.BOLD, 16));
+        txtSearchSP.setPreferredSize(new Dimension(0, 48));
+        txtSearchSP.setToolTipText("Quét mã vạch hoặc nhập mã/tên sản phẩm (Enter để thêm)");
+        txtSearchSP.setHorizontalAlignment(SwingConstants.LEFT);
+
+        // Auto-focus when panel shows
+        txtSearchSP.addAncestorListener(new javax.swing.event.AncestorListener() {
+            @Override public void ancestorAdded(javax.swing.event.AncestorEvent e) {
+                SwingUtilities.invokeLater(() -> txtSearchSP.requestFocusInWindow());
+            }
+            @Override public void ancestorRemoved(javax.swing.event.AncestorEvent e) {}
+            @Override public void ancestorMoved(javax.swing.event.AncestorEvent e) {}
+        });
+
+        // Enter key adds product
+        txtSearchSP.addActionListener(e -> themSanPhamVaoBangTam());
+
+        scannerCenter.add(txtSearchSP, BorderLayout.CENTER);
+
+        // Button row: Webcam scanner
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        btnRow.setOpaque(false);
+
+        JButton btnQuetMaVach = new JButton("Quét mã vạch (Webcam)");
+        apDungStyleNut(btnQuetMaVach, MAU_CAM, Color.WHITE);
+        btnQuetMaVach.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnQuetMaVach.addActionListener(e -> moDialogQuetMaVachWebcam());
+
+        btnRow.add(btnQuetMaVach);
+
+        JPanel southWrapper = new JPanel(new BorderLayout());
+        southWrapper.setOpaque(false);
+        southWrapper.add(btnRow, BorderLayout.NORTH);
+        scannerCenter.add(southWrapper, BorderLayout.SOUTH);
+
+        cardScanner.add(scannerCenter, BorderLayout.CENTER);
+        cardScanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
+
+        cotTrai.add(cardScanner);
+        cotTrai.add(Box.createVerticalStrut(10));
+
+        // ==========================================
+        // 2. THÔNG TIN KHÁCH HÀNG (MIDDLE)
+        // ==========================================
         JPanel cardKH = createCardPanel("Khách hàng");
+
+        JPanel khCenter = new JPanel();
+        khCenter.setLayout(new BoxLayout(khCenter, BoxLayout.Y_AXIS));
+        khCenter.setOpaque(false);
+        khCenter.setBorder(new EmptyBorder(0, 0, 0, 0));
+
         txtSearchKH = new JTextField();
         apDungStyleInput(txtSearchKH);
-        txtSearchKH.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        txtSearchKH.setPreferredSize(new Dimension(0, 36));
+        txtSearchKH.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        txtSearchKH.setPreferredSize(new Dimension(0, 40));
+        txtSearchKH.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         txtSearchKH.setToolTipText("Bấm vào ô để chọn Khách vãng lai / 10 KH đầu hoặc nhập SĐT");
 
         popupKhachHang = new JPopupMenu();
@@ -257,23 +316,38 @@ public class BanHangPanel extends JPanel implements ActionListener {
             @Override public void changedUpdate(DocumentEvent e) { loc(); }
         });
 
-        cardKH.add(txtSearchKH);
+        khCenter.add(txtSearchKH);
+        khCenter.add(Box.createVerticalStrut(6));
 
         lblInfoKH = new JLabel("<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn</font></html>");
         lblInfoKH.setFont(new Font("SansSerif", Font.PLAIN, 12));
         lblInfoKH.setForeground(MAU_CHU_CHINH);
-        lblInfoKH.setBorder(new EmptyBorder(8, 0, 0, 0));
         lblInfoKH.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cardKH.add(lblInfoKH);
+        lblInfoKH.setBorder(new EmptyBorder(0, 0, 0, 0));
 
-        blockTopLeft.add(cardKH);
+        khCenter.add(lblInfoKH);
 
-        // --- Dịch vụ ---
+        cardKH.add(khCenter, BorderLayout.CENTER);
+        // Không set max height - cho phép mở rộng tự nhiên theo nội dung
+
+        cotTrai.add(cardKH);
+        cotTrai.add(Box.createVerticalStrut(10));
+
+        // ==========================================
+        // 3. CHỌN DỊCH VỤ (BOTTOM)
+        // ==========================================
         JPanel cardDV = createCardPanel("Dịch vụ");
+
+        JPanel dvCenter = new JPanel();
+        dvCenter.setLayout(new BoxLayout(dvCenter, BoxLayout.Y_AXIS));
+        dvCenter.setOpaque(false);
+        dvCenter.setBorder(new EmptyBorder(0, 0, 0, 0));
+
         txtSearchDV = new JTextField();
         apDungStyleInput(txtSearchDV);
-        txtSearchDV.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        txtSearchDV.setPreferredSize(new Dimension(0, 36));
+        txtSearchDV.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        txtSearchDV.setPreferredSize(new Dimension(0, 40));
+        txtSearchDV.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         txtSearchDV.setToolTipText("Bấm vào ô để xem dịch vụ hoặc nhập tên/mã dịch vụ để lọc");
 
         popupDichVu = new JPopupMenu();
@@ -307,87 +381,12 @@ public class BanHangPanel extends JPanel implements ActionListener {
             @Override public void changedUpdate(DocumentEvent e) { loc(); }
         });
 
-        JLabel lblDVTitle = new JLabel("Dịch vụ (Bấm vào ô để xem 10 dịch vụ đầu hoặc nhập để tìm):");
-        lblDVTitle.setFont(new Font("SansSerif", Font.BOLD, 12));
-        lblDVTitle.setForeground(MAU_CHU_CHINH);
-        lblDVTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cardDV.add(lblDVTitle);
-        cardDV.add(Box.createVerticalStrut(4));
-        cardDV.add(txtSearchDV);
+        dvCenter.add(txtSearchDV);
 
-        blockTopLeft.add(cardDV);
+        cardDV.add(dvCenter, BorderLayout.CENTER);
+        // Không set max height
 
-        cotTrai.add(blockTopLeft, BorderLayout.NORTH);
-
-        // ----- PANEL QUÉT MÃ VẠCH (thay thế lưới sản phẩm) -----
-        JPanel cardScanner = new JPanel(new BorderLayout(0, 8));
-        cardScanner.setBackground(MAU_THE_TRANG);
-        cardScanner.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(MAU_VIEN, 1, true),
-            new EmptyBorder(12, 12, 12, 12)
-        ));
-
-        JLabel lblScannerTitle = new JLabel("Quét mã vạch / Tìm sản phẩm");
-        lblScannerTitle.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lblScannerTitle.setForeground(MAU_CHU_CHINH);
-        cardScanner.add(lblScannerTitle, BorderLayout.NORTH);
-
-        JPanel scannerCenter = new JPanel(new BorderLayout(8, 8));
-        scannerCenter.setOpaque(false);
-
-        // Large barcode input field
-        txtSearchSP = new JTextField();
-        apDungStyleInput(txtSearchSP);
-        txtSearchSP.setFont(new Font("SansSerif", Font.BOLD, 16));
-        txtSearchSP.setPreferredSize(new Dimension(0, 48));
-        txtSearchSP.setToolTipText("Quét mã vạch hoặc nhập mã/tên sản phẩm (Enter để thêm)");
-        txtSearchSP.setHorizontalAlignment(SwingConstants.LEFT);
-
-        // Auto-focus when panel shows
-        txtSearchSP.addAncestorListener(new javax.swing.event.AncestorListener() {
-            @Override public void ancestorAdded(javax.swing.event.AncestorEvent e) {
-                SwingUtilities.invokeLater(() -> txtSearchSP.requestFocusInWindow());
-            }
-            @Override public void ancestorRemoved(javax.swing.event.AncestorEvent e) {}
-            @Override public void ancestorMoved(javax.swing.event.AncestorEvent e) {}
-        });
-
-        // Enter key adds product
-        txtSearchSP.addActionListener(e -> themSanPhamVaoBangTam());
-
-        scannerCenter.add(txtSearchSP, BorderLayout.CENTER);
-
-        // Button row: Webcam scanner + Advanced search + Select service
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        btnRow.setOpaque(false);
-
-        JButton btnQuetMaVach = new JButton("Quét mã vạch (Webcam)");
-        apDungStyleNut(btnQuetMaVach, MAU_CAM, Color.WHITE);
-        btnQuetMaVach.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnQuetMaVach.addActionListener(e -> moDialogQuetMaVachWebcam());
-
-        JButton btnTimKiemNangCao = new JButton("Tìm kiếm nâng cao");
-        apDungStyleNut(btnTimKiemNangCao, new Color(100, 116, 139), Color.WHITE);
-        btnTimKiemNangCao.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        btnTimKiemNangCao.addActionListener(e -> moDialogTimKiemSanPham());
-
-        JButton btnChonDichVu = new JButton("Chọn dịch vụ");
-        apDungStyleNut(btnChonDichVu, MAU_XANH_DUONG, Color.WHITE);
-        btnChonDichVu.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        btnChonDichVu.addActionListener(e -> hienThiPopupDichVu(""));
-
-        btnRow.add(btnQuetMaVach);
-        btnRow.add(btnTimKiemNangCao);
-        btnRow.add(btnChonDichVu);
-
-        JPanel southWrapper = new JPanel(new BorderLayout());
-        southWrapper.setOpaque(false);
-        southWrapper.add(btnRow, BorderLayout.NORTH);
-        scannerCenter.add(southWrapper, BorderLayout.SOUTH);
-
-        cardScanner.add(scannerCenter, BorderLayout.CENTER);
-
-        cotTrai.add(cardScanner, BorderLayout.CENTER);
+        cotTrai.add(cardDV);
 
         return cotTrai;
     }
@@ -1269,187 +1268,6 @@ public class BanHangPanel extends JPanel implements ActionListener {
         return pFooter;
     }
 
-    /** Dialog tìm kiếm sản phẩm nâng cao (theo mã/tên, lọc danh mục). */
-    private void moDialogTimKiemSanPham() {
-        Window owner = SwingUtilities.getWindowAncestor(this);
-        JDialog dialog = new JDialog(owner, "Tìm kiếm sản phẩm nâng cao", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(520, 480);
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout(10, 10));
-        ((JPanel) dialog.getContentPane()).setBorder(new EmptyBorder(12, 12, 12, 12));
-
-        // Top: search field + category filter
-        JPanel top = new JPanel(new BorderLayout(8, 8));
-        top.setOpaque(false);
-
-        JPanel searchRow = new JPanel(new BorderLayout(8, 0));
-        searchRow.setOpaque(false);
-        JTextField txtSearch = new JTextField();
-        apDungStyleInput(txtSearch);
-        txtSearch.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        txtSearch.setToolTipText("Nhập mã hoặc tên sản phẩm");
-        searchRow.add(txtSearch, BorderLayout.CENTER);
-
-        JComboBox<String> cboLoai = new JComboBox<>();
-        cboLoai.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        cboLoai.setPreferredSize(new Dimension(180, 36));
-        cboLoai.addItem("Tất cả danh mục");
-        List<String> dsMaLoai = new ArrayList<>();
-        dsMaLoai.add(null);
-        try {
-            LoaiSanPham_DAO loaiDao = new LoaiSanPham_DAO();
-            ArrayList<LoaiSanPham> dsLoai = loaiDao.getLoaiSanPhamDangHoatDong();
-            if (dsLoai != null) {
-                for (LoaiSanPham lsp : dsLoai) {
-                    cboLoai.addItem(lsp.getTenLoai());
-                    dsMaLoai.add(lsp.getMaLoaiSanPham());
-                }
-            }
-        } catch (Exception ignored) {
-        }
-
-        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        filterRow.setOpaque(false);
-        filterRow.add(new JLabel("Danh mục:"));
-        filterRow.add(cboLoai);
-
-        top.add(searchRow, BorderLayout.CENTER);
-        top.add(filterRow, BorderLayout.SOUTH);
-
-        // Center: product grid
-        JPanel gridPanel = new JPanel(new GridLayout(0, 3, 10, 10));
-        gridPanel.setBackground(MAU_THE_TRANG);
-        JScrollPane scroll = new JScrollPane(gridPanel);
-        scroll.setBorder(new LineBorder(MAU_VIEN, 1, true));
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        scroll.getViewport().setBackground(MAU_THE_TRANG);
-
-        // Bottom: buttons
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        bottom.setOpaque(false);
-        JButton btnChon = new JButton("Thêm vào giỏ");
-        apDungStyleNut(btnChon, MAU_XANH_DUONG, Color.WHITE);
-        JButton btnDong = new JButton("Đóng");
-        apDungStyleNut(btnDong, new Color(228, 232, 238), MAU_CHU_PHU);
-        bottom.add(btnChon);
-        bottom.add(btnDong);
-
-        dialog.add(top, BorderLayout.NORTH);
-        dialog.add(scroll, BorderLayout.CENTER);
-        dialog.add(bottom, BorderLayout.SOUTH);
-
-        // Load products
-        Runnable loadProducts = () -> {
-            gridPanel.removeAll();
-            String filter = txtSearch.getText().trim().toLowerCase();
-            String maLoai = cboLoai.getSelectedIndex() > 0 && cboLoai.getSelectedIndex() < dsMaLoai.size()
-                    ? dsMaLoai.get(cboLoai.getSelectedIndex()) : null;
-            try {
-                ArrayList<SanPham> all = sp_dao.getAllSanPham();
-                if (all != null) {
-                    Color[] badgeColors = {
-                        new Color(59, 130, 246), new Color(16, 185, 129),
-                        new Color(245, 158, 11), new Color(99, 102, 241),
-                        new Color(236, 72, 153)
-                    };
-                    int idx = 0;
-                    for (SanPham sp : all) {
-                        boolean khopLoai = (maLoai == null)
-                                || (sp.getLoaiSanPham() != null
-                                && maLoai.equals(sp.getLoaiSanPham().getMaLoaiSanPham()));
-                        boolean khopTuKhoa = filter.isEmpty()
-                                || sp.getMaSP().toLowerCase().contains(filter)
-                                || sp.getTenSP().toLowerCase().contains(filter);
-                        if (khopLoai && khopTuKhoa) {
-                            Color avatarBg = badgeColors[idx % badgeColors.length];
-                            // Inline card creation
-                            JPanel card = new JPanel(new BorderLayout(0, 4));
-                            card.setBackground(new Color(250, 251, 253));
-                            card.setBorder(BorderFactory.createCompoundBorder(
-                                new LineBorder(MAU_VIEN, 1, true),
-                                new EmptyBorder(8, 8, 8, 8)
-                            ));
-                            card.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-                            JLabel lblTen = new JLabel(sp.getTenSP(), SwingConstants.CENTER);
-                            lblTen.setFont(new Font("SansSerif", Font.BOLD, 11));
-                            lblTen.setForeground(MAU_CHU_CHINH);
-
-                            String chuCai = sp.getTenSP() != null && !sp.getTenSP().isEmpty()
-                                    ? sp.getTenSP().substring(0, 1).toUpperCase() : "P";
-                            JLabel lblAvatar = new JLabel(chuCai, SwingConstants.CENTER);
-                            lblAvatar.setFont(new Font("SansSerif", Font.BOLD, 14));
-                            lblAvatar.setForeground(Color.WHITE);
-                            lblAvatar.setOpaque(true);
-                            lblAvatar.setBackground(avatarBg);
-                            lblAvatar.setPreferredSize(new Dimension(36, 36));
-
-                            JPanel pCenter = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 2));
-                            pCenter.setOpaque(false);
-                            pCenter.add(lblAvatar);
-
-                            JPanel pBottom = new JPanel(new GridLayout(2, 1, 0, 1));
-                            pBottom.setOpaque(false);
-                            JLabel lblGia = new JLabel(dfTien.format(sp.getGiaBan()) + " đ", SwingConstants.CENTER);
-                            lblGia.setFont(new Font("SansSerif", Font.BOLD, 11));
-                            lblGia.setForeground(MAU_XANH_DUONG);
-                            JLabel lblTon = new JLabel(sp.getSoLuongTon() + " tồn", SwingConstants.CENTER);
-                            lblTon.setFont(new Font("SansSerif", Font.PLAIN, 10));
-                            lblTon.setForeground(MAU_CHU_PHU);
-                            pBottom.add(lblGia);
-                            pBottom.add(lblTon);
-
-                            card.add(lblTen, BorderLayout.NORTH);
-                            card.add(pCenter, BorderLayout.CENTER);
-                            card.add(pBottom, BorderLayout.SOUTH);
-
-                            card.addMouseListener(new MouseAdapter() {
-                                @Override public void mouseEntered(MouseEvent e) {
-                                    card.setBackground(new Color(255, 250, 240));
-                                    card.setBorder(BorderFactory.createCompoundBorder(
-                                        new LineBorder(MAU_CAM, 1, true), new EmptyBorder(8, 8, 8, 8)));
-                                }
-                                @Override public void mouseExited(MouseEvent e) {
-                                    card.setBackground(new Color(250, 251, 253));
-                                    card.setBorder(BorderFactory.createCompoundBorder(
-                                        new LineBorder(MAU_VIEN, 1, true), new EmptyBorder(8, 8, 8, 8)));
-                                }
-                                @Override public void mouseClicked(MouseEvent e) {
-                                    txtSearchSP.setText(sp.getMaSP());
-                                    themSanPhamVaoBangTam();
-                                    dialog.dispose();
-                                }
-                            });
-                            gridPanel.add(card);
-                            idx++;
-                        }
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-            gridPanel.revalidate();
-            gridPanel.repaint();
-        };
-
-        // Store cardMaker for loadProducts
-        loadProducts.run();
-
-        txtSearch.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { loadProducts.run(); }
-            @Override public void removeUpdate(DocumentEvent e) { loadProducts.run(); }
-            @Override public void changedUpdate(DocumentEvent e) { loadProducts.run(); }
-        });
-        cboLoai.addActionListener(e -> loadProducts.run());
-
-        btnChon.addActionListener(e -> {
-            // Get selected product from grid (first one for now)
-            // In a real impl, track selection
-        });
-        btnDong.addActionListener(e -> dialog.dispose());
-
-        dialog.setVisible(true);
-    }
-
     /** Mở dialog quét mã vạch bằng webcam laptop. */
     private void moDialogQuetMaVachWebcam() {
         Window owner = SwingUtilities.getWindowAncestor(this);
@@ -1600,9 +1418,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     private JPanel createCardPanel(String title) {
         JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setLayout(new BorderLayout(0, 8));
         panel.setBackground(MAU_THE_TRANG);
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.setBorder(BorderFactory.createCompoundBorder(
             new LineBorder(MAU_VIEN, 1, true),
             new EmptyBorder(10, 12, 10, 12)
@@ -1611,10 +1428,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JLabel lbl = new JLabel(title);
         lbl.setFont(new Font("SansSerif", Font.BOLD, 13));
         lbl.setForeground(MAU_CHU_CHINH);
-        lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lbl.setBorder(new EmptyBorder(0, 0, 6, 0));
+        panel.add(lbl, BorderLayout.NORTH);
 
-        panel.add(lbl);
-        panel.add(Box.createVerticalStrut(6));
         return panel;
     }
 
