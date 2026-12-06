@@ -6,6 +6,8 @@ import entity.KhachHang;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.text.Collator;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -222,6 +224,17 @@ public class CustomerManagementPanel extends JPanel {
         btnEdit.addActionListener(e -> {
             KhachHang kh = selected();
             if (editable(kh)) edit(kh);
+        });
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e)
+                        && table.rowAtPoint(e.getPoint()) >= 0) {
+                    if (btnEdit.isEnabled()) {
+                        btnEdit.doClick();
+                    }
+                }
+            }
         });
         btnStatus.addActionListener(e -> changeStatus());
         btnDelete.addActionListener(e -> delete());
