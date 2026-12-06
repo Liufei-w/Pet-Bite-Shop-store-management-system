@@ -230,10 +230,34 @@ public class PetManagementPanel extends JPanel {
                 if(k.isTrangThai()||old!=null&&k.getMaKH().equals(old[7])){Owner item=new Owner(k);owner.addItem(item);if(old!=null&&k.getMaKH().equals(old[7]))owner.setSelectedItem(item);}
             }
             if(owner.getItemCount()==0){JOptionPane.showMessageDialog(this,"Hãy thêm khách hàng đang hoạt động trước.");return;}
-            JTextField name=new JTextField(old==null?"":str(old[1]),24),type=new JTextField(old==null?"":str(old[2])),breed=new JTextField(old==null?"":str(old[3])),birth=new JTextField(old==null?"":birthText(old[5])),weight=new JTextField(old==null?"":str(old[6]));
-            JComboBox<String> gender=new JComboBox<>(new String[]{"","Đực","Cái","Khác"});if(old!=null)gender.setSelectedItem(str(old[4]));
-            JPanel form=new JPanel(new GridLayout(0,2,8,8));form.add(new JLabel("Mã thú cưng"));form.add(new JLabel(old==null?"Tự động khi lưu":str(old[0])));form.add(new JLabel("Tên thú cưng *"));form.add(name);form.add(new JLabel("Loài *"));form.add(type);form.add(new JLabel("Giống"));form.add(breed);form.add(new JLabel("Giới tính"));form.add(gender);form.add(new JLabel("Ngày sinh (dd/MM/yyyy)"));form.add(birth);form.add(new JLabel("Cân nặng (kg)"));form.add(weight);form.add(new JLabel("Chủ sở hữu *"));form.add(owner);
-            while(JOptionPane.showConfirmDialog(this,form,old==null?"Thêm thú cưng":"Sửa thú cưng",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)==JOptionPane.OK_OPTION){
+            JTextField name = new JTextField(old == null ? "" : str(old[1]), 24);
+            JTextField type = new JTextField(old == null ? "" : str(old[2]));
+            JTextField breed = new JTextField(old == null ? "" : str(old[3]));
+            JTextField birth = new JTextField(old == null ? "" : birthText(old[5]));
+            JTextField weight = new JTextField(old == null ? "" : str(old[6]));
+            JComboBox<String> gender = new JComboBox<>(new String[]{"", "Đực", "Cái", "Khác"});
+            if (old != null) gender.setSelectedItem(str(old[4]));
+
+            birth.setToolTipText("Ví dụ: 15/03/2024");
+            weight.setToolTipText("Ví dụ: 4.5");
+            JPanel form = new JPanel(new GridLayout(0, 2, 12, 8));
+            form.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+            themDongNhap(form, "Mã thú cưng", new JLabel(old == null ? "Tự động khi lưu" : str(old[0])));
+            themDongNhap(form, "Tên thú cưng *", name);
+            themDongNhap(form, "Loài *", type);
+            themDongNhap(form, "Giống", breed);
+            themDongNhap(form, "Giới tính", gender);
+            themDongNhap(form, "Ngày sinh (dd/MM/yyyy)", birth);
+            themDongNhap(form, "Cân nặng (kg)", weight);
+            themDongNhap(form, "Chủ sở hữu *", owner);
+            form.add(new JLabel("(*) Thông tin bắt buộc"));
+            form.add(new JLabel(""));
+
+            String tieuDe = old == null ? "Thêm thú cưng" : "Sửa thú cưng";
+            Object[] nut = {old == null ? "Thêm thú cưng" : "Lưu thay đổi", "Hủy"};
+            while (JOptionPane.showOptionDialog(this, form, tieuDe,
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                    null, nut, nut[0]) == 0) {
                 try{
                     Owner chosen=(Owner)owner.getSelectedItem();if(chosen==null)throw new IllegalArgumentException("Chưa chọn chủ sở hữu.");
                     LocalDate date=parseBirth(birth.getText()); BigDecimal w=PetData.weight(weight.getText(),false);
@@ -243,6 +267,16 @@ public class PetManagementPanel extends JPanel {
             }
         }catch(RuntimeException ex){error(ex);}
     }
+    private void themDongNhap(JPanel form, String tieuDe, JComponent input) {
+        JLabel label = new JLabel(tieuDe);
+        label.setFont(AppTheme.FONT_PLAIN);
+        label.setLabelFor(input);
+        input.setFont(AppTheme.FONT_PLAIN);
+        input.setPreferredSize(new Dimension(320, 32));
+        form.add(label);
+        form.add(input);
+    }
+
     private static LocalDate parseBirth(String s){if(s.trim().isEmpty())return null;try{LocalDate date=LocalDate.parse(s.trim(),DATE);if(date.isAfter(LocalDate.now()))throw new IllegalArgumentException("Ngày sinh không được ở tương lai.");return date;}catch(java.time.format.DateTimeParseException ex){throw new IllegalArgumentException("Ngày sinh không hợp lệ. Nhập dd/MM/yyyy.");}}
     private void changeStatus(){Object[] r=selected();if(r==null)return;boolean target=!active(r);if(JOptionPane.showConfirmDialog(this,target?"Quản lý lại thú cưng?":"Ngừng quản lý thú cưng?","Xác nhận",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
         try{dao.save(str(r[0]),str(r[1]),str(r[2]),str(r[3]),r[4]==null?null:str(r[4]),r[5]==null?null:LocalDate.parse(r[5].toString()),r[6]==null?null:new BigDecimal(r[6].toString()),str(r[7]),target);reload();}catch(RuntimeException ex){error(ex);}}
