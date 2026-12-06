@@ -1,3 +1,4 @@
+
 package view;
 
 import dao.KhachHang_DAO;
@@ -7,9 +8,11 @@ import entity.KhachHang;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -17,6 +20,8 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 
 public class CustomerManagementPanel extends JPanel {
+
+    private static final String MA_KHACH_VANG_LAI = "KH000000000";
 
     private final KhachHang_DAO dao = new KhachHang_DAO();
 
@@ -80,10 +85,7 @@ public class CustomerManagementPanel extends JPanel {
     private void khoiTaoGiaoDien() {
         setBackground(AppTheme.MAIN_BG);
         setLayout(new BorderLayout(0, 14));
-
-        setBorder(BorderFactory.createEmptyBorder(
-                25, 25, 25, 25
-        ));
+        setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
 
         JPanel top = new JPanel(new BorderLayout(0, 12));
         top.setOpaque(false);
@@ -145,19 +147,14 @@ public class CustomerManagementPanel extends JPanel {
         table.setRowHeight(42);
         table.setFillsViewportHeight(true);
 
-        table.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION
-        );
-
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setGridColor(AppTheme.BORDER);
         table.setShowVerticalLines(false);
 
         table.getTableHeader().setFont(AppTheme.FONT_BOLD);
         table.getTableHeader().setReorderingAllowed(false);
 
-        table.getColumnModel()
-                .getColumn(4)
-                .setPreferredWidth(230);
+        table.getColumnModel().getColumn(4).setPreferredWidth(230);
 
         JScrollPane scroll = new JScrollPane(table);
 
@@ -174,10 +171,7 @@ public class CustomerManagementPanel extends JPanel {
 
         bottom.add(lblCount, BorderLayout.WEST);
 
-        JPanel actions = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT)
-        );
-
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         actions.setOpaque(false);
 
         actions.add(btnEdit);
@@ -190,22 +184,21 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private static JButton button(String text, boolean primary) {
-        JButton b = new JButton(text);
+        JButton button = new JButton(text);
 
-        b.setFont(AppTheme.FONT_BOLD);
-        b.setFocusPainted(false);
+        button.setFont(AppTheme.FONT_BOLD);
+        button.setFocusPainted(false);
 
-        b.setBackground(
-                primary ? AppTheme.PRIMARY : Color.WHITE
-        );
+        if (primary) {
+            button.setBackground(AppTheme.PRIMARY);
+        } else {
+            button.setBackground(Color.WHITE);
+        }
 
-        b.setForeground(AppTheme.SIDEBAR_BG);
+        button.setForeground(AppTheme.SIDEBAR_BG);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        b.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
-
-        return b;
+        return button;
     }
 
     // ==================== SỰ KIỆN ====================
@@ -213,7 +206,6 @@ public class CustomerManagementPanel extends JPanel {
     private void dangKySuKien() {
         txtSearch.getDocument().addDocumentListener(
                 new DocumentListener() {
-
                     @Override
                     public void insertUpdate(DocumentEvent e) {
                         filter();
@@ -232,23 +224,20 @@ public class CustomerManagementPanel extends JPanel {
         );
 
         cbStatus.addActionListener(e -> filter());
-
         cbSort.addActionListener(e -> filter());
 
         btnRefresh.addActionListener(e -> reload());
-
         btnAdd.addActionListener(e -> edit(null));
 
         btnEdit.addActionListener(e -> {
-            KhachHang k = selected();
+            KhachHang khachHang = selected();
 
-            if (editable(k)) {
-                edit(k);
+            if (editable(khachHang)) {
+                edit(khachHang);
             }
         });
 
         btnStatus.addActionListener(e -> changeStatus());
-
         btnDelete.addActionListener(e -> delete());
 
         table.getSelectionModel().addListSelectionListener(
@@ -266,89 +255,282 @@ public class CustomerManagementPanel extends JPanel {
     // ==================== DỮ LIỆU ====================
 
     public void reload() {
-        if (busy) return;
-        busy = true; updateButtons(); lblCount.setText("Đang tải dữ liệu...");
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+        updateButtons();
+        lblCount.setText("Đang tải dữ liệu...");
 
         new SwingWorker<ArrayList<KhachHang>, Void>() {
-            @Override protected ArrayList<KhachHang> doInBackground() {
+
+            @Override
+            protected ArrayList<KhachHang> doInBackground() {
                 return dao.getAllKhachHang();
             }
 
-            @Override protected void done() {
+            @Override
+            protected void done() {
                 try {
-                    danhSach.clear(); danhSach.addAll(get()); filter();
-                }
-                catch (Exception ex) {
-                    danhSach.clear(); filter(); lblCount.setText("Không tải được dữ liệu"); error(ex);
-                }
-                finally {
-                    busy = false; updateButtons();
+                    danhSach.clear();
+                    danhSach.addAll(get());
+
+                    filter();
+
+                } catch (Exception ex) {
+                    danhSach.clear();
+                    filter();
+
+                    lblCount.setText("Không tải được dữ liệu");
+                    error(ex);
+
+                } finally {
+                    busy = false;
+                    updateButtons();
                 }
             }
         }.execute();
     }
 
     private void filter() {
-        String key = txtSearch.getText().trim().toLowerCase(Locale.ROOT); int status = cbStatus.getSelectedIndex();
+        String tuKhoa = txtSearch.getText()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        int trangThai = cbStatus.getSelectedIndex();
 
         hienThi.clear();
 
-        for (KhachHang k : danhSach) {
-            if (status == 1 && !k.isTrangThai() || status == 2 && k.isTrangThai()) continue;
+        for (KhachHang khachHang : danhSach) {
 
-            String text = (k.getMaKH()+" "+k.getHoTen()+" "+k.getSoDienThoai()).toLowerCase(Locale.ROOT);
+            if (trangThai == 1 && !khachHang.isTrangThai()) {
+                continue;
+            }
 
-            if (text.contains(key)) hienThi.add(k);
+            if (trangThai == 2 && khachHang.isTrangThai()) {
+                continue;
+            }
+
+            String thongTin = (
+                    khachHang.getMaKH() + " "
+                    + khachHang.getHoTen() + " "
+                    + khachHang.getSoDienThoai()
+            ).toLowerCase(Locale.ROOT);
+
+            if (thongTin.contains(tuKhoa)) {
+                hienThi.add(khachHang);
+            }
         }
 
-        Comparator<KhachHang> byId = Comparator.comparing(KhachHang::getMaKH);
+        Comparator<KhachHang> theoMa = Comparator.comparing(
+                KhachHang::getMaKH
+        );
 
-        if (cbSort.getSelectedIndex() == 1) hienThi.sort(byId);
-        else if (cbSort.getSelectedIndex() == 2) hienThi.sort(Comparator.comparing(KhachHang::getHoTen, java.text.Collator.getInstance(Locale.forLanguageTag("vi-VN"))).thenComparing(byId));
-        else hienThi.sort(byId.reversed());
+        int kieuSapXep = cbSort.getSelectedIndex();
+
+        if (kieuSapXep == 1) {
+            hienThi.sort(theoMa);
+
+        } else if (kieuSapXep == 2) {
+
+            Collator collator = Collator.getInstance(
+                    Locale.forLanguageTag("vi-VN")
+            );
+
+            hienThi.sort(
+                    Comparator.comparing(KhachHang::getHoTen, collator)
+                            .thenComparing(theoMa)
+            );
+
+        } else {
+            hienThi.sort(theoMa.reversed());
+        }
 
         model.setRowCount(0);
 
-        for (KhachHang k : hienThi) model.addRow(new Object[]{k.getMaKH(), k.getHoTen(), k.getGioiTinh(), k.getSoDienThoai(), k.getDiaChi(), k.isTrangThai()?"Hoạt động":"Ngừng hoạt động"});
+        for (KhachHang khachHang : hienThi) {
 
-        lblCount.setText("Hiển thị " + hienThi.size() + " / " + danhSach.size() + " khách hàng"); updateButtons();
+            String tenTrangThai;
+
+            if (khachHang.isTrangThai()) {
+                tenTrangThai = "Hoạt động";
+            } else {
+                tenTrangThai = "Ngừng hoạt động";
+            }
+
+            model.addRow(new Object[]{
+                    khachHang.getMaKH(),
+                    khachHang.getHoTen(),
+                    khachHang.getGioiTinh(),
+                    khachHang.getSoDienThoai(),
+                    khachHang.getDiaChi(),
+                    tenTrangThai
+            });
+        }
+
+        lblCount.setText(
+                "Hiển thị " + hienThi.size()
+                + " / " + danhSach.size()
+                + " khách hàng"
+        );
+
+        updateButtons();
     }
 
-    private KhachHang selected() { int r=table.getSelectedRow(); int i=r<0?-1:table.convertRowIndexToModel(r); return i<0||i>=hienThi.size()?null:hienThi.get(i); }
+    private KhachHang selected() {
+        int dongChon = table.getSelectedRow();
 
-    private boolean editable(KhachHang k) { return k!=null && !"KH000000000".equals(k.getMaKH()); }
+        if (dongChon < 0) {
+            return null;
+        }
 
-    private void updateButtons() { boolean ok=!busy && editable(selected()); btnEdit.setEnabled(ok); btnStatus.setEnabled(ok); btnDelete.setEnabled(ok); btnAdd.setEnabled(!busy); btnRefresh.setEnabled(!busy); }
+        int viTri = table.convertRowIndexToModel(dongChon);
+
+        if (viTri < 0 || viTri >= hienThi.size()) {
+            return null;
+        }
+
+        return hienThi.get(viTri);
+    }
+
+    private boolean editable(KhachHang khachHang) {
+        if (khachHang == null) {
+            return false;
+        }
+
+        return !MA_KHACH_VANG_LAI.equals(khachHang.getMaKH());
+    }
+
+    private void updateButtons() {
+        boolean choPhepThaoTac = !busy && editable(selected());
+
+        btnEdit.setEnabled(choPhepThaoTac);
+        btnStatus.setEnabled(choPhepThaoTac);
+        btnDelete.setEnabled(choPhepThaoTac);
+
+        btnAdd.setEnabled(!busy);
+        btnRefresh.setEnabled(!busy);
+    }
 
     // ==================== THÊM VÀ SỬA ====================
 
-    private void edit(KhachHang old) {
-        JTextField name=new JTextField(old==null?"":old.getHoTen(),24), phone=new JTextField(old==null?"":old.getSoDienThoai());
+    private void edit(KhachHang khachHangCu) {
+        boolean themMoi = khachHangCu == null;
 
-        JTextField address=new JTextField(old==null?"":old.getDiaChi());
+        JTextField txtHoTen = new JTextField(24);
+        JTextField txtSoDienThoai = new JTextField();
+        JTextField txtDiaChi = new JTextField();
 
-        JComboBox<String> gender=new JComboBox<>(new String[]{"", "Nam", "Nữ", "Khác"}); if(old!=null && old.getGioiTinh()!=null) gender.setSelectedItem(old.getGioiTinh());
+        JComboBox<String> cbGioiTinh = new JComboBox<>(
+                new String[]{"", "Nam", "Nữ", "Khác"}
+        );
 
-        JPanel form=new JPanel(new GridLayout(0,2,8,8));
+        String maKhachHang = "Tự động khi lưu";
+        String tieuDe = "Thêm khách hàng";
 
-        form.add(new JLabel("Mã khách hàng")); form.add(new JLabel(old==null?"Tự động khi lưu":old.getMaKH()));
-        form.add(new JLabel("Họ tên *")); form.add(name); form.add(new JLabel("Số điện thoại *")); form.add(phone);
-        form.add(new JLabel("Giới tính")); form.add(gender); form.add(new JLabel("Địa chỉ")); form.add(address);
+        if (!themMoi) {
+            maKhachHang = khachHangCu.getMaKH();
+            tieuDe = "Sửa khách hàng";
 
-        while(JOptionPane.showConfirmDialog(this,form,old==null?"Thêm khách hàng":"Sửa khách hàng",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)==JOptionPane.OK_OPTION) {
+            txtHoTen.setText(khachHangCu.getHoTen());
+            txtSoDienThoai.setText(khachHangCu.getSoDienThoai());
+            txtDiaChi.setText(khachHangCu.getDiaChi());
+
+            if (khachHangCu.getGioiTinh() != null) {
+                cbGioiTinh.setSelectedItem(khachHangCu.getGioiTinh());
+            }
+        }
+
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+
+        form.add(new JLabel("Mã khách hàng"));
+        form.add(new JLabel(maKhachHang));
+
+        form.add(new JLabel("Họ tên *"));
+        form.add(txtHoTen);
+
+        form.add(new JLabel("Số điện thoại *"));
+        form.add(txtSoDienThoai);
+
+        form.add(new JLabel("Giới tính"));
+        form.add(cbGioiTinh);
+
+        form.add(new JLabel("Địa chỉ"));
+        form.add(txtDiaChi);
+
+        while (true) {
+
+            int luaChon = JOptionPane.showConfirmDialog(
+                    this,
+                    form,
+                    tieuDe,
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE
+            );
+
+            if (luaChon != JOptionPane.OK_OPTION) {
+                return;
+            }
+
             try {
-                String n=PetData.text(name.getText(),50,true), p=phone.getText().trim(), a=PetData.text(address.getText(),200,false);
+                String hoTen = PetData.text(
+                        txtHoTen.getText(), 50, true
+                );
 
-                String g=PetData.text((String)gender.getSelectedItem(),10,false);
+                String soDienThoai = txtSoDienThoai.getText().trim();
 
-                if(!p.matches("0[35789]\\d{8}")) throw new IllegalArgumentException("Số điện thoại gồm 10 số, bắt đầu 03, 05, 07, 08 hoặc 09.");
+                String diaChi = PetData.text(
+                        txtDiaChi.getText(), 200, false
+                );
 
-                if(old==null) dao.themKhachHang(n,p,g,a);
-                else if(!dao.capNhatKhachHang(new KhachHang(old.getMaKH(),n,p,g,a,old.isTrangThai()))) throw new IllegalStateException("Không tìm thấy khách hàng.");
+                String gioiTinh = PetData.text(
+                        (String) cbGioiTinh.getSelectedItem(),
+                        10,
+                        false
+                );
 
-                JOptionPane.showMessageDialog(this,"Lưu thành công."); reload(); return;
+                if (!soDienThoai.matches("0[35789]\\d{8}")) {
+                    throw new IllegalArgumentException(
+                            "Số điện thoại gồm 10 số, bắt đầu 03, 05, 07, 08 hoặc 09."
+                    );
+                }
 
-            } catch(RuntimeException ex) {
+                if (themMoi) {
+
+                    dao.themKhachHang(
+                            hoTen,
+                            soDienThoai,
+                            gioiTinh,
+                            diaChi
+                    );
+
+                } else {
+
+                    KhachHang khachHangMoi = new KhachHang(
+                            khachHangCu.getMaKH(),
+                            hoTen,
+                            soDienThoai,
+                            gioiTinh,
+                            diaChi,
+                            khachHangCu.isTrangThai()
+                    );
+
+                    boolean thanhCong = dao.capNhatKhachHang(khachHangMoi);
+
+                    if (!thanhCong) {
+                        throw new IllegalStateException(
+                                "Không tìm thấy khách hàng."
+                        );
+                    }
+                }
+
+                JOptionPane.showMessageDialog(this, "Lưu thành công.");
+
+                reload();
+                return;
+
+            } catch (RuntimeException ex) {
                 error(ex);
             }
         }
@@ -357,24 +539,106 @@ public class CustomerManagementPanel extends JPanel {
     // ==================== ĐỔI TRẠNG THÁI ====================
 
     private void changeStatus() {
-        KhachHang k=selected(); if(!editable(k)) return;
+        KhachHang khachHang = selected();
 
-        boolean active=!k.isTrangThai();
+        if (!editable(khachHang)) {
+            return;
+        }
 
-        if(JOptionPane.showConfirmDialog(this,active?"Kích hoạt lại khách hàng?":"Ngừng hoạt động khách hàng?", "Xác nhận",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
+        boolean trangThaiMoi = !khachHang.isTrangThai();
 
-        try { KhachHang copy=new KhachHang(k); copy.setTrangThai(active); if(!dao.capNhatKhachHang(copy)) throw new IllegalStateException("Không tìm thấy khách hàng."); reload(); } catch(RuntimeException ex){error(ex);}
+        String thongBao;
+
+        if (trangThaiMoi) {
+            thongBao = "Kích hoạt lại khách hàng?";
+        } else {
+            thongBao = "Ngừng hoạt động khách hàng?";
+        }
+
+        int luaChon = JOptionPane.showConfirmDialog(
+                this,
+                thongBao,
+                "Xác nhận",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (luaChon != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            KhachHang khachHangMoi = new KhachHang(khachHang);
+            khachHangMoi.setTrangThai(trangThaiMoi);
+
+            boolean thanhCong = dao.capNhatKhachHang(khachHangMoi);
+
+            if (!thanhCong) {
+                throw new IllegalStateException(
+                        "Không tìm thấy khách hàng."
+                );
+            }
+
+            reload();
+
+        } catch (RuntimeException ex) {
+            error(ex);
+        }
     }
 
     // ==================== XÓA KHÁCH HÀNG ====================
 
     private void delete() {
-        KhachHang k=selected(); if(!editable(k))return;
+        KhachHang khachHang = selected();
 
-        if(JOptionPane.showConfirmDialog(this,"Xóa khách hàng "+k.getMaKH()+"? Chỉ xóa được nếu chưa có dữ liệu liên kết.","Xác nhận xóa",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION)return;
+        if (!editable(khachHang)) {
+            return;
+        }
 
-        try { if(!dao.deleteKhachHang(k.getMaKH())) throw new IllegalStateException("Không tìm thấy khách hàng."); reload(); }catch(RuntimeException ex){error(ex);}
+        String thongBao = "Xóa khách hàng " + khachHang.getMaKH()
+                + "? Chỉ xóa được nếu chưa có dữ liệu liên kết.";
+
+        int luaChon = JOptionPane.showConfirmDialog(
+                this,
+                thongBao,
+                "Xác nhận xóa",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        if (luaChon != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            boolean thanhCong = dao.deleteKhachHang(
+                    khachHang.getMaKH()
+            );
+
+            if (!thanhCong) {
+                throw new IllegalStateException(
+                        "Không tìm thấy khách hàng."
+                );
+            }
+
+            reload();
+
+        } catch (RuntimeException ex) {
+            error(ex);
+        }
     }
 
-    private void error(Throwable ex) { Throwable t=ex instanceof java.util.concurrent.ExecutionException && ex.getCause()!=null?ex.getCause():ex; JOptionPane.showMessageDialog(this,t.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE); }
+    private void error(Throwable ex) {
+        Throwable loi = ex;
+
+        if (ex instanceof ExecutionException && ex.getCause() != null) {
+            loi = ex.getCause();
+        }
+
+        JOptionPane.showMessageDialog(
+                this,
+                loi.getMessage(),
+                "Lỗi",
+                JOptionPane.ERROR_MESSAGE
+        );
+    }
 }
