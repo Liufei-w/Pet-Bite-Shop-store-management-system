@@ -475,13 +475,18 @@ public class CustomerManagementPanel extends JPanel {
         KhachHang kh = selected();
         if (!coTheCapNhat() || !editable(kh)) return;
         boolean trangThaiMoi = !kh.isTrangThai();
-        String thongBao = trangThaiMoi ? "Kích hoạt lại khách hàng?" : "Ngừng hoạt động khách hàng?";
-        if (JOptionPane.showConfirmDialog(this, thongBao, "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        String hanhDong = trangThaiMoi ? "Kích hoạt lại" : "Ngừng hoạt động";
+        String thongBao = hanhDong + " khách hàng " + kh.getHoTen() + " (" + kh.getMaKH() + ")?";
+        Object[] nut = {hanhDong, "Hủy"};
+        int chon = JOptionPane.showOptionDialog(this, thongBao, "Xác nhận đổi trạng thái",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, nut, nut[1]);
+        if (chon != 0) return;
         if (!coTheCapNhat()) return;
         try {
             KhachHang moi = new KhachHang(kh);
             moi.setTrangThai(trangThaiMoi);
             if (!dao.capNhatKhachHang(moi)) throw new IllegalStateException("Không tìm thấy khách hàng.");
+            JOptionPane.showMessageDialog(this, hanhDong + " khách hàng thành công.");
             reload();
         } catch (RuntimeException ex) {
             error(ex);
