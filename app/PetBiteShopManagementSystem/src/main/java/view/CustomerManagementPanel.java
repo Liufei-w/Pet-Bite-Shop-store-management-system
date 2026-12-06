@@ -65,6 +65,7 @@ public class CustomerManagementPanel extends JPanel {
     private final JTable table = new JTable(model);
 
     private final JLabel lblCount = new JLabel("Chưa tải dữ liệu");
+    private final JLabel lblTongKhachHang = new JLabel("--");
 
     private final JButton btnAdd = button("+ Thêm khách hàng", true);
     private final JButton btnEdit = button("Sửa", false);
@@ -90,7 +91,63 @@ public class CustomerManagementPanel extends JPanel {
                 20, 24, 20, 24
         ));
 
+        add(taoPanelThongKe(), BorderLayout.NORTH);
         add(taoPanelDanhSach(), BorderLayout.CENTER);
+    }
+
+    private JPanel taoPanelThongKe() {
+        JPanel panelThongKe = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 0, 0)
+        );
+
+        panelThongKe.setOpaque(false);
+
+        JPanel cardTongKhachHang = taoTheThongKe(
+                "Tổng khách hàng",
+                lblTongKhachHang,
+                AppTheme.SIDEBAR_BG
+        );
+
+        cardTongKhachHang.setPreferredSize(
+                new Dimension(280, 95)
+        );
+
+        panelThongKe.add(cardTongKhachHang);
+
+        return panelThongKe;
+    }
+
+    private JPanel taoTheThongKe(
+            String tieuDe,
+            JLabel lblSoLuong,
+            Color mauChu
+    ) {
+        JPanel card = new JPanel(new BorderLayout(0, 6));
+
+        card.setBackground(Color.WHITE);
+
+        card.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(AppTheme.BORDER),
+                        BorderFactory.createEmptyBorder(14, 18, 14, 18)
+                )
+        );
+
+        JLabel lblTieuDe = new JLabel(tieuDe);
+
+        lblTieuDe.setFont(AppTheme.FONT_PLAIN);
+        lblTieuDe.setForeground(new Color(100, 116, 139));
+
+        lblSoLuong.setFont(
+                AppTheme.FONT_TITLE.deriveFont(Font.BOLD, 30f)
+        );
+
+        lblSoLuong.setForeground(mauChu);
+
+        card.add(lblTieuDe, BorderLayout.NORTH);
+        card.add(lblSoLuong, BorderLayout.CENTER);
+
+        return card;
     }
 
     private JPanel taoPanelDanhSach() {
@@ -285,7 +342,9 @@ public class CustomerManagementPanel extends JPanel {
 
         busy = true;
         updateButtons();
+
         lblCount.setText("Đang tải dữ liệu...");
+        lblTongKhachHang.setText("--");
 
         new SwingWorker<ArrayList<KhachHang>, Void>() {
 
@@ -300,13 +359,16 @@ public class CustomerManagementPanel extends JPanel {
                     danhSach.clear();
                     danhSach.addAll(get());
 
+                    capNhatThongKe();
                     filter();
 
                 } catch (Exception ex) {
                     danhSach.clear();
                     filter();
 
+                    lblTongKhachHang.setText("--");
                     lblCount.setText("Không tải được dữ liệu");
+
                     error(ex);
 
                 } finally {
@@ -315,6 +377,14 @@ public class CustomerManagementPanel extends JPanel {
                 }
             }
         }.execute();
+    }
+
+    private void capNhatThongKe() {
+        int tongKhachHang = danhSach.size();
+
+        lblTongKhachHang.setText(
+                String.valueOf(tongKhachHang)
+        );
     }
 
     private void filter() {
