@@ -1231,7 +1231,78 @@ public class CustomerManagementPanel extends JPanel {
         return chuoi.trim();
     }
 
-    // Kiểm tra thông tin khách hàng có thay đổi không
+    // Kiểm tra dữ liệu trước khi lưu
+
+    private boolean kiemTraDuLieu(
+            String hoTen,
+            String soDienThoai,
+            String gioiTinh,
+            String diaChi
+    ) {
+        if (hoTen.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Họ tên không được để trống.",
+                    "Dữ liệu không hợp lệ",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+
+        if (hoTen.length() > 50) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Họ tên không được vượt quá 50 ký tự.",
+                    "Dữ liệu không hợp lệ",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+
+        if (soDienThoai.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Số điện thoại không được để trống.",
+                    "Dữ liệu không hợp lệ",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+
+        if (!soDienThoai.matches("0[35789]\\d{8}")) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Số điện thoại phải gồm 10 số và bắt đầu "
+                    + "bằng 03, 05, 07, 08 hoặc 09.",
+                    "Dữ liệu không hợp lệ",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+
+        if (gioiTinh.length() > 10) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Giới tính không được vượt quá 10 ký tự.",
+                    "Dữ liệu không hợp lệ",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+
+        if (diaChi.length() > 200) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Địa chỉ không được vượt quá 200 ký tự.",
+                    "Dữ liệu không hợp lệ",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return false;
+        }
+
+        return true;
+    }
+
     private boolean coThayDoi(
             KhachHang khachHangCu,
             String hoTen,
@@ -1411,32 +1482,27 @@ public class CustomerManagementPanel extends JPanel {
                 return;
             }
 
+            String hoTen = txtHoTen.getText().trim();
+            String soDienThoai = txtSoDienThoai.getText().trim();
+            String diaChi = txtDiaChi.getText().trim();
+            String gioiTinh = "";
+
+            if (cbGioiTinh.getSelectedIndex() > 0) {
+                gioiTinh = layChuoi(
+                        (String) cbGioiTinh.getSelectedItem()
+                );
+            }
+
+            if (!kiemTraDuLieu(
+                    hoTen, soDienThoai, gioiTinh, diaChi
+            )) {
+                continue;
+            }
+
             try {
-                String hoTen = PetData.text(
-                        txtHoTen.getText(), 50, true
-                );
-
-                String soDienThoai =
-                        txtSoDienThoai.getText().trim();
-
-                String diaChi = PetData.text(
-                        txtDiaChi.getText(), 200, false
-                );
-
-                String gioiTinh = "";
-
-                if (cbGioiTinh.getSelectedIndex() > 0) {
-                    gioiTinh = (String) cbGioiTinh.getSelectedItem();
-                }
-
+                hoTen = PetData.text(hoTen, 50, true);
+                diaChi = PetData.text(diaChi, 200, false);
                 gioiTinh = PetData.text(gioiTinh, 10, false);
-
-                if (!soDienThoai.matches("0[35789]\\d{8}")) {
-                    throw new IllegalArgumentException(
-                            "Số điện thoại gồm 10 số, "
-                            + "bắt đầu 03, 05, 07, 08 hoặc 09."
-                    );
-                }
 
                 if (themMoi) {
                     dao.themKhachHang(
