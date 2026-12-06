@@ -29,6 +29,9 @@ public class PetManagementPanel extends JPanel {
     };
     private final JTable bangThuCung=new JTable(moHinhBang);
     private final JLabel count=new JLabel("Chưa tải dữ liệu");
+    private final JLabel lblTong = new JLabel("--");
+    private final JLabel lblDangQuanLy = new JLabel("--");
+    private final JLabel lblNgungQuanLy = new JLabel("--");
     private final JButton nutThemThuCung=button("+ Thêm thú cưng",true), nutSua=button("Sửa",false), nutTrangThai=button("Đổi trạng thái",false), nutXoa=button("Xóa",false), nutLamMoi=button("Làm mới",false);
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private boolean busy;
@@ -47,7 +50,12 @@ public class PetManagementPanel extends JPanel {
         oNhapTimKiem.setPreferredSize(new Dimension(250,35));
         hopChonTrangThai.setFont(AppTheme.FONT_PLAIN);
         hopChonTrangThai.setPreferredSize(new Dimension(155,35));
-        oNhapTimKiem.setToolTipText("Tìm mã, tên thú cưng, mã KH, tên chủ hoặc SĐT"); filters.add(new JLabel("Tìm kiếm:")); filters.add(oNhapTimKiem); filters.add(hopChonTrangThai); filters.add(nutLamMoi); filters.add(nutThemThuCung); top.add(filters,BorderLayout.CENTER); add(top,BorderLayout.NORTH);
+        oNhapTimKiem.setToolTipText("Tìm mã, tên thú cưng, mã KH, tên chủ hoặc SĐT"); filters.add(new JLabel("Tìm kiếm:")); filters.add(oNhapTimKiem); filters.add(hopChonTrangThai); filters.add(nutLamMoi); filters.add(nutThemThuCung); top.add(filters,BorderLayout.CENTER);
+        JPanel panelTren = new JPanel(new BorderLayout(0,12));
+        panelTren.setOpaque(false);
+        panelTren.add(taoThongKe(), BorderLayout.NORTH);
+        panelTren.add(top, BorderLayout.CENTER);
+        add(panelTren, BorderLayout.NORTH);
         bangThuCung.setFont(AppTheme.FONT_PLAIN); bangThuCung.setRowHeight(42); bangThuCung.setFillsViewportHeight(true); bangThuCung.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); bangThuCung.setGridColor(AppTheme.BORDER); bangThuCung.setShowVerticalLines(false); bangThuCung.getTableHeader().setFont(AppTheme.FONT_BOLD); bangThuCung.getTableHeader().setReorderingAllowed(false);
         bangThuCung.setAutoResizeMode(JTable.AUTO_RESIZE_OFF); int[] widths={125,125,80,110,85,95,105,115,160,105,130}; for(int i=0;i<widths.length;i++)bangThuCung.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         JScrollPane scroll=new JScrollPane(bangThuCung); scroll.setBorder(BorderFactory.createLineBorder(AppTheme.BORDER)); add(scroll,BorderLayout.CENTER);
@@ -58,14 +66,56 @@ public class PetManagementPanel extends JPanel {
         hopChonTrangThai.addActionListener(e->filter()); nutLamMoi.addActionListener(e->reload()); nutThemThuCung.addActionListener(e->edit(null)); nutSua.addActionListener(e->{Object[] r=selected();if(r!=null)edit(r);}); nutTrangThai.addActionListener(e->changeStatus()); nutXoa.addActionListener(e->delete());
         bangThuCung.getSelectionModel().addListSelectionListener(e->updateButtons()); addComponentListener(new ComponentAdapter(){@Override public void componentShown(ComponentEvent e){reload();}}); updateButtons();
     }
+    private JPanel taoThongKe() {
+        JPanel panel = new JPanel(new GridLayout(1,3,12,0));
+        panel.setOpaque(false);
+        panel.add(taoThe("Tổng thú cưng", lblTong, AppTheme.SIDEBAR_BG));
+        panel.add(taoThe("Đang quản lý", lblDangQuanLy, new Color(21,128,61)));
+        panel.add(taoThe("Ngừng quản lý", lblNgungQuanLy, new Color(180,83,9)));
+        return panel;
+    }
+
+    private JPanel taoThe(String tieuDe, JLabel soLuong, Color mauChu) {
+        JPanel panel = new JPanel(new GridLayout(2,1,0,5));
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(AppTheme.BORDER),
+                BorderFactory.createEmptyBorder(12,16,12,16)));
+        JLabel label = new JLabel(tieuDe);
+        label.setFont(AppTheme.FONT_PLAIN);
+        label.setForeground(new Color(100,116,139));
+        soLuong.setFont(AppTheme.FONT_TITLE.deriveFont(Font.BOLD,28f));
+        soLuong.setForeground(mauChu);
+        panel.add(label);
+        panel.add(soLuong);
+        return panel;
+    }
+
+    private void capNhatThongKe() {
+        int dangQuanLy = 0;
+        for (Object[] r : danhSach) {
+            if (active(r)) dangQuanLy++;
+        }
+        lblTong.setText(String.valueOf(danhSach.size()));
+        lblDangQuanLy.setText(String.valueOf(dangQuanLy));
+        lblNgungQuanLy.setText(String.valueOf(danhSach.size() - dangQuanLy));
+    }
+
+    private void datLaiThongKe() {
+        lblTong.setText("--");
+        lblDangQuanLy.setText("--");
+        lblNgungQuanLy.setText("--");
+    }
+
     private static JButton button(String text,boolean primary){JButton b=new JButton(text);b.setFont(AppTheme.FONT_BOLD);b.setFocusPainted(false);b.setForeground(AppTheme.SIDEBAR_BG);b.setBackground(primary?AppTheme.PRIMARY:Color.WHITE);b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.setPreferredSize(new Dimension(b.getPreferredSize().width,35));
         return b;}
     public void reload(){
         if(busy)return;busy=true;updateButtons();count.setText("Đang tải dữ liệu...");
+        datLaiThongKe();
         new SwingWorker<ArrayList<Object[]>,Void>(){
             @Override protected ArrayList<Object[]> doInBackground(){return dao.getAllThuCung();}
-            @Override protected void done(){try{danhSach.clear();danhSach.addAll(get());filter();}catch(Exception ex){danhSach.clear();filter();count.setText("Không tải được dữ liệu");error(ex);}finally{busy=false;updateButtons();}}
+            @Override protected void done(){try{danhSach.clear();danhSach.addAll(get());capNhatThongKe();filter();}catch(Exception ex){danhSach.clear();datLaiThongKe();filter();count.setText("Không tải được dữ liệu");error(ex);}finally{busy=false;updateButtons();}}
         }.execute();
     }
     private static String str(Object o){return o==null?"":o.toString();}
