@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.table.DefaultTableModel;
 
 public class CustomerManagementPanel extends JPanel {
@@ -467,12 +468,217 @@ public class CustomerManagementPanel extends JPanel {
         return textField;
     }
 
+    // Đồng bộ giao diện các bộ lọc
+    private void tuyChinhComboBox(
+            JComboBox<String> comboBox,
+            int chieuRong
+    ) {
+        comboBox.setFont(AppTheme.FONT_PLAIN);
+        comboBox.setForeground(AppTheme.SIDEBAR_BG);
+        comboBox.setBackground(Color.WHITE);
+        comboBox.setOpaque(false);
+
+        comboBox.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        comboBox.setUI(new BasicComboBoxUI() {
+
+            @Override
+            protected JButton createArrowButton() {
+                JButton arrowButton = new JButton() {
+
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        Graphics2D g2 = (Graphics2D) g.create();
+
+                        g2.setRenderingHint(
+                                RenderingHints.KEY_ANTIALIASING,
+                                RenderingHints.VALUE_ANTIALIAS_ON
+                        );
+
+                        g2.setColor(new Color(100, 116, 139));
+
+                        g2.setStroke(new BasicStroke(
+                                1.6f,
+                                BasicStroke.CAP_ROUND,
+                                BasicStroke.JOIN_ROUND
+                        ));
+
+                        int x = getWidth() / 2;
+                        int y = getHeight() / 2;
+
+                        // Vẽ mũi tên hướng xuống
+                        g2.drawLine(x - 4, y - 2, x, y + 2);
+                        g2.drawLine(x, y + 2, x + 4, y - 2);
+
+                        g2.dispose();
+                    }
+                };
+
+                arrowButton.setBorderPainted(false);
+                arrowButton.setContentAreaFilled(false);
+                arrowButton.setFocusPainted(false);
+                arrowButton.setFocusable(false);
+                arrowButton.setOpaque(false);
+
+                return arrowButton;
+            }
+
+            @Override
+            public void paint(
+                    Graphics g,
+                    JComponent c
+            ) {
+                Graphics2D g2 = (Graphics2D) g.create();
+
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
+
+                g2.setColor(Color.WHITE);
+
+                g2.fillRoundRect(
+                        0, 0,
+                        c.getWidth() - 1,
+                        c.getHeight() - 1,
+                        12, 12
+                );
+
+                if (comboBox.hasFocus()
+                        || comboBox.isPopupVisible()) {
+
+                    g2.setColor(AppTheme.SIDEBAR_BG);
+
+                } else {
+                    g2.setColor(AppTheme.BORDER);
+                }
+
+                g2.drawRoundRect(
+                        0, 0,
+                        c.getWidth() - 1,
+                        c.getHeight() - 1,
+                        12, 12
+                );
+
+                g2.dispose();
+
+                super.paint(g, c);
+            }
+
+            @Override
+            public void paintCurrentValueBackground(
+                    Graphics g,
+                    Rectangle bounds,
+                    boolean hasFocus
+            ) {
+                // Nền đã được vẽ trong phương thức paint().
+            }
+        });
+
+        comboBox.setBorder(
+                BorderFactory.createEmptyBorder(0, 10, 0, 5)
+        );
+
+        comboBox.setPreferredSize(
+                new Dimension(chieuRong, 38)
+        );
+
+        comboBox.setRenderer(new DefaultListCellRenderer() {
+
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list,
+                    Object value,
+                    int index,
+                    boolean isSelected,
+                    boolean cellHasFocus
+            ) {
+                JLabel label = (JLabel)
+                        super.getListCellRendererComponent(
+                                list,
+                                value,
+                                index,
+                                isSelected,
+                                cellHasFocus
+                        );
+
+                label.setFont(AppTheme.FONT_PLAIN);
+                label.setForeground(AppTheme.SIDEBAR_BG);
+
+                if (index == -1) {
+                    label.setOpaque(false);
+
+                    label.setBorder(
+                            BorderFactory.createEmptyBorder(
+                                    0, 2, 0, 2
+                            )
+                    );
+
+                } else {
+                    label.setOpaque(true);
+
+                    label.setBorder(
+                            BorderFactory.createEmptyBorder(
+                                    8, 10, 8, 10
+                            )
+                    );
+
+                    if (isSelected) {
+                        label.setBackground(
+                                new Color(232, 239, 245)
+                        );
+                    } else {
+                        label.setBackground(Color.WHITE);
+                    }
+                }
+
+                return label;
+            }
+        });
+
+        comboBox.addFocusListener(new FocusAdapter() {
+
+            @Override
+            public void focusGained(FocusEvent e) {
+                comboBox.repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                comboBox.repaint();
+            }
+        });
+
+        comboBox.addActionListener(e -> comboBox.repaint());
+    }
+
     private JPanel taoPanelTimKiem() {
         JPanel filters = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 8, 6)
         );
 
         filters.setOpaque(false);
+
+        tuyChinhComboBox(cbStatus, 160);
+        tuyChinhComboBox(cbSort, 115);
+
+        cbStatus.setToolTipText(
+                "Lọc khách hàng theo trạng thái"
+        );
+
+        cbSort.setToolTipText(
+                "Sắp xếp danh sách khách hàng"
+        );
+
+        cbStatus.getAccessibleContext().setAccessibleName(
+                "Lọc trạng thái khách hàng"
+        );
+
+        cbSort.getAccessibleContext().setAccessibleName(
+                "Sắp xếp khách hàng"
+        );
 
         filters.add(txtSearch);
         filters.add(cbStatus);
