@@ -74,6 +74,8 @@ public class CustomerManagementPanel extends JPanel {
     private final JButton btnRefresh = button("Làm mới", false);
 
     private boolean busy;
+    private boolean loiTaiDuLieu;
+    private boolean daTaiDuLieu;
 
     public CustomerManagementPanel() {
         khoiTaoGiaoDien();
@@ -985,9 +987,7 @@ public class CustomerManagementPanel extends JPanel {
 
         busy = true;
         updateButtons();
-
-        lblCount.setText("Đang tải dữ liệu...");
-        datLaiThongKe();
+        capNhatThongBao();
 
         new SwingWorker<ArrayList<KhachHang>, Void>() {
             @Override
@@ -998,27 +998,79 @@ public class CustomerManagementPanel extends JPanel {
             @Override
             protected void done() {
                 try {
+                    ArrayList<KhachHang> duLieuMoi = get();
+
+                    if (duLieuMoi == null) {
+                        throw new IllegalStateException(
+                                "Không nhận được dữ liệu khách hàng."
+                        );
+                    }
+
                     danhSach.clear();
-                    danhSach.addAll(get());
+                    danhSach.addAll(duLieuMoi);
+
+                    loiTaiDuLieu = false;
+                    daTaiDuLieu = true;
 
                     capNhatThongKe();
                     filter();
 
                 } catch (Exception ex) {
-                    danhSach.clear();
-                    filter();
+                    loiTaiDuLieu = true;
 
-                    datLaiThongKe();
-                    lblCount.setText("Không tải được dữ liệu");
+                    if (!daTaiDuLieu) {
+                        datLaiThongKe();
+                    }
 
-                    error(ex);
+                    String thongBao =
+                            "Không tải được danh sách khách hàng.\n"
+                            + "Vui lòng kiểm tra kết nối và nhấn Làm mới.";
+
+                    JOptionPane.showMessageDialog(
+                            CustomerManagementPanel.this,
+                            thongBao,
+                            "Lỗi tải dữ liệu",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+
+                    ex.printStackTrace();
 
                 } finally {
                     busy = false;
+                    capNhatThongBao();
                     updateButtons();
                 }
             }
         }.execute();
+    }
+
+    private void capNhatThongBao() {
+        if (busy) {
+            lblCount.setForeground(new Color(100, 116, 139));
+            lblCount.setText("Đang tải dữ liệu...");
+
+        } else if (loiTaiDuLieu) {
+            lblCount.setForeground(new Color(185, 28, 28));
+
+            if (daTaiDuLieu) {
+                lblCount.setText("Dữ liệu cũ - hãy làm mới.");
+            } else {
+                lblCount.setText("Không tải được dữ liệu.");
+            }
+
+        } else if (!daTaiDuLieu) {
+            lblCount.setForeground(new Color(100, 116, 139));
+            lblCount.setText("Chưa tải dữ liệu");
+
+        } else {
+            lblCount.setForeground(new Color(100, 116, 139));
+
+            lblCount.setText(
+                    "Hiển thị " + hienThi.size()
+                    + " / " + danhSach.size()
+                    + " khách hàng"
+            );
+        }
     }
 
     private void datLaiThongKe() {
@@ -1136,12 +1188,7 @@ public class CustomerManagementPanel extends JPanel {
             });
         }
 
-        lblCount.setText(
-                "Hiển thị " + hienThi.size()
-                + " / " + danhSach.size()
-                + " khách hàng"
-        );
-
+        capNhatThongBao();
         updateButtons();
     }
 
@@ -1170,13 +1217,17 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private void updateButtons() {
-        boolean choPhepThaoTac = !busy && editable(selected());
+        boolean coTheCapNhat =
+                !busy && !loiTaiDuLieu && daTaiDuLieu;
+
+        boolean choPhepThaoTac =
+                coTheCapNhat && editable(selected());
 
         btnEdit.setEnabled(choPhepThaoTac);
         btnStatus.setEnabled(choPhepThaoTac);
         btnDelete.setEnabled(choPhepThaoTac);
 
-        btnAdd.setEnabled(!busy);
+        btnAdd.setEnabled(coTheCapNhat);
         btnRefresh.setEnabled(!busy);
 
         if (choPhepThaoTac) {
@@ -1667,9 +1718,15 @@ public class CustomerManagementPanel extends JPanel {
             loi = ex.getCause();
         }
 
+        String thongBao = loi.getMessage();
+
+        if (thongBao == null || thongBao.trim().isEmpty()) {
+            thongBao = "Có lỗi xảy ra. Vui lòng thử lại.";
+        }
+
         JOptionPane.showMessageDialog(
                 this,
-                loi.getMessage(),
+                thongBao,
                 "Lỗi",
                 JOptionPane.ERROR_MESSAGE
         );
