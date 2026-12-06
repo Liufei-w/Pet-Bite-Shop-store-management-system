@@ -23,6 +23,9 @@ public class CustomerManagementPanel extends JPanel {
 
     private static final String MA_KHACH_VANG_LAI = "KH000000000";
 
+    private static final Color MAU_HOAT_DONG = new Color(21, 128, 61);
+    private static final Color MAU_NGUNG_HOAT_DONG = new Color(180, 83, 9);
+
     private final KhachHang_DAO dao = new KhachHang_DAO();
 
     private final ArrayList<KhachHang> danhSach = new ArrayList<>();
@@ -65,7 +68,10 @@ public class CustomerManagementPanel extends JPanel {
     private final JTable table = new JTable(model);
 
     private final JLabel lblCount = new JLabel("Chưa tải dữ liệu");
+
     private final JLabel lblTongKhachHang = new JLabel("--");
+    private final JLabel lblHoatDong = new JLabel("--");
+    private final JLabel lblNgungHoatDong = new JLabel("--");
 
     private final JButton btnAdd = button("+ Thêm khách hàng", true);
     private final JButton btnEdit = button("Sửa", false);
@@ -97,22 +103,35 @@ public class CustomerManagementPanel extends JPanel {
 
     private JPanel taoPanelThongKe() {
         JPanel panelThongKe = new JPanel(
-                new FlowLayout(FlowLayout.LEFT, 0, 0)
+                new GridLayout(1, 3, 14, 0)
         );
 
         panelThongKe.setOpaque(false);
+        panelThongKe.setPreferredSize(new Dimension(0, 100));
 
-        JPanel cardTongKhachHang = taoTheThongKe(
+        panelThongKe.add(taoTheThongKe(
                 "Tổng khách hàng",
                 lblTongKhachHang,
-                AppTheme.SIDEBAR_BG
-        );
+                AppTheme.SIDEBAR_BG,
+                new Color(232, 239, 245),
+                "total"
+        ));
 
-        cardTongKhachHang.setPreferredSize(
-                new Dimension(280, 95)
-        );
+        panelThongKe.add(taoTheThongKe(
+                "Đang hoạt động",
+                lblHoatDong,
+                MAU_HOAT_DONG,
+                new Color(220, 252, 231),
+                "active"
+        ));
 
-        panelThongKe.add(cardTongKhachHang);
+        panelThongKe.add(taoTheThongKe(
+                "Ngừng hoạt động",
+                lblNgungHoatDong,
+                MAU_NGUNG_HOAT_DONG,
+                new Color(255, 241, 217),
+                "inactive"
+        ));
 
         return panelThongKe;
     }
@@ -120,18 +139,59 @@ public class CustomerManagementPanel extends JPanel {
     private JPanel taoTheThongKe(
             String tieuDe,
             JLabel lblSoLuong,
-            Color mauChu
+            Color mauChu,
+            Color mauNenIcon,
+            String loaiIcon
     ) {
-        JPanel card = new JPanel(new BorderLayout(0, 6));
+        JPanel card = new JPanel(new BorderLayout(14, 0)) {
 
-        card.setBackground(Color.WHITE);
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+
+                Graphics2D g2 = (Graphics2D) g.create();
+
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
+
+                g2.setColor(Color.WHITE);
+
+                g2.fillRoundRect(
+                        0, 0,
+                        getWidth() - 1,
+                        getHeight() - 1,
+                        16, 16
+                );
+
+                g2.setColor(AppTheme.BORDER);
+
+                g2.drawRoundRect(
+                        0, 0,
+                        getWidth() - 1,
+                        getHeight() - 1,
+                        16, 16
+                );
+
+                g2.dispose();
+            }
+        };
+
+        card.setOpaque(false);
 
         card.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(AppTheme.BORDER),
-                        BorderFactory.createEmptyBorder(14, 18, 14, 18)
-                )
+                BorderFactory.createEmptyBorder(14, 18, 14, 18)
         );
+
+        JPanel panelIcon = new JPanel(new GridBagLayout());
+        panelIcon.setOpaque(false);
+
+        panelIcon.add(taoIconThongKe(
+                mauChu,
+                mauNenIcon,
+                loaiIcon
+        ));
 
         JLabel lblTieuDe = new JLabel(tieuDe);
 
@@ -144,10 +204,81 @@ public class CustomerManagementPanel extends JPanel {
 
         lblSoLuong.setForeground(mauChu);
 
-        card.add(lblTieuDe, BorderLayout.NORTH);
-        card.add(lblSoLuong, BorderLayout.CENTER);
+        JPanel panelNoiDung = new JPanel(
+                new GridLayout(2, 1, 0, 2)
+        );
+
+        panelNoiDung.setOpaque(false);
+
+        panelNoiDung.add(lblTieuDe);
+        panelNoiDung.add(lblSoLuong);
+
+        card.add(panelIcon, BorderLayout.WEST);
+        card.add(panelNoiDung, BorderLayout.CENTER);
 
         return card;
+    }
+
+    private JPanel taoIconThongKe(
+            Color mauIcon,
+            Color mauNen,
+            String loaiIcon
+    ) {
+        JPanel icon = new JPanel() {
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+
+                Graphics2D g2 = (Graphics2D) g.create();
+
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
+                );
+
+                g2.setColor(mauNen);
+
+                g2.fillRoundRect(
+                        0, 0,
+                        getWidth(),
+                        getHeight(),
+                        14, 14
+                );
+
+                g2.setColor(mauIcon);
+
+                g2.setStroke(new BasicStroke(
+                        2f,
+                        BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND
+                ));
+
+                // Vẽ phần đầu và thân người
+                g2.drawOval(13, 10, 12, 12);
+                g2.drawRoundRect(8, 26, 22, 15, 10, 10);
+
+                // Vẽ ký hiệu theo trạng thái
+                if ("active".equals(loaiIcon)) {
+                    g2.drawLine(32, 23, 36, 27);
+                    g2.drawLine(36, 27, 43, 18);
+
+                } else if ("inactive".equals(loaiIcon)) {
+                    g2.drawLine(33, 23, 43, 23);
+
+                } else {
+                    g2.drawArc(29, 11, 10, 11, -90, 180);
+                    g2.drawArc(28, 26, 14, 15, -90, 180);
+                }
+
+                g2.dispose();
+            }
+        };
+
+        icon.setOpaque(false);
+        icon.setPreferredSize(new Dimension(52, 52));
+
+        return icon;
     }
 
     private JPanel taoPanelDanhSach() {
@@ -344,7 +475,7 @@ public class CustomerManagementPanel extends JPanel {
         updateButtons();
 
         lblCount.setText("Đang tải dữ liệu...");
-        lblTongKhachHang.setText("--");
+        datLaiThongKe();
 
         new SwingWorker<ArrayList<KhachHang>, Void>() {
 
@@ -366,7 +497,7 @@ public class CustomerManagementPanel extends JPanel {
                     danhSach.clear();
                     filter();
 
-                    lblTongKhachHang.setText("--");
+                    datLaiThongKe();
                     lblCount.setText("Không tải được dữ liệu");
 
                     error(ex);
@@ -379,11 +510,35 @@ public class CustomerManagementPanel extends JPanel {
         }.execute();
     }
 
+    private void datLaiThongKe() {
+        lblTongKhachHang.setText("--");
+        lblHoatDong.setText("--");
+        lblNgungHoatDong.setText("--");
+    }
+
     private void capNhatThongKe() {
         int tongKhachHang = danhSach.size();
+        int soHoatDong = 0;
+        int soNgungHoatDong = 0;
+
+        for (KhachHang khachHang : danhSach) {
+            if (khachHang.isTrangThai()) {
+                soHoatDong++;
+            } else {
+                soNgungHoatDong++;
+            }
+        }
 
         lblTongKhachHang.setText(
                 String.valueOf(tongKhachHang)
+        );
+
+        lblHoatDong.setText(
+                String.valueOf(soHoatDong)
+        );
+
+        lblNgungHoatDong.setText(
+                String.valueOf(soNgungHoatDong)
         );
     }
 
