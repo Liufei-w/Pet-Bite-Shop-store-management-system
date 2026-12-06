@@ -32,7 +32,8 @@ public class MainFrame extends JFrame {
         
         
         // Đăng ký các màn hình vào CardLayout
-        contentPanel.add(new DashboardPanel(), "DASHBOARD");
+        DashboardPanel dashboardPanel = new DashboardPanel();
+        contentPanel.add(dashboardPanel, "DASHBOARD");
         contentPanel.add(new CustomerManagementPanel(), "CUSTOMERS");
         contentPanel.add(new PetManagementPanel(), "PETS");
         contentPanel.add(new ProductTypeManagementPanel(), "PRODUCT_TYPES");
@@ -53,6 +54,7 @@ public class MainFrame extends JFrame {
         // Khởi tạo NavigationController
         navController = new NavigationController(cardLayout, contentPanel, sidebarPanel, headerPanel);
         sidebarPanel.setNavigationController(navController);
+        dashboardPanel.setNavigationController(navController);
 
         // Bố trí cục bộ MainFrame
         JPanel rightPanel = new JPanel(new BorderLayout());
