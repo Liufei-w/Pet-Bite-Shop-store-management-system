@@ -2,10 +2,16 @@ package view;
 
 import app.NavigationController;
 import app.UserSession;
+import dao.Dashboard_DAO;
+
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.SQLException;
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -31,6 +37,9 @@ import javax.swing.table.JTableHeader;
 public class DashboardPanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
+    
+    private final Dashboard_DAO dashboardDAO = new Dashboard_DAO();
+    private final DecimalFormat dfTien = new DecimalFormat("#,##0");
 
 	private enum VaiTroDashboard {
         CHU_CUA_HANG("Chủ cửa hàng"),
@@ -46,7 +55,7 @@ public class DashboardPanel extends JPanel {
 
     private NavigationController navController;
     private VaiTroDashboard vaiTroHienTai;
-    private String mocThoiGianHienTai = "7 ngày gần nhất";
+    private String mocThoiGianHienTai = "Hôm nay";
     private String tabCanXuLyHienTai = "";
 
     // ===== Thành phần điều khiển đầu trang =====
@@ -649,15 +658,39 @@ public class DashboardPanel extends JPanel {
      *   + Card 4: Tỷ lệ hoàn thành = (Số lịch Hoàn thành / Tổng lịch khác Đã hủy) * 100%.
      */
     private void tinhVaDoDuLieuKPI(LocalDate tuNgay, LocalDate denNgay) {
+    	//Quản lý
+    	LocalDate[] kyTruocRange = tinhKhoangNgayKyTruoc(tuNgay, denNgay);
+    	BigDecimal doanhThuKyNay = BigDecimal.ZERO;
+    	BigDecimal doanhThuKyTruoc = BigDecimal.ZERO;
+    	String ghiChuMeta = tuNgay + " -> " + denNgay;
+    	doanhThuKyNay = dashboardDAO.getDoanhThuThuan(tuNgay, denNgay, null);
+		doanhThuKyTruoc = dashboardDAO.getDoanhThuThuan(kyTruocRange[0], kyTruocRange[1], null);
+		String giaTriHienThi = dfTien.format(doanhThuKyNay)+" đ";
+		String trendTxt = taoChuoiTangTruong(doanhThuKyNay, doanhThuKyTruoc);
+		boolean tangTruong = doanhThuKyNay.compareTo(doanhThuKyTruoc)>=0;
+		String tieuDeCard1 = "Hôm nay".equals(mocThoiGianHienTai) ? "Doanh thu thuần hôm nay":("Doanh thu thuần (" +("Tháng này".equals(mocThoiGianHienTai) ? "tháng này":"7 ngày")+")");
+    	
+		//Thu ngân
+		String maNV = (UserSession.getInstance().getNhanVien() != null) ? UserSession.getInstance().getNhanVien().getMaNV() : null;
+		BigDecimal doanhThuCa = BigDecimal.ZERO;
+		BigDecimal doanhThuCaTruoc = BigDecimal.ZERO;
+		String metaCa = (maNV != null) ? "Nhân viên: "+maNV : "Chưa xác định!";
+		if(maNV!=null) {
+			doanhThuCa = dashboardDAO.getDoanhThuThuan(tuNgay, denNgay, maNV);
+			doanhThuCaTruoc = dashboardDAO.getDoanhThuThuan(kyTruocRange[0], kyTruocRange[1], maNV);
+		}
+		
+		//NV chăm sóc
+		
         if (vaiTroHienTai == VaiTroDashboard.CHU_CUA_HANG) {
+        	 kpiCards.get(0).capNhat(tieuDeCard1, giaTriHienThi, trendTxt, tangTruong, ghiChuMeta, AppTheme.SIDEBAR_BG, "STAT_REVENUE");
             if ("Hôm nay".equals(mocThoiGianHienTai)) {
-                kpiCards.get(0).capNhat("Doanh thu thuần hôm nay", "0 đ", "-- % so với hôm qua", true, "Hôm nay", AppTheme.SIDEBAR_BG, "STAT_REVENUE");
+               
                 kpiCards.get(1).capNhat("Lịch hẹn hôm nay", "0 lịch", "Chờ: 0 | Làm: 0 | Xong: 0", true, "Lịch trong ngày", AppTheme.STATUS_INFO, "APPOINTMENTS");
                 kpiCards.get(2).capNhat("Cảnh báo tồn kho", "0 SP", "Ngưỡng cảnh báo: tồn <= 10", true, "Báo cáo tồn kho", AppTheme.STATUS_DANGER, "STAT_INVENTORY");
                 kpiCards.get(3).capNhat("Trả hàng chờ duyệt", "0 phiếu", "Tổng ước hoàn: 0 đ", true, "Phiếu trả hàng", AppTheme.PRIMARY, "RETURNS");
             } else {
-                String nhanKy = "Tháng này".equals(mocThoiGianHienTai) ? "tháng này" : "7 ngày";
-                kpiCards.get(0).capNhat("Doanh thu thuần (" + nhanKy + ")", "0 đ", "-- % so với kỳ trước", true, tuNgay + " -> " + denNgay, AppTheme.SIDEBAR_BG, "STAT_REVENUE");
+                String nhanKy = "Tháng này".equals(mocThoiGianHienTai) ? "tháng này" : "7 ngày";	
                 kpiCards.get(1).capNhat("Lượt lịch hẹn (" + nhanKy + ")", "0 lịch", "Tỷ lệ hoàn thành: --%", true, "Tổng lịch hẹn", AppTheme.STATUS_INFO, "APPOINTMENTS");
                 kpiCards.get(2).capNhat("Cảnh báo tồn kho", "0 SP", "Sản phẩm có tồn <= 10", true, "Báo cáo tồn kho", AppTheme.STATUS_DANGER, "STAT_INVENTORY");
                 kpiCards.get(3).capNhat("Phiếu trả chờ duyệt", "0 phiếu", "Tỷ lệ trả hàng: --%", true, "Phiếu trả hàng", AppTheme.PRIMARY, "RETURNS");
@@ -665,7 +698,7 @@ public class DashboardPanel extends JPanel {
         } else if (vaiTroHienTai == VaiTroDashboard.THU_NGAN) {
             kpiCards.get(0).capNhat("Hóa đơn đã lập (" + mocThoiGianHienTai + ")", "0 hóa đơn", "Tiền mặt: 0 | PayOS: 0", true, "Tra cứu hóa đơn", AppTheme.SIDEBAR_BG, "INVOICES");
             kpiCards.get(1).capNhat("Dịch vụ chờ thanh toán", "0 lịch hẹn", "Tổng chờ thu: 0 đ", true, "Mở quầy POS", AppTheme.PRIMARY, "BANHANG");
-            kpiCards.get(2).capNhat("Doanh thu ca của tôi", "0 đ", "Theo nhân viên trực ca", true, "Hóa đơn trong ca", AppTheme.STATUS_SUCCESS, "INVOICES");
+            kpiCards.get(2).capNhat("Doanh thu ca của tôi", dfTien.format(doanhThuCa)+ " đ", taoChuoiTangTruong(doanhThuCa, doanhThuCaTruoc), doanhThuCa.compareTo(doanhThuCaTruoc)>=0, metaCa, AppTheme.STATUS_SUCCESS, "INVOICES");
             kpiCards.get(3).capNhat("Phiếu trả hàng đã lập", "0 phiếu", "Chờ duyệt / hoàn tiền", true, "Phiếu trả hàng", AppTheme.STATUS_INFO, "RETURNS");
         } else {
             kpiCards.get(0).capNhat("Lịch được giao (" + mocThoiGianHienTai + ")", "0 lịch", "Xong: 0 | Làm: 0 | Chờ: 0", true, "Theo nhân viên trực", AppTheme.SIDEBAR_BG, "APPOINTMENTS");
@@ -673,6 +706,26 @@ public class DashboardPanel extends JPanel {
             kpiCards.get(2).capNhat("Chưa ghi Lịch sử chăm sóc", "0 hồ sơ", "Lịch hoàn thành cần ghi", true, "Lịch sử chăm sóc", AppTheme.STATUS_DANGER, "HISTORY");
             kpiCards.get(3).capNhat("Tỷ lệ hoàn thành", "-- %", "Không tính lịch đã hủy", true, "Hiệu suất chăm sóc", AppTheme.STATUS_SUCCESS, "APPOINTMENTS");
         }
+    }
+    
+    private LocalDate[] tinhKhoangNgayKyTruoc(LocalDate tuNgay, LocalDate denNgay) {
+    	if("Hôm nay".equals(mocThoiGianHienTai)) {
+    		LocalDate homQua = denNgay.minusDays(1);
+    		return new LocalDate[] {homQua, homQua};
+    	}else if("Tháng này".equals(mocThoiGianHienTai)) {
+    		return new LocalDate[] {tuNgay.minusMonths(1), denNgay.minusMonths(1)};
+    	}else {
+    		return new LocalDate[] {tuNgay.minusDays(7), denNgay.minusDays(1)};
+    	}
+    }
+    
+    private String taoChuoiTangTruong(BigDecimal kyNay, BigDecimal kyTruoc) {
+    	if(kyTruoc.compareTo(BigDecimal.ZERO)<=0) {
+    		return kyNay.compareTo(BigDecimal.ZERO)>0 ? "Mới phát sinh kỳ này":"0% so với kỳ trước";
+    	}
+    	BigDecimal phanTram = kyNay.subtract(kyTruoc).multiply(BigDecimal.valueOf(100)).divide(kyTruoc, 1, RoundingMode.HALF_UP);
+    	String dau = phanTram.compareTo(BigDecimal.ZERO) >= 0 ? "+":"";
+    	return dau + phanTram.toPlainString()+ "% so với kỳ trước";
     }
 
     /**
