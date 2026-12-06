@@ -8,6 +8,7 @@ import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
@@ -121,9 +122,15 @@ public class PetManagementPanel extends JPanel {
     private static String str(Object o){return o==null?"":o.toString();}
     private static String birthText(Object o){return o==null?"":LocalDate.parse(o.toString()).format(DATE);}
     private static boolean active(Object[] r){return Boolean.TRUE.equals(r[10]);}
+    private String khongDau(String chuoi) {
+        chuoi = chuoi.trim().toLowerCase(Locale.ROOT);
+        chuoi = Normalizer.normalize(chuoi, Normalizer.Form.NFD);
+        return chuoi.replaceAll("\\p{M}+", "").replace('đ', 'd');
+    }
+
     private void filter(){
-        String key=oNhapTimKiem.getText().trim().toLowerCase(Locale.ROOT);int status=hopChonTrangThai.getSelectedIndex();hienThi.clear();moHinhBang.setRowCount(0);
-        for(Object[] r:danhSach){if(status==1&&!active(r)||status==2&&active(r))continue;String s=(str(r[0])+" "+str(r[1])+" "+str(r[7])+" "+str(r[8])+" "+str(r[9])).toLowerCase(Locale.ROOT);if(!s.contains(key))continue;hienThi.add(r);moHinhBang.addRow(new Object[]{r[0],r[1],r[2],r[3],r[4],birthText(r[5]),r[6],r[7],r[8],r[9],active(r)?"Đang quản lý":"Ngừng quản lý"});}
+        String key=khongDau(oNhapTimKiem.getText());int status=hopChonTrangThai.getSelectedIndex();hienThi.clear();moHinhBang.setRowCount(0);
+        for(Object[] r:danhSach){if(status==1&&!active(r)||status==2&&active(r))continue;String s=khongDau(str(r[0])+" "+str(r[1])+" "+str(r[7])+" "+str(r[8])+" "+str(r[9]));if(!s.contains(key))continue;hienThi.add(r);moHinhBang.addRow(new Object[]{r[0],r[1],r[2],r[3],r[4],birthText(r[5]),r[6],r[7],r[8],r[9],active(r)?"Đang quản lý":"Ngừng quản lý"});}
         count.setText("Hiển thị "+hienThi.size()+" / "+danhSach.size()+" thú cưng");updateButtons();
     }
     private Object[] selected(){int row=bangThuCung.getSelectedRow();int i=row<0?-1:bangThuCung.convertRowIndexToModel(row);return i<0||i>=hienThi.size()?null:hienThi.get(i);}
