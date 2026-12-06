@@ -302,6 +302,8 @@ public class CustomerManagementPanel extends JPanel {
         if (busy) lblCount.setText("Đang tải dữ liệu...");
         else if (loiTaiDuLieu) lblCount.setText(daTaiDuLieu ? "Dữ liệu cũ - hãy làm mới." : "Không tải được dữ liệu.");
         else if (!daTaiDuLieu) lblCount.setText("Chưa tải dữ liệu");
+        else if (danhSach.isEmpty()) lblCount.setText("Chưa có khách hàng.");
+        else if (hienThi.isEmpty()) lblCount.setText("Không tìm thấy khách hàng.");
         else lblCount.setText("Hiển thị " + hienThi.size() + " / " + danhSach.size() + " khách hàng");
     }
 
@@ -475,13 +477,18 @@ public class CustomerManagementPanel extends JPanel {
         KhachHang kh = selected();
         if (!coTheCapNhat() || !editable(kh)) return;
         boolean trangThaiMoi = !kh.isTrangThai();
-        String thongBao = trangThaiMoi ? "Kích hoạt lại khách hàng?" : "Ngừng hoạt động khách hàng?";
-        if (JOptionPane.showConfirmDialog(this, thongBao, "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        String hanhDong = trangThaiMoi ? "Kích hoạt lại" : "Ngừng hoạt động";
+        String thongBao = hanhDong + " khách hàng " + kh.getHoTen() + " (" + kh.getMaKH() + ")?";
+        Object[] nut = {hanhDong, "Hủy"};
+        int chon = JOptionPane.showOptionDialog(this, thongBao, "Xác nhận đổi trạng thái",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, nut, nut[1]);
+        if (chon != 0) return;
         if (!coTheCapNhat()) return;
         try {
             KhachHang moi = new KhachHang(kh);
             moi.setTrangThai(trangThaiMoi);
             if (!dao.capNhatKhachHang(moi)) throw new IllegalStateException("Không tìm thấy khách hàng.");
+            JOptionPane.showMessageDialog(this, hanhDong + " khách hàng thành công.");
             reload();
         } catch (RuntimeException ex) {
             error(ex);
