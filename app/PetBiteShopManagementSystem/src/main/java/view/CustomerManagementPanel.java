@@ -724,6 +724,7 @@ public class CustomerManagementPanel extends JPanel {
         tuyChinhTieuDeBang();
         tuyChinhDongDuLieu();
         dieuChinhDoRongCot();
+        tuyChinhCotTrangThai();
 
         JScrollPane scroll = new JScrollPane(table);
 
@@ -933,7 +934,7 @@ public class CustomerManagementPanel extends JPanel {
                 90,     // Giới tính
                 130,    // Số điện thoại
                 300,    // Địa chỉ
-                155     // Trạng thái
+                175     // Trạng thái
         };
 
         int[] doRongToiThieu = {
@@ -942,7 +943,7 @@ public class CustomerManagementPanel extends JPanel {
                 75,
                 110,
                 160,
-                140
+                155
         };
 
         for (int i = 0; i < doRong.length; i++) {
@@ -954,6 +955,173 @@ public class CustomerManagementPanel extends JPanel {
                     .getColumn(i)
                     .setPreferredWidth(doRong[i]);
         }
+    }
+
+    // Hiển thị trạng thái khách hàng bằng nhãn màu
+    private void tuyChinhCotTrangThai() {
+        DefaultTableCellRenderer renderer =
+                new DefaultTableCellRenderer() {
+
+                    @Override
+                    public Component getTableCellRendererComponent(
+                            JTable table,
+                            Object value,
+                            boolean isSelected,
+                            boolean hasFocus,
+                            int row,
+                            int column
+                    ) {
+                        super.getTableCellRendererComponent(
+                                table,
+                                value,
+                                isSelected,
+                                hasFocus,
+                                row,
+                                column
+                        );
+
+                        setFont(AppTheme.FONT_PLAIN.deriveFont(Font.BOLD));
+                        setHorizontalAlignment(SwingConstants.CENTER);
+                        setOpaque(true);
+
+                        if (isSelected) {
+                            setBackground(
+                                    table.getSelectionBackground()
+                            );
+                        } else if (row % 2 == 0) {
+                            setBackground(Color.WHITE);
+                        } else {
+                            setBackground(new Color(248, 250, 252));
+                        }
+
+                        if (hasFocus) {
+                            setBorder(
+                                    BorderFactory.createLineBorder(
+                                            AppTheme.SIDEBAR_BG
+                                    )
+                            );
+                        } else {
+                            setBorder(
+                                    BorderFactory.createEmptyBorder()
+                            );
+                        }
+
+                        setToolTipText(
+                                value == null ? null : value.toString()
+                        );
+
+                        return this;
+                    }
+
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        Graphics2D g2 = (Graphics2D) g.create();
+
+                        g2.setRenderingHint(
+                                RenderingHints.KEY_ANTIALIASING,
+                                RenderingHints.VALUE_ANTIALIAS_ON
+                        );
+
+                        // Vẽ nền ô theo màu của dòng
+                        g2.setColor(getBackground());
+                        g2.fillRect(
+                                0, 0,
+                                getWidth(),
+                                getHeight()
+                        );
+
+                        String trangThai = getText();
+
+                        if (trangThai == null || trangThai.isEmpty()) {
+                            g2.dispose();
+                            return;
+                        }
+
+                        Color mauNen;
+                        Color mauChu;
+
+                        if ("Hoạt động".equals(trangThai)) {
+                            mauNen = new Color(220, 252, 231);
+                            mauChu = MAU_HOAT_DONG;
+                        } else {
+                            mauNen = new Color(241, 245, 249);
+                            mauChu = new Color(71, 85, 105);
+                        }
+
+                        g2.setFont(getFont());
+
+                        FontMetrics fm = g2.getFontMetrics();
+
+                        int chieuRongChu = fm.stringWidth(trangThai);
+
+                        int chieuRongNhan = chieuRongChu + 34;
+                        int chieuCaoNhan = 26;
+
+                        // Không để nhãn vượt ra ngoài ô
+                        chieuRongNhan = Math.min(
+                                chieuRongNhan,
+                                getWidth() - 12
+                        );
+
+                        chieuCaoNhan = Math.min(
+                                chieuCaoNhan,
+                                getHeight() - 6
+                        );
+
+                        if (chieuRongNhan <= 0 || chieuCaoNhan <= 0) {
+                            g2.dispose();
+                            return;
+                        }
+
+                        int x = (getWidth() - chieuRongNhan) / 2;
+                        int y = (getHeight() - chieuCaoNhan) / 2;
+
+                        // Vẽ nền bo tròn của trạng thái
+                        g2.setColor(mauNen);
+
+                        g2.fillRoundRect(
+                                x, y,
+                                chieuRongNhan,
+                                chieuCaoNhan,
+                                chieuCaoNhan,
+                                chieuCaoNhan
+                        );
+
+                        // Vẽ chấm tròn nhận diện
+                        g2.setColor(mauChu);
+
+                        g2.fillOval(
+                                x + 10,
+                                (getHeight() - 6) / 2,
+                                6, 6
+                        );
+
+                        // Vẽ chữ trạng thái
+                        int viTriChuY =
+                                (getHeight() - fm.getHeight()) / 2
+                                + fm.getAscent();
+
+                        g2.clipRect(
+                                x + 22,
+                                y,
+                                Math.max(0, chieuRongNhan - 29),
+                                chieuCaoNhan
+                        );
+
+                        g2.drawString(
+                                trangThai,
+                                x + 22,
+                                viTriChuY
+                        );
+
+                        g2.dispose();
+                    }
+                };
+
+        // Cột trạng thái có chỉ số 5
+        table.getColumnModel()
+                .getColumn(5)
+                .setCellRenderer(renderer);
     }
 
     private JPanel taoPanelThaoTac() {
@@ -1500,3 +1668,4 @@ public class CustomerManagementPanel extends JPanel {
         );
     }
 }
+
