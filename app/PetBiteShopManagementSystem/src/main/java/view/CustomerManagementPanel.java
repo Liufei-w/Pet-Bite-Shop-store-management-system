@@ -44,6 +44,7 @@ public class CustomerManagementPanel extends JPanel {
     private final JLabel lblHoatDong = new JLabel("--");
     private final JLabel lblNgungHoatDong = new JLabel("--");
     private final JButton btnAdd = taoNut("+ Thêm khách hàng", AppTheme.PRIMARY, AppTheme.SIDEBAR_BG);
+    private final JButton btnClear = taoNut("Bỏ lọc", Color.WHITE, AppTheme.SIDEBAR_BG);
     private final JButton btnRefresh = taoNut("Làm mới", Color.WHITE, AppTheme.SIDEBAR_BG);
     private final JButton btnEdit = taoNut("Sửa", new Color(219, 234, 254), new Color(29, 78, 216));
     private final JButton btnStatus = taoNut("Đổi trạng thái", new Color(255, 237, 213), new Color(180, 83, 9));
@@ -127,6 +128,7 @@ public class CustomerManagementPanel extends JPanel {
         boLoc.add(cbSort);
         JPanel nut = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         nut.setOpaque(false);
+        nut.add(btnClear);
         nut.add(btnRefresh);
         nut.add(btnAdd);
         panel.add(timKiem, BorderLayout.CENTER);
@@ -214,6 +216,7 @@ public class CustomerManagementPanel extends JPanel {
         });
         cbStatus.addActionListener(e -> filter());
         cbSort.addActionListener(e -> filter());
+        btnClear.addActionListener(e -> boLoc());
         btnRefresh.addActionListener(e -> reload());
         btnAdd.addActionListener(e -> edit(null));
         btnEdit.addActionListener(e -> {
@@ -227,6 +230,13 @@ public class CustomerManagementPanel extends JPanel {
             @Override
             public void componentShown(ComponentEvent e) { reload(); }
         });
+    }
+
+    private void boLoc() {
+        txtSearch.setText("");
+        cbStatus.setSelectedIndex(0);
+        cbSort.setSelectedIndex(0);
+        txtSearch.requestFocusInWindow();
     }
 
     // Tải dữ liệu
@@ -344,6 +354,7 @@ public class CustomerManagementPanel extends JPanel {
         boolean choPhep = coTheCapNhat() && editable(selected());
         btnAdd.setEnabled(coTheCapNhat());
         btnRefresh.setEnabled(!busy);
+        btnClear.setEnabled(!busy);
         btnEdit.setEnabled(choPhep);
         btnStatus.setEnabled(choPhep);
         btnDelete.setEnabled(choPhep);
