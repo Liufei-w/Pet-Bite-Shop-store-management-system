@@ -55,6 +55,7 @@ public class MainFrame extends JFrame {
         navController = new NavigationController(cardLayout, contentPanel, sidebarPanel, headerPanel);
         sidebarPanel.setNavigationController(navController);
         dashboardPanel.setNavigationController(navController);
+        navController.setDashboardPanel(dashboardPanel);
 
         // Bố trí cục bộ MainFrame
         JPanel rightPanel = new JPanel(new BorderLayout());
