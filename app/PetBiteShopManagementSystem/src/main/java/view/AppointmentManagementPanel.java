@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.function.Function;
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 import static dao.LichHen_DAO.*;
@@ -64,15 +66,56 @@ public class AppointmentManagementPanel extends JPanel {
     private void showDetail(){LichHen h=selected();if(h==null)return;StringBuilder s=new StringBuilder(h.getMaLichHen()+" | "+date(h.getNgayGioHen())+"\n");for(ChiTietLichHen ct:h.getDsChiTietLichHen())s.append(ct.getDichVu().getTenDV()).append(" | ").append(ct.getThoiGianDuKien()).append(" phút | ").append(ct.isTrangThaiThanhToan()?"Đã thanh toán":"Chưa thanh toán").append("\nGhi chú: ").append(ct.getGhiChuRieng()==null?"":ct.getGhiChuRieng()).append('\n');JTextArea a=new JTextArea(s.toString(),12,45);a.setEditable(false);JOptionPane.showMessageDialog(this,new JScrollPane(a),"Chi tiết lịch hẹn",JOptionPane.INFORMATION_MESSAGE);}
     private static <T> void renderer(JComboBox<T> box,Function<T,String> label){box.setRenderer(new DefaultListCellRenderer(){@SuppressWarnings("unchecked") public Component getListCellRendererComponent(JList<?> l,Object v,int i,boolean s,boolean f){super.getListCellRendererComponent(l,v,i,s,f);setText(v==null?"":label.apply((T)v));return this;}});}
     private void booking(LichHen old){
-        JComboBox<KhachHang> kh=new JComboBox<>(dao.getAllKhachHang().toArray(new KhachHang[0])); renderer(kh,k->k.getMaKH()+" - "+k.getHoTen());
+        ArrayList<KhachHang> khachHang = dao.getAllKhachHang();
+        JComboBox<KhachHang> kh=new JComboBox<>(khachHang.toArray(new KhachHang[0]));
+        renderer(kh,k->k.getMaKH()+" - "+k.getHoTen()+" - "+k.getSoDienThoai());
+        kh.setMaximumRowCount(8);
         JComboBox<ThuCung> tc=new JComboBox<>();renderer(tc,t->t.getMaThuCung()+" - "+t.getTenThuCung());
         JComboBox<NhanVien> nv=new JComboBox<>(dao.getNhanVienChamSoc().toArray(new NhanVien[0]));renderer(nv,n->n.getMaNV()+" - "+n.getHoTen());
         Runnable pets=()->{tc.removeAllItems();KhachHang k=(KhachHang)kh.getSelectedItem();if(k!=null)for(ThuCung t:dao.getThuCungByKhachHang(k.getMaKH()))tc.addItem(t);};kh.addActionListener(e->run(pets));pets.run();
+        JTextField txtSDT = new JTextField(15);
+        JButton btnTimKH = new JButton("Tìm");
+        JPanel timKH = new JPanel(new BorderLayout(5, 0));
+        timKH.add(txtSDT, BorderLayout.CENTER);
+        timKH.add(btnTimKH, BorderLayout.EAST);
+        JLabel lblKetQua = new JLabel("Nhập vài số đầu để tìm khách hàng");
+        timKH.add(lblKetQua, BorderLayout.SOUTH);
+
+        Runnable locKhach = () -> {
+            String sdt = txtSDT.getText().trim();
+            DefaultComboBoxModel<KhachHang> ketQua = new DefaultComboBoxModel<>();
+            for (KhachHang k : khachHang) {
+                if (sdt.isEmpty() || (k.getSoDienThoai() != null
+                        && k.getSoDienThoai().startsWith(sdt))) {
+                    ketQua.addElement(k);
+                }
+            }
+            ketQua.setSelectedItem(null);
+            kh.setModel(ketQua);
+            tc.removeAllItems();
+            lblKetQua.setText("Tìm thấy " + ketQua.getSize() + " khách hàng");
+        };
+        txtSDT.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { locKhach.run(); }
+            public void removeUpdate(DocumentEvent e) { locKhach.run(); }
+            public void changedUpdate(DocumentEvent e) { locKhach.run(); }
+        });
+        btnTimKH.addActionListener(e -> {
+            if (kh.getItemCount() == 0) {
+                JOptionPane.showMessageDialog(this, "Không tìm thấy khách hàng.");
+            } else if (kh.getItemCount() == 1) {
+                kh.setSelectedIndex(0);
+            } else {
+                kh.showPopup();
+            }
+        });
+        txtSDT.addActionListener(e -> btnTimKH.doClick());
+
         JTextField time=new JTextField(date(old==null?LocalDateTime.now().plusHours(1):old.getNgayGioHen()),20);
         ArrayList<DichVu> choices=dao.getDichVuDangCungCap();JPanel servicePanel=new JPanel(new GridLayout(0,1));ArrayList<JCheckBox> checks=new ArrayList<>();ArrayList<JTextField> notes=new ArrayList<>();ArrayList<JSpinner> minutes=new ArrayList<>();
         for(DichVu d:choices){ChiTietLichHen existing=null;if(old!=null)for(ChiTietLichHen ct:old.getDsChiTietLichHen())if(d.getMaDV().equals(ct.getDichVu().getMaDV()))existing=ct;JCheckBox cb=new JCheckBox(d.getTenDV(),existing!=null);JSpinner min=new JSpinner(new SpinnerNumberModel(existing==null?d.getThoiGianThucHien():existing.getThoiGianDuKien(),1,Integer.MAX_VALUE,1));JTextField note=new JTextField(existing==null?"":existing.getGhiChuRieng(),15);checks.add(cb);minutes.add(min);notes.add(note);JPanel row=new JPanel(new FlowLayout(FlowLayout.LEFT));row.add(cb);row.add(min);row.add(new JLabel("phút, ghi chú:"));row.add(note);servicePanel.add(row);}
         if(old!=null){for(int i=0;i<kh.getItemCount();i++)if(kh.getItemAt(i).getMaKH().equals(old.getKhachHang().getMaKH()))kh.setSelectedIndex(i);for(int i=0;i<tc.getItemCount();i++)if(tc.getItemAt(i).getMaThuCung().equals(old.getThuCung().getMaThuCung()))tc.setSelectedIndex(i);for(int i=0;i<nv.getItemCount();i++)if(nv.getItemAt(i).getMaNV().equals(old.getNhanVien().getMaNV()))nv.setSelectedIndex(i);}
-        JPanel form=new JPanel(new BorderLayout(0,8));JPanel fields=new JPanel(new GridLayout(0,2,6,6));fields.add(new JLabel("Khách hàng"));fields.add(kh);fields.add(new JLabel("Thú cưng"));fields.add(tc);fields.add(new JLabel("Nhân viên"));fields.add(nv);fields.add(new JLabel("Ngày giờ dd/MM/yyyy HH:mm"));fields.add(time);form.add(fields,BorderLayout.NORTH);JScrollPane sc=new JScrollPane(servicePanel);sc.setPreferredSize(new Dimension(640,230));form.add(sc,BorderLayout.CENTER);
+        JPanel form=new JPanel(new BorderLayout(0,8));JPanel fields=new JPanel(new GridLayout(0,2,6,6));fields.add(new JLabel("Tìm theo SĐT"));fields.add(timKH);fields.add(new JLabel("Khách hàng"));fields.add(kh);fields.add(new JLabel("Thú cưng"));fields.add(tc);fields.add(new JLabel("Nhân viên"));fields.add(nv);fields.add(new JLabel("Ngày giờ dd/MM/yyyy HH:mm"));fields.add(time);form.add(fields,BorderLayout.NORTH);JScrollPane sc=new JScrollPane(servicePanel);sc.setPreferredSize(new Dimension(640,230));form.add(sc,BorderLayout.CENTER);
         while(JOptionPane.showConfirmDialog(this,form,old==null?"Tạo lịch hẹn":"Sửa lịch hẹn",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION){try{KhachHang k=(KhachHang)kh.getSelectedItem();ThuCung t=(ThuCung)tc.getSelectedItem();NhanVien n=(NhanVien)nv.getSelectedItem();PetData.require(k!=null&&t!=null&&n!=null,"Chọn khách hàng, thú cưng và nhân viên.");ArrayList<ChiTietLichHen> ds=new ArrayList<>();for(int i=0;i<choices.size();i++)if(checks.get(i).isSelected()){minutes.get(i).commitEdit();ds.add(new ChiTietLichHen(notes.get(i).getText(),(Integer)minutes.get(i).getValue(),null,choices.get(i)));}LocalDateTime dt=LocalDateTime.parse(time.getText().trim(),fmt);if(old==null)dao.themLichHen(dt,k.getMaKH(),t.getMaThuCung(),n.getMaNV(),ds);else PetData.require(dao.capNhatLichHen(old.getMaLichHen(),dt,k.getMaKH(),t.getMaThuCung(),n.getMaNV(),ds),"Không cập nhật được lịch.");reload();return;}catch(Exception e){error(e);}}
     }
 }
