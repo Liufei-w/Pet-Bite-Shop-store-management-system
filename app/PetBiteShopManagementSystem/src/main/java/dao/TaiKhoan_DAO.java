@@ -259,29 +259,38 @@ public class TaiKhoan_DAO {
 
 
     public boolean capNhatTaiKhoan(String maNV, String matKhauMoi, boolean trangThai) {
+        return capNhatTaiKhoan(maNV, null, matKhauMoi, trangThai);
+    }
+
+    public boolean capNhatTaiKhoan(String maNV, String tenDangNhapMoi, String matKhauMoi, boolean trangThai) {
         Connection con = ConnectDB.getConnection();
         if (con == null) {
             System.err.println("[capNhatTaiKhoan] ConnectDB.getConnection() trả về null!");
             return false;
         }
 
-        String sql;
+        boolean doiUsername = tenDangNhapMoi != null && !tenDangNhapMoi.trim().isEmpty();
         boolean doiMatKhau = matKhauMoi != null && !matKhauMoi.trim().isEmpty();
-        if (doiMatKhau) {
-            sql = "UPDATE TaiKhoan SET matKhau = ?, trangThai = ? WHERE maNV = ?";
-        } else {
-            sql = "UPDATE TaiKhoan SET trangThai = ? WHERE maNV = ?";
-        }
 
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            if (doiMatKhau) {
-                ps.setString(1, matKhauMoi);
-                ps.setBoolean(2, trangThai);
-                ps.setString(3, maNV);
-            } else {
-                ps.setBoolean(1, trangThai);
-                ps.setString(2, maNV);
+        StringBuilder sql = new StringBuilder("UPDATE TaiKhoan SET ");
+        if (doiUsername) {
+            sql.append("tenDangNhap = ?, ");
+        }
+        if (doiMatKhau) {
+            sql.append("matKhau = ?, ");
+        }
+        sql.append("trangThai = ? WHERE maNV = ?");
+
+        try (PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            int idx = 1;
+            if (doiUsername) {
+                ps.setString(idx++, tenDangNhapMoi.trim());
             }
+            if (doiMatKhau) {
+                ps.setString(idx++, matKhauMoi);
+            }
+            ps.setBoolean(idx++, trangThai);
+            ps.setString(idx, maNV);
             int rows = ps.executeUpdate();
             System.out.println("[capNhatTaiKhoan] Đã cập nhật thành công cho maNV=" + maNV + ", rows=" + rows);
             return rows > 0;
@@ -292,6 +301,90 @@ public class TaiKhoan_DAO {
         }
     }
 
+    /** Kiểm tra tên đăng nhập mới đã tồn tại ở tài khoản khác (khác maNV) trong DB chưa. */
+    public boolean kiemTraTrungTenDangNhap(String tenDangNhap, String maNVHienTai) {
+        if (tenDangNhap == null || tenDangNhap.trim().isEmpty()) {
+            return false;
+        }
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        if (con == null) {
+            return false;
+        }
+        String sql = "SELECT COUNT(*) FROM TaiKhoan WHERE LOWER(tenDangNhap) = LOWER(?) AND maNV <> ?";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, tenDangNhap.trim());
+            ps.setString(2, maNVHienTai != null ? maNVHienTai : "");
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+
+    /**
+     * Đổi mật khẩu cho tài khoản đang đăng nhập.
+     * Kiểm tra mật khẩu hiện tại trước khi cập nhật mật khẩu mới (đã băm SHA-256).
+     *
+     * @return null nếu đổi thành công, hoặc thông báo lỗi nếu thất bại.
+     */
+    public String doiMatKhau(String tenDangNhap, String matKhauHienTai, String matKhauMoi) {
+        if (tenDangNhap == null || tenDangNhap.trim().isEmpty()) {
+            return "Không xác định được tài khoản đang đăng nhập!";
+        }
+        if (matKhauHienTai == null || matKhauHienTai.isEmpty()) {
+            return "Vui lòng nhập mật khẩu hiện tại!";
+        }
+        if (matKhauMoi == null || matKhauMoi.isEmpty()) {
+            return "Vui lòng nhập mật khẩu mới!";
+        }
+
+        ConnectDB.getInstance();
+        Connection con = ConnectDB.getConnection();
+        if (con == null) {
+            return "Không thể kết nối cơ sở dữ liệu!";
+        }
+
+        String sqlSelect = "SELECT matKhau FROM TaiKhoan WHERE tenDangNhap = ?";
+        try (PreparedStatement psSelect = con.prepareStatement(sqlSelect)) {
+            psSelect.setString(1, tenDangNhap.trim());
+            try (ResultSet rs = psSelect.executeQuery()) {
+                if (!rs.next()) {
+                    return "Không tìm thấy tài khoản trong hệ thống!";
+                }
+                String storedHash = rs.getString("matKhau");
+                String hashedCurrent = hashPassword(matKhauHienTai);
+                boolean matched = storedHash != null
+                        && (storedHash.equalsIgnoreCase(hashedCurrent) || storedHash.equals(matKhauHienTai));
+                if (!matched) {
+                    return "Mật khẩu hiện tại không chính xác!";
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return "Lỗi hệ thống khi kiểm tra mật khẩu: " + e.getMessage();
+        }
+
+        String hashedNew = hashPassword(matKhauMoi);
+        String sqlUpdate = "UPDATE TaiKhoan SET matKhau = ? WHERE tenDangNhap = ?";
+        try (PreparedStatement psUpdate = con.prepareStatement(sqlUpdate)) {
+            psUpdate.setString(1, hashedNew);
+            psUpdate.setString(2, tenDangNhap.trim());
+            int rows = psUpdate.executeUpdate();
+            if (rows > 0) {
+                return null;
+            }
+            return "Không thể cập nhật mật khẩu. Vui lòng thử lại!";
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return "Lỗi hệ thống khi cập nhật mật khẩu: " + e.getMessage();
+        }
+    }
 
     public String generateNextMaTK() {
         Connection con = ConnectDB.getConnection();
