@@ -37,4 +37,30 @@ public class ChiTietLichHen_DAO {
         return exists(c, "SELECT 1 FROM ChiTietLichHen WHERE maLichHen=? AND trangThaiThanhToan=1", maLH)
                 || exists(c, "SELECT 1 FROM ChiTietHoaDon_DichVu WHERE maLichHen=?", maLH);
     }
+
+    public ArrayList<ChiTietLichHen> getDichVuChuaThanhToanByKhachHang(String maKH) {
+        ArrayList<ChiTietLichHen> ds = new ArrayList<>();
+        String sql = "SELECT ct.maLichHen, ct.maDV, dv.tenDV, dv.giaDichVu, dv.thoiGianThucHien, " +
+                "ct.thoiGianDuKien, ct.trangThaiThanhToan, ct.ghiChuRieng " +
+                "FROM ChiTietLichHen ct " +
+                "JOIN LichHen lh ON lh.maLichHen = ct.maLichHen " +
+                "JOIN DichVu dv ON dv.maDV = ct.maDV " +
+                "WHERE lh.maKH = ? AND ct.trangThaiThanhToan = 0 " +
+                "ORDER BY lh.ngayGioHen, ct.maDV";
+        try (PreparedStatement p = connectDB.ConnectDB.getConnection().prepareStatement(sql)) {
+            p.setString(1, maKH);
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    DichVu dv = new DichVu(r.getString("maDV"), r.getString("tenDV"),
+                            r.getBigDecimal("giaDichVu"), r.getInt("thoiGianThucHien"), null, false);
+                    ChiTietLichHen ct = new ChiTietLichHen(r.getString("ghiChuRieng"),
+                            r.getInt("thoiGianDuKien"),
+                            new LichHen(r.getString("maLichHen")), dv);
+                    ct.setTrangThaiThanhToan(r.getBoolean("trangThaiThanhToan"));
+                    ds.add(ct);
+                }
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+        return ds;
+    }
 }
