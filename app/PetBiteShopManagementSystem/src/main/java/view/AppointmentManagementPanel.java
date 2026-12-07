@@ -117,11 +117,45 @@ public class AppointmentManagementPanel extends JPanel {
         JSpinner.DateEditor oNgay = new JSpinner.DateEditor(ngayHen, "dd/MM/yyyy");
         oNgay.getFormat().setLenient(false);
         ngayHen.setEditor(oNgay);
-        JTextField time = new JTextField(ngayGio.format(DateTimeFormatter.ofPattern("HH:mm")), 8);
-        ArrayList<DichVu> choices=dao.getDichVuDangCungCap();JPanel servicePanel=new JPanel(new GridLayout(0,1));ArrayList<JCheckBox> checks=new ArrayList<>();ArrayList<JTextField> notes=new ArrayList<>();ArrayList<JSpinner> minutes=new ArrayList<>();
-        for(DichVu d:choices){ChiTietLichHen existing=null;if(old!=null)for(ChiTietLichHen ct:old.getDsChiTietLichHen())if(d.getMaDV().equals(ct.getDichVu().getMaDV()))existing=ct;JCheckBox cb=new JCheckBox(d.getTenDV(),existing!=null);JSpinner min=new JSpinner(new SpinnerNumberModel(existing==null?d.getThoiGianThucHien():existing.getThoiGianDuKien(),1,Integer.MAX_VALUE,1));JTextField note=new JTextField(existing==null?"":existing.getGhiChuRieng(),15);checks.add(cb);minutes.add(min);notes.add(note);JPanel row=new JPanel(new FlowLayout(FlowLayout.LEFT));row.add(cb);row.add(min);row.add(new JLabel("phút, ghi chú:"));row.add(note);servicePanel.add(row);}
+        JSpinner gio = new JSpinner(new SpinnerNumberModel(ngayGio.getHour(), 0, 23, 1));
+        JSpinner phut = new JSpinner(new SpinnerNumberModel(ngayGio.getMinute(), 0, 59, 1));
+        gio.setEditor(new JSpinner.NumberEditor(gio, "00"));
+        phut.setEditor(new JSpinner.NumberEditor(phut, "00"));
+        JPanel time = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        time.add(gio);
+        time.add(new JLabel(":"));
+        time.add(phut);
+        ArrayList<DichVu> choices = dao.getDichVuDangCungCap();
+        JPanel servicePanel = new JPanel(new GridLayout(0, 1));
+        ArrayList<JCheckBox> checks = new ArrayList<>();
+        ArrayList<JTextField> notes = new ArrayList<>();
+        ArrayList<Integer> minutes = new ArrayList<>();
+        for (DichVu d : choices) {
+            ChiTietLichHen existing = null;
+            if (old != null) {
+                for (ChiTietLichHen ct : old.getDsChiTietLichHen()) {
+                    if (d.getMaDV().equals(ct.getDichVu().getMaDV())) {
+                        existing = ct;
+                        break;
+                    }
+                }
+            }
+            JCheckBox cb = new JCheckBox(d.getTenDV(), existing != null);
+            JTextField note = new JTextField(existing == null ? "" : existing.getGhiChuRieng(), 15);
+            checks.add(cb);
+            notes.add(note);
+            minutes.add(existing == null ? d.getThoiGianThucHien() : existing.getThoiGianDuKien());
+            JPanel row = new JPanel(new BorderLayout(8, 0));
+            cb.setPreferredSize(new Dimension(240, 28));
+            row.add(cb, BorderLayout.WEST);
+            JPanel notePanel = new JPanel(new BorderLayout(5, 0));
+            notePanel.add(new JLabel("Ghi chú:"), BorderLayout.WEST);
+            notePanel.add(note, BorderLayout.CENTER);
+            row.add(notePanel, BorderLayout.CENTER);
+            servicePanel.add(row);
+        }
         if(old!=null){for(int i=0;i<kh.getItemCount();i++)if(kh.getItemAt(i).getMaKH().equals(old.getKhachHang().getMaKH()))kh.setSelectedIndex(i);for(int i=0;i<tc.getItemCount();i++)if(tc.getItemAt(i).getMaThuCung().equals(old.getThuCung().getMaThuCung()))tc.setSelectedIndex(i);for(int i=0;i<nv.getItemCount();i++)if(nv.getItemAt(i).getMaNV().equals(old.getNhanVien().getMaNV()))nv.setSelectedIndex(i);}
         JPanel form=new JPanel(new BorderLayout(0,8));JPanel fields=new JPanel(new GridLayout(0,2,6,6));fields.add(new JLabel("Tìm theo SĐT"));fields.add(timKH);fields.add(new JLabel("Khách hàng"));fields.add(kh);fields.add(new JLabel("Thú cưng"));fields.add(tc);fields.add(new JLabel("Nhân viên"));fields.add(nv);fields.add(new JLabel("Ngày hẹn (dd/MM/yyyy)"));fields.add(ngayHen);fields.add(new JLabel("Giờ hẹn (HH:mm)"));fields.add(time);form.add(fields,BorderLayout.NORTH);JScrollPane sc=new JScrollPane(servicePanel);sc.setPreferredSize(new Dimension(640,230));form.add(sc,BorderLayout.CENTER);
-        while(JOptionPane.showConfirmDialog(this,form,old==null?"Tạo lịch hẹn":"Sửa lịch hẹn",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION){try{KhachHang k=(KhachHang)kh.getSelectedItem();ThuCung t=(ThuCung)tc.getSelectedItem();NhanVien n=(NhanVien)nv.getSelectedItem();PetData.require(k!=null&&t!=null&&n!=null,"Chọn khách hàng, thú cưng và nhân viên.");ArrayList<ChiTietLichHen> ds=new ArrayList<>();for(int i=0;i<choices.size();i++)if(checks.get(i).isSelected()){minutes.get(i).commitEdit();ds.add(new ChiTietLichHen(notes.get(i).getText(),(Integer)minutes.get(i).getValue(),null,choices.get(i)));}ngayHen.commitEdit();LocalDateTime dt=LocalDateTime.parse(oNgay.getFormat().format(ngayHen.getValue())+" "+time.getText().trim(),fmt);if(old==null)dao.themLichHen(dt,k.getMaKH(),t.getMaThuCung(),n.getMaNV(),ds);else PetData.require(dao.capNhatLichHen(old.getMaLichHen(),dt,k.getMaKH(),t.getMaThuCung(),n.getMaNV(),ds),"Không cập nhật được lịch.");reload();return;}catch(Exception e){error(e);}}
+        while(JOptionPane.showConfirmDialog(this,form,old==null?"Tạo lịch hẹn":"Sửa lịch hẹn",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION){try{KhachHang k=(KhachHang)kh.getSelectedItem();ThuCung t=(ThuCung)tc.getSelectedItem();NhanVien n=(NhanVien)nv.getSelectedItem();PetData.require(k!=null&&t!=null&&n!=null,"Chọn khách hàng, thú cưng và nhân viên.");ArrayList<ChiTietLichHen> ds=new ArrayList<>();for(int i=0;i<choices.size();i++)if(checks.get(i).isSelected()){ds.add(new ChiTietLichHen(notes.get(i).getText(),minutes.get(i),null,choices.get(i)));}ngayHen.commitEdit();gio.commitEdit();phut.commitEdit();LocalDateTime dt=LocalDateTime.parse(oNgay.getFormat().format(ngayHen.getValue())+" "+String.format(Locale.ROOT,"%02d:%02d",gio.getValue(),phut.getValue()),fmt);if(old==null)dao.themLichHen(dt,k.getMaKH(),t.getMaThuCung(),n.getMaNV(),ds);else PetData.require(dao.capNhatLichHen(old.getMaLichHen(),dt,k.getMaKH(),t.getMaThuCung(),n.getMaNV(),ds),"Không cập nhật được lịch.");reload();return;}catch(Exception e){error(e);}}
     }
 }
