@@ -1,8 +1,11 @@
 package view;
 
+import dao.TaiKhoan_DAO;
+import entity.TaiKhoan;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.function.Predicate;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicComboBoxUI;
@@ -22,6 +25,8 @@ public class AccountUpdatePanel extends JPanel {
     private final Color mauNhanCot         = new Color(28, 43, 62);     // #1C2B3E
     private final Color mauVienInput       = new Color(229, 235, 242);  // #E5EBF2 viền xám xanh nhạt
     private final Color mauNenInput        = new Color(248, 250, 252);  // #F8FAFC
+    private final Color mauNenDisabled     = new Color(241, 245, 249);  // Nền xám mờ cho ô không cho sửa
+    private final Color mauChuDisabled     = new Color(148, 163, 184);  // Chữ xám mờ
     private final Color mauPlaceholder     = new Color(170, 182, 194);  // #AAB6C2
     private final Color mauNenLuuY         = new Color(254, 248, 237);  // Nền banner ghi chú vàng kem
     private final Color mauChuLuuY         = new Color(160, 95, 20);    // Chữ ghi chú nâu cam
@@ -39,29 +44,37 @@ public class AccountUpdatePanel extends JPanel {
 
     // Các thành phần nhập liệu
     private JTextField txtMaTK;
-    private JComboBox<String> cbNhanVien;
+    private JTextField txtNhanVien;
     private JTextField txtTenDangNhap;
     private JComboBox<String> cbTrangThai;
     private JPasswordField txtMatKhau;
     private JPasswordField txtXacNhanMatKhau;
+    private JCheckBox chkHienMatKhau;
 
     // Các nút thao tác
     private JButton btnHuy;
     private JButton btnLuuCapNhat;
 
     // Dữ liệu tài khoản đang sửa
-    private EmployeeManagementPanel.TaiKhoanItem taiKhoanHienTai;
+    private TaiKhoan taiKhoanHienTai;
 
     public interface OnUpdateListener {
-        void onUpdateSuccess(EmployeeManagementPanel.TaiKhoanItem tk);
+        void onUpdateSuccess(TaiKhoan tk);
     }
     private OnUpdateListener onUpdateListener;
     private Runnable onCancelListener;
+    private Predicate<String> duplicateUsernameChecker;
 
-    public AccountUpdatePanel(EmployeeManagementPanel.TaiKhoanItem tk, OnUpdateListener onUpdateListener, Runnable onCancelListener) {
+    public AccountUpdatePanel(TaiKhoan tk, OnUpdateListener onUpdateListener, Runnable onCancelListener) {
+        this(tk, onUpdateListener, onCancelListener, null);
+    }
+
+    public AccountUpdatePanel(TaiKhoan tk, OnUpdateListener onUpdateListener,
+            Runnable onCancelListener, Predicate<String> duplicateUsernameChecker) {
         this.taiKhoanHienTai = tk;
         this.onUpdateListener = onUpdateListener;
         this.onCancelListener = onCancelListener;
+        this.duplicateUsernameChecker = duplicateUsernameChecker;
         khoiTaoGiaoDien();
         napDuLieu(tk);
     }
@@ -95,18 +108,15 @@ public class AccountUpdatePanel extends JPanel {
         formContainer.setOpaque(false);
         formContainer.setBorder(new EmptyBorder(20, 0, 16, 0));
 
-        // Hàng 1: Mã tài khoản & Nhân viên (2 cột)
+        // Hàng 1: Mã tài khoản & Nhân viên (2 cột, làm mờ không cho sửa)
         JPanel row1 = new JPanel(new GridLayout(1, 2, 20, 0));
         row1.setOpaque(false);
 
-        txtMaTK = taoTextField("", false);
-        txtMaTK.setForeground(mauChuTieuDe);
-
-        cbNhanVien = taoComboBox(new String[]{""});
-        cbNhanVien.setEnabled(false); // Cố định theo tài khoản của nhân viên tương ứng
+        txtMaTK = taoTextFieldDisabled("");
+        txtNhanVien = taoTextFieldDisabled("");
 
         row1.add(taoFormItem("Mã tài khoản", txtMaTK));
-        row1.add(taoFormItem("Nhân viên", cbNhanVien));
+        row1.add(taoFormItem("Nhân viên", txtNhanVien));
         formContainer.add(row1);
         formContainer.add(Box.createVerticalStrut(16));
 
@@ -114,7 +124,7 @@ public class AccountUpdatePanel extends JPanel {
         JPanel row2 = new JPanel(new GridLayout(1, 2, 20, 0));
         row2.setOpaque(false);
 
-        txtTenDangNhap = taoTextField("", false);
+        txtTenDangNhap = taoTextField("", true);
         txtTenDangNhap.setForeground(mauChuTieuDe);
 
         cbTrangThai = taoComboBox(new String[]{"Hoạt động", "Bị khóa"});
@@ -137,41 +147,23 @@ public class AccountUpdatePanel extends JPanel {
         row3.add(taoFormItem("Mật khẩu", pMatKhauWithEye));
         row3.add(taoFormItem("Xác nhận mật khẩu", pXacNhanMatKhauWithEye));
         formContainer.add(row3);
-        formContainer.add(Box.createVerticalStrut(20));
+        formContainer.add(Box.createVerticalStrut(10));
 
-        // Banner Ghi chú / Cảnh báo hợp lệ
-        JPanel pLuuY = new JPanel();
-        pLuuY.setLayout(new BoxLayout(pLuuY, BoxLayout.Y_AXIS));
-        pLuuY.setOpaque(false);
-        pLuuY.setBorder(new EmptyBorder(12, 16, 12, 16));
-
-        JPanel pLuuYWrapper = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(mauNenLuuY);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        pLuuYWrapper.setOpaque(false);
-
-        JLabel lblLuuY1 = new JLabel("• Mật khẩu tối thiểu 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt, không chứa khoảng trắng.");
-        lblLuuY1.setFont(fontGhiChu);
-        lblLuuY1.setForeground(mauChuLuuY);
-
-        JLabel lblLuuY2 = new JLabel("• Nhân viên chỉ được tạo tài khoản khi đang làm việc và chưa có tài khoản khác.");
-        lblLuuY2.setFont(fontGhiChu);
-        lblLuuY2.setForeground(mauChuLuuY);
-
-        pLuuY.add(lblLuuY1);
-        pLuuY.add(Box.createVerticalStrut(6));
-        pLuuY.add(lblLuuY2);
-        pLuuYWrapper.add(pLuuY, BorderLayout.CENTER);
-
-        formContainer.add(pLuuYWrapper);
+        JPanel rowShowPass = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        rowShowPass.setOpaque(false);
+        chkHienMatKhau = new JCheckBox("Hiện mật khẩu");
+        chkHienMatKhau.setOpaque(false);
+        chkHienMatKhau.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        chkHienMatKhau.setForeground(mauChuTieuDe);
+        chkHienMatKhau.setFocusPainted(false);
+        chkHienMatKhau.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        chkHienMatKhau.addActionListener(e -> {
+            char echo = chkHienMatKhau.isSelected() ? (char) 0 : '\u2022';
+            txtMatKhau.setEchoChar(echo);
+            txtXacNhanMatKhau.setEchoChar(echo);
+        });
+        rowShowPass.add(chkHienMatKhau);
+        formContainer.add(rowShowPass);
 
         add(formContainer, BorderLayout.CENTER);
 
@@ -227,20 +219,23 @@ public class AccountUpdatePanel extends JPanel {
         add(footerPanel, BorderLayout.SOUTH);
     }
 
-    private void napDuLieu(EmployeeManagementPanel.TaiKhoanItem tk) {
+    private void napDuLieu(TaiKhoan tk) {
         if (tk == null) return;
-        // Sinh mã tài khoản dạng TK + mã nhân viên nếu chưa có
-        String maTK = tk.maNV != null && tk.maNV.startsWith("NV") ? "TK" + tk.maNV.substring(2) : "TK" + tk.maNV;
+        String maNV = tk.getNhanVien() != null ? tk.getNhanVien().getMaNV() : "";
+        String hoTen = tk.getNhanVien() != null ? tk.getNhanVien().getHoTen() : "";
+        String maTK = tk.getMaTaiKhoan();
+        if (maTK == null || maTK.trim().isEmpty()) {
+            maTK = maNV != null && maNV.startsWith("NV") ? "TK" + maNV.substring(2) : "TK" + maNV;
+        }
         txtMaTK.setText(maTK);
 
-        String nvInfo = tk.maNV + " - " + tk.hoTen;
-        cbNhanVien.setModel(new DefaultComboBoxModel<>(new String[]{nvInfo}));
-        cbNhanVien.setSelectedItem(nvInfo);
+        String nvInfo = maNV + " - " + hoTen;
+        txtNhanVien.setText(nvInfo);
 
-        txtTenDangNhap.setText(tk.tenDangNhap);
-        cbTrangThai.setSelectedItem(tk.trangThai != null ? tk.trangThai : "Hoạt động");
+        txtTenDangNhap.setText(tk.getTenDangNhap());
+        cbTrangThai.setSelectedItem(tk.isTrangThai() ? "Hoạt động" : "Bị khóa");
 
-        String passRaw = tk.matKhau != null ? tk.matKhau : "";
+        String passRaw = tk.getMatKhau() != null ? tk.getMatKhau() : "";
         if (passRaw.equalsIgnoreCase("f8d8a1f8392201070c68af1314ab8c76a3d450545a7e553dacf6d8a06f01b8cc")) {
             passRaw = "PetBite@123";
         }
@@ -265,6 +260,31 @@ public class AccountUpdatePanel extends JPanel {
         panel.add(Box.createVerticalStrut(7));
         panel.add(field);
         return panel;
+    }
+
+    private JTextField taoTextFieldDisabled(String text) {
+        JTextField tf = new JTextField(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(mauNenDisabled);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(mauVienInput);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        tf.setOpaque(false);
+        tf.setEditable(false);
+        tf.setFocusable(false);
+        tf.setFont(fontInput);
+        tf.setForeground(mauChuDisabled);
+        tf.setPreferredSize(new Dimension(150, 42));
+        tf.setBorder(new EmptyBorder(0, 14, 0, 14));
+        tf.setCursor(Cursor.getDefaultCursor());
+        return tf;
     }
 
     private JTextField taoTextField(String text, boolean editable) {
@@ -316,7 +336,7 @@ public class AccountUpdatePanel extends JPanel {
     }
 
     /**
-     * Bọc ô JPasswordField kèm nút icon con mắt 👁 để ẩn/hiện mật khẩu
+     * Bọc ô JPasswordField trong khung bo góc
      */
     private JPanel taoPasswordFieldWithToggleEye(JPasswordField passwordField) {
         JPanel wrapper = new JPanel(new BorderLayout()) {
@@ -334,52 +354,9 @@ public class AccountUpdatePanel extends JPanel {
         };
         wrapper.setOpaque(false);
         wrapper.setPreferredSize(new Dimension(150, 42));
-        wrapper.setBorder(new EmptyBorder(0, 14, 0, 8));
+        wrapper.setBorder(new EmptyBorder(0, 14, 0, 14));
 
         wrapper.add(passwordField, BorderLayout.CENTER);
-
-        char defaultEchoChar = passwordField.getEchoChar();
-        boolean[] isVisible = new boolean[]{false};
-
-        JButton btnToggleEye = new JButton("👁") {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                if (getModel().isRollover()) {
-                    g2.setColor(new Color(230, 235, 240));
-                    g2.fillRoundRect(0, 3, getWidth(), getHeight() - 6, 6, 6);
-                }
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btnToggleEye.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 15));
-        btnToggleEye.setForeground(mauChuPhu);
-        btnToggleEye.setPreferredSize(new Dimension(34, 34));
-        btnToggleEye.setFocusPainted(false);
-        btnToggleEye.setBorderPainted(false);
-        btnToggleEye.setContentAreaFilled(false);
-        btnToggleEye.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnToggleEye.setToolTipText("Hiển thị / Ẩn mật khẩu");
-
-        btnToggleEye.addActionListener(e -> {
-            isVisible[0] = !isVisible[0];
-            if (isVisible[0]) {
-                passwordField.setEchoChar((char) 0);
-                btnToggleEye.setForeground(mauCamChinh);
-                btnToggleEye.setText("🔒");
-                btnToggleEye.setToolTipText("Ẩn mật khẩu");
-            } else {
-                passwordField.setEchoChar(defaultEchoChar);
-                btnToggleEye.setForeground(mauChuPhu);
-                btnToggleEye.setText("👁");
-                btnToggleEye.setToolTipText("Hiển thị mật khẩu");
-            }
-            passwordField.requestFocusInWindow();
-        });
-
-        wrapper.add(btnToggleEye, BorderLayout.EAST);
         return wrapper;
     }
 
@@ -463,9 +440,31 @@ public class AccountUpdatePanel extends JPanel {
     }
 
     private void xuLyLuu() {
+        String tenDangNhapMoi = txtTenDangNhap.getText().trim();
         String matKhau = new String(txtMatKhau.getPassword()).trim();
         String xacNhanMatKhau = new String(txtXacNhanMatKhau.getPassword()).trim();
         String trangThai = (String) cbTrangThai.getSelectedItem();
+
+        if (tenDangNhapMoi.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập tên đăng nhập!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
+            txtTenDangNhap.requestFocusInWindow();
+            return;
+        }
+
+        if (tenDangNhapMoi.chars().anyMatch(Character::isWhitespace)) {
+            JOptionPane.showMessageDialog(this, "Tên đăng nhập không được chứa khoảng trắng!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
+            txtTenDangNhap.requestFocusInWindow();
+            return;
+        }
+
+        String maNV = taiKhoanHienTai.getNhanVien() != null ? taiKhoanHienTai.getNhanVien().getMaNV() : "";
+        boolean trungLocal = duplicateUsernameChecker != null && duplicateUsernameChecker.test(tenDangNhapMoi);
+        boolean trungDB = new TaiKhoan_DAO().kiemTraTrungTenDangNhap(tenDangNhapMoi, maNV);
+        if (trungLocal || trungDB) {
+            JOptionPane.showMessageDialog(this, "Tên đăng nhập \"" + tenDangNhapMoi + "\" đã tồn tại trong hệ thống!", "Trùng tên đăng nhập", JOptionPane.ERROR_MESSAGE);
+            txtTenDangNhap.requestFocusInWindow();
+            return;
+        }
 
         if (matKhau.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Vui lòng nhập mật khẩu!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
@@ -482,8 +481,9 @@ public class AccountUpdatePanel extends JPanel {
             return;
         }
 
-        taiKhoanHienTai.matKhau = matKhau;
-        taiKhoanHienTai.trangThai = trangThai;
+        taiKhoanHienTai.setTenDangNhap(tenDangNhapMoi);
+        taiKhoanHienTai.setMatKhau(matKhau);
+        taiKhoanHienTai.setTrangThai("Hoạt động".equalsIgnoreCase(trangThai));
 
         if (onUpdateListener != null) {
             onUpdateListener.onUpdateSuccess(taiKhoanHienTai);

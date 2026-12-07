@@ -1,6 +1,5 @@
 package view;
 
-
 import app.UserSession;
 import dao.NhanVien_DAO;
 import dao.TaiKhoan_DAO;
@@ -14,7 +13,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.prefs.Preferences;
 import java.util.regex.Pattern;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -29,87 +31,52 @@ import javax.swing.table.JTableHeader;
  * Màn hình Quản lý nhân viên và Quản lý tài khoản nhân viên.
  * 
  * Các yêu cầu đã hoàn thiện:
- * 1. Tự động nhận diện vai trò từ UserSession khi đăng nhập (không cần menu demo).
- * 2. Chức năng NHẬP để tìm kiếm (real-time): Tìm theo Mã NV, Tên NV hoặc Số điện thoại.
+ * 1. Tự động nhận diện vai trò từ UserSession khi đăng nhập (không cần menu
+ * demo).
+ * 2. Chức năng NHẬP để tìm kiếm (real-time): Tìm theo Mã NV, Tên NV hoặc Số
+ * điện thoại.
  * 3. Bảng quản lý tài khoản nhân viên:
- *    - Không tự hiển thị mặc định (mặc định bị ẩn).
- *    - Chỉ khi Chủ cửa hàng bấm thao tác "Chi tiết" ở 1 nhân viên thì mới hiển thị,
- *      và chỉ hiển thị duy nhất thông tin tài khoản của nhân viên đó.
- *    - TUYỆT ĐỐI KHÔNG hiển thị cho nhân viên thường xem (luôn bị ẩn đối với nhân viên).
- * 4. Nhân viên chỉ xem được thông tin của bản thân (mật khẩu nhân viên khác bị che, thông tin cá nhân bị che).
+ * - Không tự hiển thị mặc định (mặc định bị ẩn).
+ * - Chỉ khi Chủ cửa hàng bấm thao tác "Chi tiết" ở 1 nhân viên thì mới hiển
+ * thị,
+ * và chỉ hiển thị duy nhất thông tin tài khoản của nhân viên đó.
+ * - TUYỆT ĐỐI KHÔNG hiển thị cho nhân viên thường xem (luôn bị ẩn đối với nhân
+ * viên).
+ * 4. Nhân viên chỉ xem được thông tin của bản thân (mật khẩu nhân viên khác bị
+ * che, thông tin cá nhân bị che).
  * 5. Nhân viên không có cột "Thao tác" và không có nút "+ Thêm nhân viên".
  */
 public class EmployeeManagementPanel extends JPanel {
 
-    // ===== Model Nhân Viên =====
-    public static class NhanVienItem {
-        public String maNV;
-        public String hoTen;
-        public String gioiTinh;
-        public String ngaySinh;
-        public String soDienThoai;
-        public String email;
-        public String chucVu;
-        public String caLamViec;
-        public String trangThai; // "Hoạt động" hoặc "Bị khóa"
-
-        public NhanVienItem(String maNV, String hoTen, String gioiTinh, String ngaySinh,
-                            String soDienThoai, String email, String chucVu, String caLamViec, String trangThai) {
-            this.maNV = maNV;
-            this.hoTen = hoTen;
-            this.gioiTinh = gioiTinh;
-            this.ngaySinh = ngaySinh;
-            this.soDienThoai = soDienThoai;
-            this.email = email;
-            this.chucVu = chucVu;
-            this.caLamViec = caLamViec;
-            this.trangThai = trangThai;
-        }
-    }
-
-    // ===== Model Tài Khoản =====
-    public static class TaiKhoanItem {
-        public String maNV;
-        public String hoTen;
-        public String tenDangNhap;
-        public String matKhau;
-        public String trangThai; // "Hoạt động" hoặc "Bị khóa"
-
-        public TaiKhoanItem(String maNV, String hoTen, String tenDangNhap, String matKhau, String trangThai) {
-            this.maNV = maNV;
-            this.hoTen = hoTen;
-            this.tenDangNhap = tenDangNhap;
-            this.matKhau = matKhau;
-            this.trangThai = trangThai;
-        }
-    }
+    private static final Preferences EMAIL_PREFS = Preferences.userNodeForPackage(EmployeeManagementPanel.class);
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // Bảng màu chuẩn giao diện Pet Bite Shop
-    private final Color mauNenChinh        = new Color(244, 246, 249);
-    private final Color mauCamChinh        = new Color(244, 163, 44);
-    private final Color mauChuTieuDe       = new Color(28, 56, 76);
-    private final Color mauChuPhu          = new Color(127, 144, 158);
-    private final Color mauVien            = new Color(227, 232, 238);
-    private final Color mauNenHeaderBang   = new Color(247, 250, 253);
-    private final Color mauXanhText        = new Color(46, 175, 100);
-    private final Color mauXanhBg          = new Color(234, 247, 238);
-    private final Color mauDoText          = new Color(229, 107, 111);
-    private final Color mauDoBg            = new Color(253, 235, 236);
-    private final Color mauNutSuaBg        = new Color(255, 244, 223);
-    private final Color mauNutSuaText      = new Color(167, 100, 0);
+    private final Color mauNenChinh = new Color(244, 246, 249);
+    private final Color mauCamChinh = new Color(244, 163, 44);
+    private final Color mauChuTieuDe = new Color(28, 56, 76);
+    private final Color mauChuPhu = new Color(127, 144, 158);
+    private final Color mauVien = new Color(227, 232, 238);
+    private final Color mauNenHeaderBang = new Color(247, 250, 253);
+    private final Color mauXanhText = new Color(46, 175, 100);
+    private final Color mauXanhBg = new Color(234, 247, 238);
+    private final Color mauDoText = new Color(229, 107, 111);
+    private final Color mauDoBg = new Color(253, 235, 236);
+    private final Color mauNutSuaBg = new Color(255, 244, 223);
+    private final Color mauNutSuaText = new Color(167, 100, 0);
 
     // Font chữ
-    private final Font fontTieuDe          = new Font("Segoe UI", Font.BOLD, 18);
-    private final Font fontPhu             = new Font("Segoe UI", Font.PLAIN, 13);
-    private final Font fontDam             = new Font("Segoe UI", Font.BOLD, 13);
-    private final Font fontBadge           = new Font("Segoe UI", Font.BOLD, 12);
+    private final Font fontTieuDe = new Font("Segoe UI", Font.BOLD, 18);
+    private final Font fontPhu = new Font("Segoe UI", Font.PLAIN, 13);
+    private final Font fontDam = new Font("Segoe UI", Font.BOLD, 13);
+    private final Font fontBadge = new Font("Segoe UI", Font.BOLD, 12);
 
-    // Danh sách dữ liệu trong bộ nhớ
-    private final List<NhanVienItem> danhSachNV = new ArrayList<>();
-    private final List<TaiKhoanItem> danhSachTK = new ArrayList<>();
+    // Danh sách dữ liệu trong bộ nhớ (dùng entity NhanVien và TaiKhoan)
+    private final List<NhanVien> danhSachNV = new ArrayList<>();
+    private final List<TaiKhoan> danhSachTK = new ArrayList<>();
+    private final Map<String, String> emailByMaNV = new HashMap<>();
     private final NhanVien_DAO nhanVienDAO = new NhanVien_DAO();
     private final TaiKhoan_DAO taiKhoanDAO = new TaiKhoan_DAO();
-
 
     // Các thành phần giao diện
     private JTextField txtTimKiem;
@@ -122,7 +89,8 @@ public class EmployeeManagementPanel extends JPanel {
     private DefaultTableModel modelNhanVien;
     private JScrollPane scrollNhanVien;
 
-    // Bảng Tài khoản nhân viên (Mặc định ẩn, chỉ Chủ cửa hàng bấm "Chi tiết" mới hiện)
+    // Bảng Tài khoản nhân viên (Mặc định ẩn, chỉ Chủ cửa hàng bấm "Chi tiết" mới
+    // hiện)
     private JPanel panelTaiKhoanWrapper;
     private JLabel lblTenNhanVienDangXemTK;
     private JTable tableTaiKhoan;
@@ -157,6 +125,7 @@ public class EmployeeManagementPanel extends JPanel {
 
         danhSachNV.clear();
         danhSachTK.clear();
+        emailByMaNV.clear();
 
         // 1. Lấy dữ liệu từ Database SQL Server nếu có kết nối
         try {
@@ -164,20 +133,14 @@ public class EmployeeManagementPanel extends JPanel {
             List<TaiKhoan> listTkDB = taiKhoanDAO.getAllTaiKhoan();
 
             if (listNvDB != null && !listNvDB.isEmpty()) {
-                DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
                 for (NhanVien nv : listNvDB) {
-                    String ns = nv.getNgaySinh() != null ? nv.getNgaySinh().format(fmt) : "01/01/2000";
-                    String tt = nv.isTrangThai() ? "Hoạt động" : "Bị khóa";
-                    danhSachNV.add(new NhanVienItem(nv.getMaNV(), nv.getHoTen(), nv.getGioiTinh(), ns, nv.getSoDienThoai(), "tranphuc@gmail.com", nv.getVaiTro(), "", tt));
+                    danhSachNV.add(nv);
+                    String emailDefault = boDauTiengViet(nv.getHoTen()).replaceAll("\\s+", "") + "@gmail.com";
+                    emailByMaNV.put(nv.getMaNV(), EMAIL_PREFS.get("email_" + nv.getMaNV(), emailDefault));
                 }
 
                 if (listTkDB != null) {
-                    for (TaiKhoan tk : listTkDB) {
-                        String tt = tk.isTrangThai() ? "Hoạt động" : "Bị khóa";
-                        String mnv = tk.getNhanVien() != null ? tk.getNhanVien().getMaNV() : "";
-                        String ht = tk.getNhanVien() != null ? tk.getNhanVien().getHoTen() : "";
-                        danhSachTK.add(new TaiKhoanItem(mnv, ht, tk.getTenDangNhap(), tk.getMatKhau(), tt));
-                    }
+                    danhSachTK.addAll(listTkDB);
                 }
                 return;
             }
@@ -185,32 +148,32 @@ public class EmployeeManagementPanel extends JPanel {
             e.printStackTrace();
         }
 
-        // Dữ liệu 4 nhân viên như trong ảnh mẫu
-        System.out.println("[EmployeeManagementPanel] Đang dùng dữ liệu dự phòng (Fallback) vì không lấy được dữ liệu từ DB.");
+        // Dữ liệu dự phòng khi chưa kết nối được DB
+        System.out.println(
+                "[EmployeeManagementPanel] Đang dùng dữ liệu dự phòng (Fallback) vì không lấy được dữ liệu từ DB.");
 
-        danhSachNV.add(new NhanVienItem("NV241018001", "Trần Minh Phúc", "Nam", "10/05/1999", "0903456789", "tranphuc@gmail.com", "Chăm sóc", "Ca sáng", "Hoạt động"));
-        danhSachNV.add(new NhanVienItem("NV241018002", "Lê Thu Trang", "Nữ", "12/09/2000", "0903987654", "thutrang@gmail.com", "Chăm sóc", "Ca tối", "Hoạt động"));
-        danhSachNV.add(new NhanVienItem("NV241018003", "Nguyễn Mai Hân", "Nữ", "07/01/1998", "0851234567", "maihan@gmail.com", "Thu ngân", "Ca sáng", "Hoạt động"));
-        danhSachNV.add(new NhanVienItem("NV241018004", "Phạm Hữu Long", "Nam", "21/03/1997", "0791234567", "huulong@gmail.com", "Thu ngân", "Ca tối", "Bị khóa"));
+        NhanVien nv1 = new NhanVien("NV241018001", "Trần Minh Phúc", "0903456789", "Nam", LocalDate.of(1999, 5, 10),
+                "TP. Hồ Chí Minh", "Chăm sóc", true);
+        NhanVien nv2 = new NhanVien("NV241018002", "Lê Thu Trang", "0903987654", "Nữ", LocalDate.of(2000, 9, 12),
+                "TP. Hồ Chí Minh", "Chăm sóc", true);
+        NhanVien nv3 = new NhanVien("NV241018003", "Nguyễn Mai Hân", "0851234567", "Nữ", LocalDate.of(1998, 1, 7),
+                "TP. Hồ Chí Minh", "Thu ngân", true);
+        NhanVien nv4 = new NhanVien("NV241018004", "Phạm Hữu Long", "0791234567", "Nam", LocalDate.of(1997, 3, 21),
+                "TP. Hồ Chí Minh", "Thu ngân", false);
 
-        // Dữ liệu tài khoản tương ứng
-        danhSachTK.add(new TaiKhoanItem("NV241018001", "Trần Minh Phúc", "tranphuc", "tranphuc@123", "Hoạt động"));
-        danhSachTK.add(new TaiKhoanItem("NV241018002", "Lê Thu Trang", "thutrang", "thutrang@123", "Hoạt động"));
-        danhSachTK.add(new TaiKhoanItem("NV241018003", "Nguyễn Mai Hân", "maihan", "maihan@123", "Hoạt động"));
-        danhSachTK.add(new TaiKhoanItem("NV241018004", "Phạm Hữu Long", "huulong", "huulong@123", "Bị khóa"));
+        danhSachNV.add(nv1);
+        emailByMaNV.put(nv1.getMaNV(), "tranphuc@gmail.com");
+        danhSachNV.add(nv2);
+        emailByMaNV.put(nv2.getMaNV(), "thutrang@gmail.com");
+        danhSachNV.add(nv3);
+        emailByMaNV.put(nv3.getMaNV(), "maihan@gmail.com");
+        danhSachNV.add(nv4);
+        emailByMaNV.put(nv4.getMaNV(), "huulong@gmail.com");
 
-        // Hỗ trợ thêm các tài khoản fallback đăng nhập (chu, thungan1, thungan2, chamsoc1, chamsoc2)
-        danhSachNV.add(new NhanVienItem("NV251001002", "Trần Thị Mai", "Nữ", "21/08/1998", "0901000002", "thungan1@gmail.com", "Thu ngân", "Ca sáng", "Hoạt động"));
-        danhSachTK.add(new TaiKhoanItem("NV251001002", "Trần Thị Mai", "thungan1", "PetBite@123", "Hoạt động"));
-
-        danhSachNV.add(new NhanVienItem("NV251001003", "Lê Hoàng Nam", "Nam", "14/02/1999", "0901000003", "thungan2@gmail.com", "Thu ngân", "Ca tối", "Hoạt động"));
-        danhSachTK.add(new TaiKhoanItem("NV251001003", "Lê Hoàng Nam", "thungan2", "PetBite@123", "Hoạt động"));
-
-        danhSachNV.add(new NhanVienItem("NV251001004", "Phạm Thu Hà", "Nữ", "30/11/1997", "0901000004", "chamsoc1@gmail.com", "Chăm sóc", "Ca sáng", "Hoạt động"));
-        danhSachTK.add(new TaiKhoanItem("NV251001004", "Phạm Thu Hà", "chamsoc1", "PetBite@123", "Hoạt động"));
-
-        danhSachNV.add(new NhanVienItem("NV251001005", "Võ Minh Tuấn", "Nam", "05/06/1996", "0901000005", "chamsoc2@gmail.com", "Chăm sóc", "Ca tối", "Hoạt động"));
-        danhSachTK.add(new TaiKhoanItem("NV251001005", "Võ Minh Tuấn", "chamsoc2", "PetBite@123", "Hoạt động"));
+        danhSachTK.add(new TaiKhoan("tranphuc", "tranphuc@123", true, "TK241018001", nv1));
+        danhSachTK.add(new TaiKhoan("thutrang", "thutrang@123", true, "TK241018002", nv2));
+        danhSachTK.add(new TaiKhoan("maihan", "maihan@123", true, "TK241018003", nv3));
+        danhSachTK.add(new TaiKhoan("huulong", "huulong@123", false, "TK241018004", nv4));
     }
 
     /**
@@ -226,15 +189,17 @@ public class EmployeeManagementPanel extends JPanel {
                 currentMaNV = session.getNhanVien().getMaNV();
             } else if (session.getTaiKhoan() != null) {
                 String uName = session.getTaiKhoan().getTenDangNhap();
-                for (TaiKhoanItem tk : danhSachTK) {
-                    if (tk.tenDangNhap.equalsIgnoreCase(uName)) {
-                        currentMaNV = tk.maNV;
+                for (TaiKhoan tk : danhSachTK) {
+                    if (tk.getTenDangNhap() != null && tk.getTenDangNhap().equalsIgnoreCase(uName)
+                            && tk.getNhanVien() != null) {
+                        currentMaNV = tk.getNhanVien().getMaNV();
                         break;
                     }
                 }
             }
         } else {
-            // Mặc định nếu chạy trực tiếp không qua login: đặt quyền Chủ cửa hàng để kiểm tra
+            // Mặc định nếu chạy trực tiếp không qua login: đặt quyền Chủ cửa hàng để kiểm
+            // tra
             isChuCuaHang = true;
             currentMaNV = "NV241018001";
         }
@@ -252,9 +217,8 @@ public class EmployeeManagementPanel extends JPanel {
         JPanel theTrangChinh = new JPanel(new BorderLayout());
         theTrangChinh.setBackground(Color.WHITE);
         theTrangChinh.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(mauVien, 1, true),
-            new EmptyBorder(16, 20, 16, 20)
-        ));
+                new LineBorder(mauVien, 1, true),
+                new EmptyBorder(16, 20, 16, 20)));
 
         // ===== 1. KHỐI TRÊN: TIÊU ĐỀ & BỘ LỌC TÌM KIẾM =====
         JPanel panelTren = new JPanel();
@@ -271,12 +235,7 @@ public class EmployeeManagementPanel extends JPanel {
         lblTitle.setFont(fontTieuDe);
         lblTitle.setForeground(mauChuTieuDe);
 
-        JLabel lblSub = new JLabel("Bao gồm thu ngân và nhân viên chăm sóc. Chủ cửa hàng là actor riêng, không quản lý như nhân viên thường.");
-        lblSub.setFont(fontPhu);
-        lblSub.setForeground(mauChuPhu);
-
         panelTextTieuDe.add(lblTitle);
-        panelTextTieuDe.add(lblSub);
         panelTieuDe.add(panelTextTieuDe, BorderLayout.WEST);
 
         panelTren.add(panelTieuDe);
@@ -294,7 +253,8 @@ public class EmployeeManagementPanel extends JPanel {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-                if (getText().isEmpty() && !(KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() == this)) {
+                if (getText().isEmpty()
+                        && !(KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() == this)) {
                     Graphics2D g2 = (Graphics2D) g.create();
                     g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                     g2.setColor(new Color(156, 163, 175));
@@ -309,9 +269,8 @@ public class EmployeeManagementPanel extends JPanel {
         txtTimKiem.setFont(fontPhu);
         txtTimKiem.setForeground(mauChuTieuDe);
         txtTimKiem.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(mauVien, 1, true),
-            new EmptyBorder(0, 10, 0, 10)
-        ));
+                new LineBorder(mauVien, 1, true),
+                new EmptyBorder(0, 10, 0, 10)));
 
         // LẮNG NGHE SỰ KIỆN GÕ PHÍM ĐỂ TÌM KIẾM NGAY LẬP TỨC (REAL-TIME SEARCH)
         txtTimKiem.getDocument().addDocumentListener(new DocumentListener() {
@@ -319,10 +278,12 @@ public class EmployeeManagementPanel extends JPanel {
             public void insertUpdate(DocumentEvent e) {
                 napDuLieuBangNhanVien();
             }
+
             @Override
             public void removeUpdate(DocumentEvent e) {
                 napDuLieuBangNhanVien();
             }
+
             @Override
             public void changedUpdate(DocumentEvent e) {
                 napDuLieuBangNhanVien();
@@ -330,7 +291,7 @@ public class EmployeeManagementPanel extends JPanel {
         });
 
         // Dropdown Chức vụ
-        cbChucVu = new JComboBox<>(new String[]{"Chức vụ: Tất cả", "Chăm sóc", "Thu ngân"});
+        cbChucVu = new JComboBox<>(new String[] { "Chức vụ: Tất cả", "Chăm sóc", "Thu ngân" });
         cbChucVu.setPreferredSize(new Dimension(140, 38));
         cbChucVu.setFont(fontPhu);
         cbChucVu.setBackground(new Color(248, 251, 253));
@@ -338,7 +299,7 @@ public class EmployeeManagementPanel extends JPanel {
         cbChucVu.addActionListener(e -> napDuLieuBangNhanVien());
 
         // Dropdown Trạng thái
-        cbTrangThai = new JComboBox<>(new String[]{"Trạng thái: Tất cả", "Hoạt động", "Bị khóa"});
+        cbTrangThai = new JComboBox<>(new String[] { "Trạng thái: Tất cả", "Hoạt động", "Bị khóa" });
         cbTrangThai.setPreferredSize(new Dimension(140, 38));
         cbTrangThai.setFont(fontPhu);
         cbTrangThai.setBackground(new Color(248, 251, 253));
@@ -388,13 +349,14 @@ public class EmployeeManagementPanel extends JPanel {
         tableNhanVien.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (!isChuCuaHang) return; // Nhân viên không có cột thao tác
+                if (!isChuCuaHang)
+                    return; // Nhân viên không có cột thao tác
 
                 int row = tableNhanVien.rowAtPoint(e.getPoint());
                 int col = tableNhanVien.columnAtPoint(e.getPoint());
                 if (row >= 0 && col == tableNhanVien.getColumnCount() - 1) { // Cột Thao tác
                     String maNV = (String) tableNhanVien.getValueAt(row, 0);
-                    NhanVienItem nv = timNhanVien(maNV);
+                    NhanVien nv = timNhanVien(maNV);
                     if (nv != null) {
                         Rectangle cellRect = tableNhanVien.getCellRect(row, col, false);
                         int clickX = e.getX() - cellRect.x;
@@ -432,18 +394,15 @@ public class EmployeeManagementPanel extends JPanel {
         JPanel panelTieuDeTK = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         panelTieuDeTK.setOpaque(false);
 
-        
-
         lblTenNhanVienDangXemTK = new JLabel("Thông tin tài khoản");
         lblTenNhanVienDangXemTK.setFont(fontDam);
         lblTenNhanVienDangXemTK.setForeground(mauChuTieuDe);
 
-    
         panelTieuDeTK.add(lblTenNhanVienDangXemTK);
         panelHeaderTK.add(panelTieuDeTK, BorderLayout.WEST);
 
         // Nút thu gọn / đóng bảng tài khoản
-        JButton btnDongTK = new JButton("✕ Đóng");
+        JButton btnDongTK = new JButton("Đóng");
         btnDongTK.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         btnDongTK.setForeground(mauChuPhu);
         btnDongTK.setBackground(Color.WHITE);
@@ -472,12 +431,13 @@ public class EmployeeManagementPanel extends JPanel {
         tableTaiKhoan.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (!isChuCuaHang) return;
+                if (!isChuCuaHang)
+                    return;
                 int row = tableTaiKhoan.rowAtPoint(e.getPoint());
                 int col = tableTaiKhoan.columnAtPoint(e.getPoint());
                 if (row >= 0 && col == tableTaiKhoan.getColumnCount() - 1) {
                     String tenDangNhap = (String) tableTaiKhoan.getValueAt(row, 1);
-                    TaiKhoanItem tk = timTaiKhoan(tenDangNhap);
+                    TaiKhoan tk = timTaiKhoan(tenDangNhap);
                     if (tk != null) {
                         moHopThoaiSuaTaiKhoan(tk);
                     }
@@ -540,60 +500,75 @@ public class EmployeeManagementPanel extends JPanel {
 
         String[] cotNV;
         if (isChuCuaHang) {
-            cotNV = new String[]{"Mã NV", "Họ và tên", "Giới tính", "Ngày sinh", "SĐT", "Email", "Chức vụ", "Trạng thái", "Thao tác"};
+            cotNV = new String[] { "Mã NV", "Họ và tên", "Giới tính", "Ngày sinh", "SĐT", "Email", "Chức vụ",
+                    "Trạng thái", "Thao tác" };
         } else {
-            cotNV = new String[]{"Mã NV", "Họ và tên", "Giới tính", "Ngày sinh", "SĐT", "Email", "Chức vụ", "Trạng thái"};
+            cotNV = new String[] { "Mã NV", "Họ và tên", "Giới tính", "Ngày sinh", "SĐT", "Email", "Chức vụ",
+                    "Trạng thái" };
         }
         modelNhanVien.setDataVector(null, cotNV);
 
         int count = 0;
-        for (NhanVienItem nv : danhSachNV) {
-            // TÌM THEO: MÃ NHÂN VIÊN, HỌ TÊN HOẶC SỐ ĐIỆN THOẠI (hỗ trợ cả có dấu và không dấu)
+        for (NhanVien nv : danhSachNV) {
+            String maNV = nv.getMaNV();
+            String hoTen = nv.getHoTen();
+            String gioiTinh = nv.getGioiTinh();
+            String ngaySinhStr = nv.getNgaySinh() != null ? nv.getNgaySinh().format(DATE_FMT) : "01/01/2000";
+            String sdtRaw = nv.getSoDienThoai();
+            String emailRaw = emailByMaNV.getOrDefault(maNV, "");
+            String chucVu = nv.getVaiTro();
+            String trangThaiStr = nv.isTrangThai() ? "Hoạt động" : "Bị khóa";
+
+            // TÌM THEO: MÃ NHÂN VIÊN, HỌ TÊN HOẶC SỐ ĐIỆN THOẠI (hỗ trợ cả có dấu và không
+            // dấu)
             if (!keyword.isEmpty()) {
-                String maNVNoSign = boDauTiengViet(nv.maNV);
-                String hoTenNoSign = boDauTiengViet(nv.hoTen);
-                String sdt = nv.soDienThoai != null ? nv.soDienThoai : "";
+                String maNVNoSign = boDauTiengViet(maNV);
+                String hoTenNoSign = boDauTiengViet(hoTen);
+                String sdt = sdtRaw != null ? sdtRaw : "";
 
                 boolean match = maNVNoSign.contains(keyword) || hoTenNoSign.contains(keyword) || sdt.contains(keyword);
-                if (!match) continue;
+                if (!match)
+                    continue;
             }
 
             // Lọc chức vụ
-            if (locChucVu != null && !locChucVu.equals("Chức vụ: Tất cả") && !nv.chucVu.equalsIgnoreCase(locChucVu)) {
+            if (locChucVu != null && !locChucVu.equals("Chức vụ: Tất cả") && !chucVu.equalsIgnoreCase(locChucVu)) {
                 continue;
             }
 
             // Lọc trạng thái
-            if (locTrangThai != null && !locTrangThai.equals("Trạng thái: Tất cả") && !nv.trangThai.equalsIgnoreCase(locTrangThai)) {
+            if (locTrangThai != null && !locTrangThai.equals("Trạng thái: Tất cả")
+                    && !trangThaiStr.equalsIgnoreCase(locTrangThai)) {
                 continue;
             }
 
-            // Nhân viên chỉ xem đầy đủ thông tin của bản thân; nhân viên khác bị che ngày sinh, SĐT, email
-            boolean laChinhMinh = nv.maNV.equalsIgnoreCase(currentMaNV);
+            // Nhân viên chỉ xem đầy đủ thông tin của bản thân; nhân viên khác bị che ngày
+            // sinh, SĐT, email
+            boolean laChinhMinh = maNV.equalsIgnoreCase(currentMaNV);
 
             String ngaySinhHienThi;
             String sdtHienThi;
             String emailHienThi;
 
             if (isChuCuaHang || laChinhMinh) {
-                ngaySinhHienThi = nv.ngaySinh;
-                sdtHienThi = nv.soDienThoai;
-                emailHienThi = nv.email;
+                ngaySinhHienThi = ngaySinhStr;
+                sdtHienThi = sdtRaw;
+                emailHienThi = emailRaw;
             } else {
-                ngaySinhHienThi = cheNgaySinh(nv.ngaySinh);
-                sdtHienThi = cheSoDienThoai(nv.soDienThoai);
-                emailHienThi = cheEmail(nv.email);
+                ngaySinhHienThi = cheNgaySinh(ngaySinhStr);
+                sdtHienThi = cheSoDienThoai(sdtRaw);
+                emailHienThi = cheEmail(emailRaw);
             }
 
             if (isChuCuaHang) {
-                modelNhanVien.addRow(new Object[]{
-                    nv.maNV, nv.hoTen, nv.gioiTinh, ngaySinhHienThi, sdtHienThi, emailHienThi,
-                    nv.chucVu, nv.trangThai, "Chi tiết   Sửa"
+                modelNhanVien.addRow(new Object[] {
+                        maNV, hoTen, gioiTinh, ngaySinhHienThi, sdtHienThi, emailHienThi,
+                        chucVu, trangThaiStr, "Chi tiết   Sửa"
                 });
             } else {
-                modelNhanVien.addRow(new Object[]{
-                    nv.maNV, nv.hoTen, nv.gioiTinh, ngaySinhHienThi, sdtHienThi, emailHienThi,
-                    nv.chucVu, nv.trangThai
+                modelNhanVien.addRow(new Object[] {
+                        maNV, hoTen, gioiTinh, ngaySinhHienThi, sdtHienThi, emailHienThi,
+                        chucVu, trangThaiStr
                 });
             }
             count++;
@@ -609,25 +584,28 @@ public class EmployeeManagementPanel extends JPanel {
     /**
      * HIỂN THỊ THÔNG TIN TÀI KHOẢN CỦA 1 NHÂN VIÊN KHI CHỦ CỬA HÀNG BẤM "CHI TIẾT"
      */
-    private void hienThiBangTaiKhoanMotNhanVien(NhanVienItem nv) {
+    private void hienThiBangTaiKhoanMotNhanVien(NhanVien nv) {
         if (!isChuCuaHang) {
             panelTaiKhoanWrapper.setVisible(false);
             return;
         }
 
-        TaiKhoanItem tk = timTaiKhoanTheoMaNV(nv.maNV);
+        TaiKhoan tk = timTaiKhoanTheoMaNV(nv.getMaNV());
         if (tk == null) {
-            JOptionPane.showMessageDialog(this, "Nhân viên này hiện chưa có tài khoản hệ thống!", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Nhân viên này hiện chưa có tài khoản hệ thống!", "Thông báo",
+                    JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
-        lblTenNhanVienDangXemTK.setText("Tài khoản của nhân viên: " + nv.hoTen + " (" + nv.maNV + ")");
+        lblTenNhanVienDangXemTK.setText("Tài khoản của nhân viên: " + nv.getHoTen() + " (" + nv.getMaNV() + ")");
 
-        String[] cotTK = new String[]{"Nhân viên", "Tên đăng nhập", "Mật khẩu", "Trạng thái", "Thao tác"};
+        String[] cotTK = new String[] { "Nhân viên", "Tên đăng nhập", "Mật khẩu", "Trạng thái", "Thao tác" };
         modelTaiKhoan.setDataVector(null, cotTK);
 
-        modelTaiKhoan.addRow(new Object[]{
-            tk.hoTen, tk.tenDangNhap, tk.matKhau, tk.trangThai, "Sửa"
+        String hoTenTK = tk.getNhanVien() != null ? tk.getNhanVien().getHoTen() : nv.getHoTen();
+        String ttTK = tk.isTrangThai() ? "Hoạt động" : "Bị khóa";
+        modelTaiKhoan.addRow(new Object[] {
+                hoTenTK, tk.getTenDangNhap(), tk.getMatKhau(), ttTK, "Sửa"
         });
 
         datRendererBangTaiKhoan();
@@ -671,10 +649,12 @@ public class EmployeeManagementPanel extends JPanel {
             tableTaiKhoan.getColumnModel().getColumn(i).setCellRenderer(canTrai);
         }
 
-        // Hiển thị mật khẩu dưới dạng văn bản thô (giải mã SHA-256 seed data nếu là chuỗi băm 64 ký tự)
+        // Hiển thị mật khẩu dưới dạng văn bản thô (giải mã SHA-256 seed data nếu là
+        // chuỗi băm 64 ký tự)
         tableTaiKhoan.getColumnModel().getColumn(2).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
-            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                    boolean hasFocus, int row, int column) {
                 Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
                 setBorder(new EmptyBorder(0, 10, 0, 10));
                 String pass = value != null ? value.toString() : "";
@@ -699,12 +679,14 @@ public class EmployeeManagementPanel extends JPanel {
     // CÁC HÀM CHE DỮ LIỆU
     // =========================================================================
     private String cheSoDienThoai(String sdt) {
-        if (sdt == null || sdt.length() < 7) return sdt;
+        if (sdt == null || sdt.length() < 7)
+            return sdt;
         return sdt.substring(0, 4) + "***" + sdt.substring(sdt.length() - 3);
     }
 
     private String cheEmail(String email) {
-        if (email == null || !email.contains("@")) return email;
+        if (email == null || !email.contains("@"))
+            return email;
         int atIndex = email.indexOf("@");
         String name = email.substring(0, atIndex);
         String domain = email.substring(atIndex);
@@ -715,7 +697,8 @@ public class EmployeeManagementPanel extends JPanel {
     }
 
     private String cheNgaySinh(String dob) {
-        if (dob == null || dob.length() < 6) return dob;
+        if (dob == null || dob.length() < 6)
+            return dob;
         if (dob.contains("/")) {
             String[] p = dob.split("/");
             if (p.length == 3) {
@@ -726,16 +709,19 @@ public class EmployeeManagementPanel extends JPanel {
     }
 
     public static String boDauTiengViet(String str) {
-        if (str == null) return "";
+        if (str == null)
+            return "";
         String nfd = Normalizer.normalize(str, Normalizer.Form.NFD);
-        return Pattern.compile("\\p{InCombiningDiacriticalMarks}+").matcher(nfd).replaceAll("").replace('đ', 'd').replace('Đ', 'D').toLowerCase();
+        return Pattern.compile("\\p{InCombiningDiacriticalMarks}+").matcher(nfd).replaceAll("").replace('đ', 'd')
+                .replace('Đ', 'D').toLowerCase();
     }
 
     // =========================================================================
     // CÁC HỘP THOẠI (DIALOG)
     // =========================================================================
     private void moHopThoaiThemNhanVien() {
-        if (!isChuCuaHang) return;
+        if (!isChuCuaHang)
+            return;
 
         JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Thêm nhân viên", true);
         dialog.setSize(860, 680);
@@ -744,45 +730,46 @@ public class EmployeeManagementPanel extends JPanel {
         dialog.setLayout(new BorderLayout());
 
         EmployeeAddPanel addPanel = new EmployeeAddPanel(
-            (nvMoi, tkMoi, diaChi) -> {
-                // 1. Lưu Nhân Viên vào Database
-                boolean okNV = false;
-                boolean okTK = false;
-                String errDetail = "";
-                try {
-                    DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                    LocalDate ns = LocalDate.parse(nvMoi.ngaySinh, fmt);
-                    boolean tt = "Hoạt động".equalsIgnoreCase(nvMoi.trangThai);
-                    String diaChiLuu = (diaChi == null || diaChi.trim().isEmpty()) ? "TP. Hồ Chí Minh" : diaChi.trim();
-                    NhanVien entityNV = new NhanVien(nvMoi.maNV, nvMoi.hoTen, nvMoi.soDienThoai, nvMoi.gioiTinh, ns, diaChiLuu, nvMoi.chucVu, tt);
-                    okNV = nhanVienDAO.themNhanVien(entityNV);
+                (nvMoi, tkMoi, email) -> {
+                    // 1. Lưu Nhân Viên vào Database
+                    boolean okNV = false;
+                    String errDetail = "";
+                    try {
+                        if (email != null && !email.trim().isEmpty()) {
+                            EMAIL_PREFS.put("email_" + nvMoi.getMaNV(), email.trim());
+                            emailByMaNV.put(nvMoi.getMaNV(), email.trim());
+                        }
+                        okNV = nhanVienDAO.themNhanVien(nvMoi);
 
-                    // 2. Lưu Tài Khoản vào Database
-                    String maTK = taiKhoanDAO.generateNextMaTK();
-                    TaiKhoan entityTK = new TaiKhoan(tkMoi.tenDangNhap, tkMoi.matKhau, tt, maTK, entityNV);
-                    okTK = taiKhoanDAO.themTaiKhoan(entityTK);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                    errDetail = ex.getMessage();
-                }
+                        // 2. Lưu Tài Khoản vào Database
+                        String maTK = taiKhoanDAO.generateNextMaTK();
+                        tkMoi.setMaTaiKhoan(maTK);
+                        taiKhoanDAO.themTaiKhoan(tkMoi);
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                        errDetail = ex.getMessage();
+                    }
 
-                if (!okNV) {
-                    JOptionPane.showMessageDialog(dialog, 
-                        "CẢNH BÁO: Không thể ghi dữ liệu vào SQL Server!\n" + 
-                        (errDetail.isEmpty() ? "Vui lòng kiểm tra kết nối Database hoặc số điện thoại bị trùng!" : errDetail) + 
-                        "\n(Dữ liệu chỉ hiển thị tạm trong phiên làm việc hiện tại)", 
-                        "Lỗi Database", JOptionPane.WARNING_MESSAGE);
-                } else {
-                    JOptionPane.showMessageDialog(dialog, "Thêm nhân viên thành công vào Database!\nTài khoản: " + tkMoi.tenDangNhap + " | Mật khẩu: " + tkMoi.matKhau);
-                }
+                    if (!okNV) {
+                        JOptionPane.showMessageDialog(dialog,
+                                "CẢNH BÁO: Không thể ghi dữ liệu vào SQL Server!\n" +
+                                        (errDetail.isEmpty()
+                                                ? "Vui lòng kiểm tra kết nối Database hoặc số điện thoại bị trùng!"
+                                                : errDetail)
+                                        +
+                                        "\n(Dữ liệu chỉ hiển thị tạm trong phiên làm việc hiện tại)",
+                                "Lỗi Database", JOptionPane.WARNING_MESSAGE);
+                    } else {
+                        JOptionPane.showMessageDialog(dialog, "Thêm nhân viên thành công!\nTài khoản: "
+                                + tkMoi.getTenDangNhap() + " | Mật khẩu: " + tkMoi.getMatKhau());
+                    }
 
-                danhSachNV.add(nvMoi);
-                danhSachTK.add(tkMoi);
-                dialog.dispose();
-                napDuLieuBangNhanVien();
-            },
-            () -> dialog.dispose()
-        );
+                    danhSachNV.add(nvMoi);
+                    danhSachTK.add(tkMoi);
+                    dialog.dispose();
+                    napDuLieuBangNhanVien();
+                },
+                () -> dialog.dispose());
 
         String maTuDong = nhanVienDAO.generateNextMaNV();
         addPanel.setMaNhanVienTuDong(maTuDong);
@@ -791,99 +778,10 @@ public class EmployeeManagementPanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    private void moHopThoaiCuThemNhanVien() {
-        if (!isChuCuaHang) return;
+    private void moHopThoaiSuaNhanVien(NhanVien nv) {
 
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Thêm nhân viên mới", true);
-        dialog.setSize(480, 520);
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout());
-
-        JPanel pContent = new JPanel(new GridLayout(8, 2, 10, 10));
-        pContent.setBorder(new EmptyBorder(20, 24, 20, 24));
-
-        String maTuDong = "NV241018" + String.format("%03d", danhSachNV.size() + 1);
-
-        JTextField txtMa = new JTextField(maTuDong);
-        txtMa.setEditable(false);
-        JTextField txtTen = new JTextField();
-        JComboBox<String> cbGioiTinh = new JComboBox<>(new String[]{"Nam", "Nữ"});
-        JTextField txtNgaySinh = new JTextField("10/05/2000");
-        JTextField txtSdt = new JTextField();
-        JTextField txtEmail = new JTextField();
-        JComboBox<String> cbChucVuInput = new JComboBox<>(new String[]{"Chăm sóc", "Thu ngân"});
-        JTextField txtMatKhauBanDau = new JTextField("PetBite@123");
-
-        pContent.add(new JLabel("Mã nhân viên:"));
-        pContent.add(txtMa);
-        pContent.add(new JLabel("Họ và tên:"));
-        pContent.add(txtTen);
-        pContent.add(new JLabel("Giới tính:"));
-        pContent.add(cbGioiTinh);
-        pContent.add(new JLabel("Ngày sinh (dd/mm/yyyy):"));
-        pContent.add(txtNgaySinh);
-        pContent.add(new JLabel("Số điện thoại:"));
-        pContent.add(txtSdt);
-        pContent.add(new JLabel("Email:"));
-        pContent.add(txtEmail);
-        pContent.add(new JLabel("Chức vụ:"));
-        pContent.add(cbChucVuInput);
-        pContent.add(new JLabel("Mật khẩu ban đầu:"));
-        pContent.add(txtMatKhauBanDau);
-
-        dialog.add(pContent, BorderLayout.CENTER);
-
-        JPanel pBtn = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
-        JButton btnLuu = new JButton("Lưu nhân viên");
-        btnLuu.setBackground(mauCamChinh);
-        btnLuu.setForeground(Color.WHITE);
-        btnLuu.setFont(fontDam);
-
-        JButton btnHuy = new JButton("Hủy bỏ");
-
-        btnLuu.addActionListener(e -> {
-            String hoTen = txtTen.getText().trim();
-            String sdt = txtSdt.getText().trim();
-            String email = txtEmail.getText().trim();
-
-            if (hoTen.isEmpty() || sdt.isEmpty() || email.isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Vui lòng nhập đầy đủ họ tên, SĐT và email!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            NhanVienItem nvMoi = new NhanVienItem(
-                txtMa.getText(),
-                hoTen,
-                (String) cbGioiTinh.getSelectedItem(),
-                txtNgaySinh.getText().trim(),
-                sdt,
-                email,
-                (String) cbChucVuInput.getSelectedItem(),
-                "",
-                "Hoạt động"
-            );
-            danhSachNV.add(nvMoi);
-
-            String usernameMoi = taoUsername(hoTen);
-            String passMoi = txtMatKhauBanDau.getText().trim();
-            danhSachTK.add(new TaiKhoanItem(nvMoi.maNV, hoTen, usernameMoi, passMoi, "Hoạt động"));
-
-            JOptionPane.showMessageDialog(dialog, "Thêm nhân viên thành công!\nTài khoản: " + usernameMoi + " | Mật khẩu: " + passMoi);
-            dialog.dispose();
-            napDuLieuBangNhanVien();
-        });
-
-        btnHuy.addActionListener(e -> dialog.dispose());
-        pBtn.add(btnHuy);
-        pBtn.add(btnLuu);
-        dialog.add(pBtn, BorderLayout.SOUTH);
-
-        dialog.setVisible(true);
-    }
-
-    private void moHopThoaiSuaNhanVien(NhanVienItem nv) {
-
-        if (!isChuCuaHang) return;
+        if (!isChuCuaHang)
+            return;
 
         JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Cập nhật nhân viên", true);
         dialog.setSize(860, 640);
@@ -892,124 +790,45 @@ public class EmployeeManagementPanel extends JPanel {
         dialog.setLayout(new BorderLayout());
 
         EmployeeUpdatePanel panel = new EmployeeUpdatePanel(
-            nv,
-            (updatedNv, diaChi) -> {
-                // Lưu cập nhật Nhân Viên vào Database
-                try {
-                    DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                    LocalDate ns = LocalDate.parse(updatedNv.ngaySinh, fmt);
-                    boolean tt = "Hoạt động".equalsIgnoreCase(updatedNv.trangThai);
-                    NhanVien entityNV = new NhanVien(updatedNv.maNV, updatedNv.hoTen, updatedNv.soDienThoai, updatedNv.gioiTinh, ns, diaChi, updatedNv.chucVu, tt);
-                    nhanVienDAO.capNhatNhanVien(entityNV);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
-
-                for (TaiKhoanItem tk : danhSachTK) {
-                    if (tk.maNV.equalsIgnoreCase(updatedNv.maNV)) {
-                        tk.hoTen = updatedNv.hoTen;
-                        break;
+                nv,
+                emailByMaNV.getOrDefault(nv.getMaNV(), ""),
+                (updatedNv, email) -> {
+                    // Lưu cập nhật Nhân Viên vào Database
+                    try {
+                        if (email != null && !email.trim().isEmpty()) {
+                            EMAIL_PREFS.put("email_" + updatedNv.getMaNV(), email.trim());
+                            emailByMaNV.put(updatedNv.getMaNV(), email.trim());
+                        }
+                        nhanVienDAO.capNhatNhanVien(updatedNv);
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
                     }
-                }
 
-                JOptionPane.showMessageDialog(dialog, "Cập nhật nhân viên thành công!");
-                dialog.dispose();
-                napDuLieuBangNhanVien();
+                    for (TaiKhoan tk : danhSachTK) {
+                        if (tk.getNhanVien() != null && tk.getNhanVien().getMaNV().equalsIgnoreCase(updatedNv.getMaNV())) {
+                            tk.setNhanVien(updatedNv);
+                            break;
+                        }
+                    }
 
-                if (panelTaiKhoanWrapper.isVisible() && lblTenNhanVienDangXemTK.getText().contains(updatedNv.maNV)) {
-                    hienThiBangTaiKhoanMotNhanVien(updatedNv);
-                }
-            },
-            () -> dialog.dispose()
-        );
+                    JOptionPane.showMessageDialog(dialog, "Cập nhật nhân viên thành công!");
+                    dialog.dispose();
+                    napDuLieuBangNhanVien();
+
+                    if (panelTaiKhoanWrapper.isVisible()
+                            && lblTenNhanVienDangXemTK.getText().contains(updatedNv.getMaNV())) {
+                        hienThiBangTaiKhoanMotNhanVien(updatedNv);
+                    }
+                },
+                () -> dialog.dispose());
 
         dialog.add(panel, BorderLayout.CENTER);
         dialog.setVisible(true);
     }
 
-    private void moHopThoaiCuSuaNhanVien(NhanVienItem nv) {
-        if (!isChuCuaHang) return;
-
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Cập nhật nhân viên: " + nv.maNV, true);
-        dialog.setSize(460, 480);
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout());
-
-        JPanel pContent = new JPanel(new GridLayout(7, 2, 10, 10));
-        pContent.setBorder(new EmptyBorder(20, 24, 20, 24));
-
-        JTextField txtTen = new JTextField(nv.hoTen);
-        JComboBox<String> cbGioiTinh = new JComboBox<>(new String[]{"Nam", "Nữ"});
-        cbGioiTinh.setSelectedItem(nv.gioiTinh);
-        JTextField txtNgaySinh = new JTextField(nv.ngaySinh);
-        JTextField txtSdt = new JTextField(nv.soDienThoai);
-        JTextField txtEmail = new JTextField(nv.email);
-        JComboBox<String> cbChucVuInput = new JComboBox<>(new String[]{"Chăm sóc", "Thu ngân"});
-        cbChucVuInput.setSelectedItem(nv.chucVu);
-        JComboBox<String> cbTrangThaiInput = new JComboBox<>(new String[]{"Hoạt động", "Bị khóa"});
-        cbTrangThaiInput.setSelectedItem(nv.trangThai);
-
-        pContent.add(new JLabel("Họ và tên:"));
-        pContent.add(txtTen);
-        pContent.add(new JLabel("Giới tính:"));
-        pContent.add(cbGioiTinh);
-        pContent.add(new JLabel("Ngày sinh:"));
-        pContent.add(txtNgaySinh);
-        pContent.add(new JLabel("Số điện thoại:"));
-        pContent.add(txtSdt);
-        pContent.add(new JLabel("Email:"));
-        pContent.add(txtEmail);
-        pContent.add(new JLabel("Chức vụ:"));
-        pContent.add(cbChucVuInput);
-        pContent.add(new JLabel("Trạng thái:"));
-        pContent.add(cbTrangThaiInput);
-
-        dialog.add(pContent, BorderLayout.CENTER);
-
-        JPanel pBtn = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
-        JButton btnLuu = new JButton("Cập nhật");
-        btnLuu.setBackground(mauCamChinh);
-        btnLuu.setForeground(Color.WHITE);
-        btnLuu.setFont(fontDam);
-
-        JButton btnHuy = new JButton("Hủy bỏ");
-
-        btnLuu.addActionListener(e -> {
-            nv.hoTen = txtTen.getText().trim();
-            nv.gioiTinh = (String) cbGioiTinh.getSelectedItem();
-            nv.ngaySinh = txtNgaySinh.getText().trim();
-            nv.soDienThoai = txtSdt.getText().trim();
-            nv.email = txtEmail.getText().trim();
-            nv.chucVu = (String) cbChucVuInput.getSelectedItem();
-            nv.trangThai = (String) cbTrangThaiInput.getSelectedItem();
-
-            for (TaiKhoanItem tk : danhSachTK) {
-                if (tk.maNV.equalsIgnoreCase(nv.maNV)) {
-                    tk.hoTen = nv.hoTen;
-                    tk.trangThai = nv.trangThai;
-                    break;
-                }
-            }
-
-            JOptionPane.showMessageDialog(dialog, "Cập nhật nhân viên thành công!");
-            dialog.dispose();
-            napDuLieuBangNhanVien();
-
-            if (panelTaiKhoanWrapper.isVisible() && lblTenNhanVienDangXemTK.getText().contains(nv.maNV)) {
-                hienThiBangTaiKhoanMotNhanVien(nv);
-            }
-        });
-
-        btnHuy.addActionListener(e -> dialog.dispose());
-        pBtn.add(btnHuy);
-        pBtn.add(btnLuu);
-        dialog.add(pBtn, BorderLayout.SOUTH);
-
-        dialog.setVisible(true);
-    }
-
-    private void moHopThoaiSuaTaiKhoan(TaiKhoanItem tk) {
-        if (!isChuCuaHang) return;
+    private void moHopThoaiSuaTaiKhoan(TaiKhoan tk) {
+        if (!isChuCuaHang)
+            return;
 
         JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Cập nhật tài khoản", true);
         dialog.setSize(860, 560);
@@ -1017,144 +836,93 @@ public class EmployeeManagementPanel extends JPanel {
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout());
 
+        String maNVTaiKhoan = tk.getNhanVien() != null ? tk.getNhanVien().getMaNV() : "";
         AccountUpdatePanel panel = new AccountUpdatePanel(
-            tk,
-            updatedTk -> {
-                // Lưu cập nhật Tài Khoản vào Database
-                boolean ok = false;
-                String errDetail = "";
-                try {
-                    boolean tt = "Hoạt động".equalsIgnoreCase(updatedTk.trangThai);
-                    ok = taiKhoanDAO.capNhatTaiKhoan(updatedTk.maNV, updatedTk.matKhau, tt);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                    errDetail = ex.getMessage();
-                }
-
-                if (!ok) {
-                    JOptionPane.showMessageDialog(dialog, 
-                        "CẢNH BÁO: Không thể cập nhật vào SQL Server!\n" + 
-                        (errDetail.isEmpty() ? "Vui lòng kiểm tra lại kết nối Database!" : errDetail) + 
-                        "\n(Thay đổi chỉ lưu tạm trong phiên hiện tại)", 
-                        "Cảnh báo Database", JOptionPane.WARNING_MESSAGE);
-                } else {
-                    JOptionPane.showMessageDialog(dialog, "Cập nhật tài khoản thành công vào Database!");
-                }
-
-                for (NhanVienItem nv : danhSachNV) {
-                    if (nv.maNV.equalsIgnoreCase(updatedTk.maNV)) {
-                        nv.trangThai = updatedTk.trangThai;
-                        break;
+                tk,
+                updatedTk -> {
+                    String maNV = updatedTk.getNhanVien() != null ? updatedTk.getNhanVien().getMaNV() : "";
+                    boolean tt = updatedTk.isTrangThai();
+                    // Lưu cập nhật Tài Khoản vào Database
+                    boolean ok = false;
+                    String errDetail = "";
+                    try {
+                        ok = taiKhoanDAO.capNhatTaiKhoan(maNV, updatedTk.getTenDangNhap(), updatedTk.getMatKhau(), tt);
+                        if (ok) {
+                            nhanVienDAO.capNhatTrangThai(maNV, tt);
+                        }
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                        errDetail = ex.getMessage();
                     }
-                }
-                dialog.dispose();
 
-                NhanVienItem nv = timNhanVien(updatedTk.maNV);
-                if (nv != null) {
-                    hienThiBangTaiKhoanMotNhanVien(nv);
-                }
-                napDuLieuBangNhanVien();
-            },
-            () -> dialog.dispose()
-        );
+                    if (!ok) {
+                        JOptionPane.showMessageDialog(dialog,
+                                "CẢNH BÁO: Không thể cập nhật vào SQL Server!\n" +
+                                        (errDetail.isEmpty() ? "Vui lòng kiểm tra lại kết nối Database!" : errDetail) +
+                                        "\n(Thay đổi chỉ lưu tạm trong phiên hiện tại)",
+                                "Cảnh báo Database", JOptionPane.WARNING_MESSAGE);
+                    } else {
+                        JOptionPane.showMessageDialog(dialog, "Cập nhật tài khoản thành công!");
+                    }
+
+                    for (NhanVien nv : danhSachNV) {
+                        if (nv.getMaNV().equalsIgnoreCase(maNV)) {
+                            nv.setTrangThai(tt);
+                            break;
+                        }
+                    }
+                    dialog.dispose();
+
+                    NhanVien nv = timNhanVien(maNV);
+                    if (nv != null) {
+                        hienThiBangTaiKhoanMotNhanVien(nv);
+                    }
+                    napDuLieuBangNhanVien();
+                },
+                () -> dialog.dispose(),
+                tenMoi -> {
+                    for (TaiKhoan item : danhSachTK) {
+                        String itemMaNV = item.getNhanVien() != null ? item.getNhanVien().getMaNV() : "";
+                        if (!itemMaNV.equalsIgnoreCase(maNVTaiKhoan)
+                                && item.getTenDangNhap() != null
+                                && item.getTenDangNhap().equalsIgnoreCase(tenMoi)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
 
         dialog.add(panel, BorderLayout.CENTER);
         dialog.setVisible(true);
     }
 
-    private void moHopThoaiCuSuaTaiKhoan(TaiKhoanItem tk) {
-        if (!isChuCuaHang) return;
-
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Chỉnh sửa tài khoản: " + tk.tenDangNhap, true);
-        dialog.setSize(420, 320);
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout());
-
-        JPanel pContent = new JPanel(new GridLayout(4, 2, 10, 12));
-        pContent.setBorder(new EmptyBorder(20, 24, 20, 24));
-
-        JTextField txtUser = new JTextField(tk.tenDangNhap);
-        txtUser.setEditable(false);
-        JTextField txtPass = new JTextField(tk.matKhau);
-        JComboBox<String> cbTrangThaiTK = new JComboBox<>(new String[]{"Hoạt động", "Bị khóa"});
-        cbTrangThaiTK.setSelectedItem(tk.trangThai);
-
-        pContent.add(new JLabel("Nhân viên:"));
-        pContent.add(new JLabel(tk.hoTen));
-        pContent.add(new JLabel("Tên đăng nhập:"));
-        pContent.add(txtUser);
-        pContent.add(new JLabel("Mật khẩu mới:"));
-        pContent.add(txtPass);
-        pContent.add(new JLabel("Trạng thái tài khoản:"));
-        pContent.add(cbTrangThaiTK);
-
-        dialog.add(pContent, BorderLayout.CENTER);
-
-        JPanel pBtn = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
-        JButton btnLuu = new JButton("Lưu thay đổi");
-        btnLuu.setBackground(mauCamChinh);
-        btnLuu.setForeground(Color.WHITE);
-        btnLuu.setFont(fontDam);
-
-        JButton btnHuy = new JButton("Hủy bỏ");
-
-        btnLuu.addActionListener(e -> {
-            String newPass = txtPass.getText().trim();
-            if (newPass.isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Mật khẩu không được để trống!", "Lỗi", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            tk.matKhau = newPass;
-            tk.trangThai = (String) cbTrangThaiTK.getSelectedItem();
-
-            for (NhanVienItem nv : danhSachNV) {
-                if (nv.maNV.equalsIgnoreCase(tk.maNV)) {
-                    nv.trangThai = tk.trangThai;
-                    break;
-                }
-            }
-
-            JOptionPane.showMessageDialog(dialog, "Cập nhật tài khoản thành công!");
-            dialog.dispose();
-
-            NhanVienItem nv = timNhanVien(tk.maNV);
-            if (nv != null) {
-                hienThiBangTaiKhoanMotNhanVien(nv);
-            }
-            napDuLieuBangNhanVien();
-        });
-
-        btnHuy.addActionListener(e -> dialog.dispose());
-        pBtn.add(btnHuy);
-        pBtn.add(btnLuu);
-        dialog.add(pBtn, BorderLayout.SOUTH);
-
-        dialog.setVisible(true);
-    }
-
-    private NhanVienItem timNhanVien(String maNV) {
-        for (NhanVienItem nv : danhSachNV) {
-            if (nv.maNV.equalsIgnoreCase(maNV)) return nv;
+    private NhanVien timNhanVien(String maNV) {
+        for (NhanVien nv : danhSachNV) {
+            if (nv.getMaNV().equalsIgnoreCase(maNV))
+                return nv;
         }
         return null;
     }
 
-    private TaiKhoanItem timTaiKhoan(String tenDangNhap) {
-        for (TaiKhoanItem tk : danhSachTK) {
-            if (tk.tenDangNhap.equalsIgnoreCase(tenDangNhap)) return tk;
+    private TaiKhoan timTaiKhoan(String tenDangNhap) {
+        for (TaiKhoan tk : danhSachTK) {
+            if (tk.getTenDangNhap() != null && tk.getTenDangNhap().equalsIgnoreCase(tenDangNhap))
+                return tk;
         }
         return null;
     }
 
-    private TaiKhoanItem timTaiKhoanTheoMaNV(String maNV) {
-        for (TaiKhoanItem tk : danhSachTK) {
-            if (tk.maNV.equalsIgnoreCase(maNV)) return tk;
+    private TaiKhoan timTaiKhoanTheoMaNV(String maNV) {
+        for (TaiKhoan tk : danhSachTK) {
+            if (tk.getNhanVien() != null && tk.getNhanVien().getMaNV().equalsIgnoreCase(maNV))
+                return tk;
         }
         return null;
     }
 
     private String taoUsername(String hoTen) {
-        if (hoTen == null || hoTen.trim().isEmpty()) return "user";
+        if (hoTen == null || hoTen.trim().isEmpty())
+            return "user";
         String[] parts = hoTen.trim().toLowerCase().split("\\s+");
         String ten = parts[parts.length - 1];
         String hoDem = "";
@@ -1170,7 +938,7 @@ public class EmployeeManagementPanel extends JPanel {
     private class BadgeTrangThaiRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
-                                                       boolean isSelected, boolean hasFocus, int row, int col) {
+                boolean isSelected, boolean hasFocus, int row, int col) {
             String text = value != null ? value.toString() : "";
             JPanel p = new JPanel(new GridBagLayout()) {
                 @Override
@@ -1199,7 +967,7 @@ public class EmployeeManagementPanel extends JPanel {
     private class ThaoTacNhanVienRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
-                                                       boolean isSelected, boolean hasFocus, int row, int col) {
+                boolean isSelected, boolean hasFocus, int row, int col) {
             JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 8));
             p.setOpaque(false);
 
@@ -1215,7 +983,7 @@ public class EmployeeManagementPanel extends JPanel {
     private class ThaoTacTaiKhoanRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
-                                                       boolean isSelected, boolean hasFocus, int row, int col) {
+                boolean isSelected, boolean hasFocus, int row, int col) {
             JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 8));
             p.setOpaque(false);
 
@@ -1244,4 +1012,3 @@ public class EmployeeManagementPanel extends JPanel {
         return lbl;
     }
 }
-

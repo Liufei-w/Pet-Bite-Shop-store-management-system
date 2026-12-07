@@ -89,6 +89,22 @@ public class NhanVien_DAO {
         }
     }
 
+    public boolean capNhatTrangThai(String maNV, boolean trangThai) {
+        Connection con = ConnectDB.getConnection();
+        if (con == null) {
+            return false;
+        }
+        String sql = "UPDATE NhanVien SET trangThai = ? WHERE maNV = ?";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setBoolean(1, trangThai);
+            ps.setString(2, maNV);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public String generateNextMaNV() {
         Connection con = ConnectDB.getConnection();
         String prefix = "NV" + LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyMMdd"));

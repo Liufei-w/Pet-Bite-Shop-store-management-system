@@ -1,12 +1,23 @@
 package view;
 
 import java.awt.*;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Properties;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicComboBoxUI;
+
+import org.jdatepicker.impl.JDatePanelImpl;
+import org.jdatepicker.impl.JDatePickerImpl;
+import org.jdatepicker.impl.UtilDateModel;
+
+import entity.NhanVien;
 
 /**
  * Giao diện màn hình / hộp thoại "Cập nhật nhân viên" cho Pet Bite Shop.
@@ -44,7 +55,7 @@ public class EmployeeUpdatePanel extends JPanel {
     private JTextField txtMaNV;
     private JTextField txtHoTen;
     private JComboBox<String> cbGioiTinh;
-    private JTextField txtNgaySinh;
+    private JDatePickerImpl datePickerNgaySinh;
     private JTextField txtSoDienThoai;
     private JTextField txtEmail;
     private JComboBox<String> cbChucVu;
@@ -55,20 +66,20 @@ public class EmployeeUpdatePanel extends JPanel {
     private JButton btnLuuCapNhat;
 
     // Dữ liệu nhân viên đang chỉnh sửa
-    private EmployeeManagementPanel.NhanVienItem nhanVienHienTai;
+    private NhanVien nhanVienHienTai;
 
     public interface OnUpdateListener {
-        void onUpdateSuccess(EmployeeManagementPanel.NhanVienItem nv, String diaChi);
+        void onUpdateSuccess(NhanVien nv, String email);
     }
     private OnUpdateListener onUpdateListener;
     private Runnable onCancelListener;
 
-    public EmployeeUpdatePanel(EmployeeManagementPanel.NhanVienItem nv, OnUpdateListener onUpdateListener, Runnable onCancelListener) {
+    public EmployeeUpdatePanel(NhanVien nv, String email, OnUpdateListener onUpdateListener, Runnable onCancelListener) {
         this.nhanVienHienTai = nv;
         this.onUpdateListener = onUpdateListener;
         this.onCancelListener = onCancelListener;
         khoiTaoGiaoDien();
-        napDuLieu(nv);
+        napDuLieu(nv, email);
     }
 
     private void khoiTaoGiaoDien() {
@@ -117,11 +128,11 @@ public class EmployeeUpdatePanel extends JPanel {
         row2.setOpaque(false);
 
         cbGioiTinh = taoComboBox(new String[]{"Nam", "Nữ"});
-        txtNgaySinh = taoTextFieldWithPlaceholder("dd/mm/yyyy");
+        datePickerNgaySinh = taoDatePicker();
         txtSoDienThoai = taoTextFieldWithPlaceholder("Nhập số điện thoại");
 
         row2.add(taoFormItem("Giới tính", cbGioiTinh));
-        row2.add(taoFormItem("Ngày sinh", txtNgaySinh));
+        row2.add(taoFormItem("Ngày sinh", datePickerNgaySinh));
         row2.add(taoFormItem("Số điện thoại", txtSoDienThoai));
         formContainer.add(row2);
         formContainer.add(Box.createVerticalStrut(14));
@@ -145,27 +156,6 @@ public class EmployeeUpdatePanel extends JPanel {
         txtDiaChi.setPreferredSize(new Dimension(txtDiaChi.getPreferredSize().width, 68));
         row4.add(taoFormItem("Địa chỉ", txtDiaChi), BorderLayout.CENTER);
         formContainer.add(row4);
-        formContainer.add(Box.createVerticalStrut(14));
-
-        // Banner Ghi chú / Cảnh báo hợp lệ
-        JPanel pLuuY = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 12)) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(mauNenLuuY);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        pLuuY.setOpaque(false);
-
-        JLabel lblLuuY = new JLabel("• Nhân viên phải từ đủ 18 tuổi. Số điện thoại phải đúng định dạng Việt Nam 10 số và duy nhất.");
-        lblLuuY.setFont(fontGhiChu);
-        lblLuuY.setForeground(mauChuLuuY);
-        pLuuY.add(lblLuuY);
-        formContainer.add(pLuuY);
 
         add(formContainer, BorderLayout.CENTER);
 
@@ -221,16 +211,25 @@ public class EmployeeUpdatePanel extends JPanel {
         add(footerPanel, BorderLayout.SOUTH);
     }
 
-    private void napDuLieu(EmployeeManagementPanel.NhanVienItem nv) {
+    private void napDuLieu(NhanVien nv, String email) {
         if (nv == null) return;
-        txtMaNV.setText(nv.maNV);
-        txtHoTen.setText(nv.hoTen);
-        cbGioiTinh.setSelectedItem(nv.gioiTinh);
-        txtNgaySinh.setText(nv.ngaySinh);
-        txtSoDienThoai.setText(nv.soDienThoai);
-        txtEmail.setText(nv.email);
-        cbChucVu.setSelectedItem(nv.chucVu);
-        txtDiaChi.setText("12 Nguyễn Trãi, Quận 5, TP.HCM");
+        txtMaNV.setText(nv.getMaNV());
+        txtHoTen.setText(nv.getHoTen());
+        cbGioiTinh.setSelectedItem(nv.getGioiTinh());
+        LocalDate dob = nv.getNgaySinh();
+        if (dob != null) {
+            UtilDateModel model = (UtilDateModel) datePickerNgaySinh.getModel();
+            model.setDate(dob.getYear(), dob.getMonthValue() - 1, dob.getDayOfMonth());
+            model.setSelected(true);
+            datePickerNgaySinh.getJFormattedTextField().setForeground(mauChuTieuDe);
+        } else {
+            datePickerNgaySinh.getJFormattedTextField().setText("DD/MM/YYYY");
+            datePickerNgaySinh.getJFormattedTextField().setForeground(mauPlaceholder);
+        }
+        txtSoDienThoai.setText(nv.getSoDienThoai());
+        txtEmail.setText(email != null ? email : "");
+        cbChucVu.setSelectedItem(nv.getVaiTro());
+        txtDiaChi.setText(nv.getDiaChi() != null ? nv.getDiaChi() : "");
     }
 
     private JPanel taoFormItem(String labelText, JComponent field) {
@@ -395,7 +394,13 @@ public class EmployeeUpdatePanel extends JPanel {
     private void xuLyLuu() {
         String hoTen = txtHoTen.getText().trim();
         String gioiTinh = (String) cbGioiTinh.getSelectedItem();
-        String ngaySinh = txtNgaySinh.getText().trim();
+        String ngaySinh = datePickerNgaySinh.getJFormattedTextField().getText().trim();
+        if ("DD/MM/YYYY".equalsIgnoreCase(ngaySinh)) {
+            ngaySinh = "";
+        }
+        if (ngaySinh.isEmpty() && datePickerNgaySinh.getModel().getValue() instanceof Date) {
+            ngaySinh = new SimpleDateFormat("dd/MM/yyyy").format((Date) datePickerNgaySinh.getModel().getValue());
+        }
         String sdt = txtSoDienThoai.getText().trim();
         String email = txtEmail.getText().trim();
         String chucVu = (String) cbChucVu.getSelectedItem();
@@ -403,6 +408,18 @@ public class EmployeeUpdatePanel extends JPanel {
 
         if (hoTen.isEmpty() || sdt.isEmpty() || email.isEmpty() || ngaySinh.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Vui lòng nhập đầy đủ họ tên, ngày sinh, số điện thoại và email!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        if (!hoTen.matches("^[\\p{L}]{2,}(\\s+[\\p{L}]{2,})*$")) {
+            JOptionPane.showMessageDialog(this, "Họ và tên không hợp lệ! Phải có ít nhất 1 từ, mỗi từ từ 2 chữ cái trở lên.", "Lỗi họ và tên", JOptionPane.ERROR_MESSAGE);
+            txtHoTen.requestFocusInWindow();
+            return;
+        }
+
+        if (!email.matches("^[A-Za-z0-9]+([._+-][A-Za-z0-9]+)*@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$")) {
+            JOptionPane.showMessageDialog(this, "Địa chỉ email không đúng định dạng (ví dụ: ten@gmail.com)!", "Lỗi email", JOptionPane.ERROR_MESSAGE);
+            txtEmail.requestFocusInWindow();
             return;
         }
 
@@ -422,15 +439,25 @@ public class EmployeeUpdatePanel extends JPanel {
             return;
         }
 
-        nhanVienHienTai.hoTen = hoTen;
-        nhanVienHienTai.gioiTinh = gioiTinh;
-        nhanVienHienTai.ngaySinh = ngaySinh;
-        nhanVienHienTai.soDienThoai = sdt;
-        nhanVienHienTai.email = email;
-        nhanVienHienTai.chucVu = chucVu;
+        String diaChiLuu = diaChi.isEmpty()
+                ? (nhanVienHienTai.getDiaChi() != null && !nhanVienHienTai.getDiaChi().trim().isEmpty()
+                        ? nhanVienHienTai.getDiaChi()
+                        : "TP. Hồ Chí Minh")
+                : diaChi;
+        try {
+            nhanVienHienTai.setHoTen(hoTen);
+            nhanVienHienTai.setGioiTinh(gioiTinh);
+            nhanVienHienTai.setNgaySinh(dob);
+            nhanVienHienTai.setSoDienThoai(sdt);
+            nhanVienHienTai.setVaiTro(chucVu);
+            nhanVienHienTai.setDiaChi(diaChiLuu);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
 
         if (onUpdateListener != null) {
-            onUpdateListener.onUpdateSuccess(nhanVienHienTai, diaChi);
+            onUpdateListener.onUpdateSuccess(nhanVienHienTai, email);
         }
 
         Window window = SwingUtilities.getWindowAncestor(this);
@@ -452,6 +479,82 @@ public class EmployeeUpdatePanel extends JPanel {
             } catch (Exception ignored) {}
         }
         return null;
+    }
+
+    private JDatePickerImpl taoDatePicker() {
+        UtilDateModel model = new UtilDateModel();
+        Properties p = new Properties();
+        p.put("text.today", "Hôm nay");
+        p.put("text.month", "Tháng");
+        p.put("text.year", "Năm");
+
+        JDatePanelImpl datePanel = new JDatePanelImpl(model, p);
+        JDatePickerImpl picker = new JDatePickerImpl(datePanel, new DateLabelFormatter());
+        picker.setTextEditable(true);
+        picker.setPreferredSize(new Dimension(150, 42));
+        picker.setBackground(mauNenInput);
+        picker.setBorder(BorderFactory.createLineBorder(mauVienInput, 1, true));
+
+        JFormattedTextField tf = picker.getJFormattedTextField();
+        tf.setEditable(true);
+        tf.setFont(fontInput);
+        tf.setBackground(mauNenInput);
+        tf.setBorder(new EmptyBorder(0, 10, 0, 6));
+        tf.setText("DD/MM/YYYY");
+        tf.setForeground(mauPlaceholder);
+
+        tf.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusGained(java.awt.event.FocusEvent e) {
+                if ("DD/MM/YYYY".equalsIgnoreCase(tf.getText().trim())) {
+                    tf.setText("");
+                    tf.setForeground(mauChuTieuDe);
+                }
+            }
+
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) {
+                if (tf.getText().trim().isEmpty()) {
+                    tf.setText("DD/MM/YYYY");
+                    tf.setForeground(mauPlaceholder);
+                } else {
+                    tf.setForeground(mauChuTieuDe);
+                }
+            }
+        });
+
+        model.addChangeListener(e -> {
+            if (model.isSelected() && model.getValue() != null) {
+                tf.setForeground(mauChuTieuDe);
+            }
+        });
+        return picker;
+    }
+
+    private static class DateLabelFormatter extends JFormattedTextField.AbstractFormatter {
+        private final SimpleDateFormat dateFormatter = new SimpleDateFormat("dd/MM/yyyy");
+
+        @Override
+        public Object stringToValue(String text) throws ParseException {
+            if (text == null || text.trim().isEmpty()) {
+                return null;
+            }
+            return dateFormatter.parse(text.trim());
+        }
+
+        @Override
+        public String valueToString(Object value) throws ParseException {
+            if (value == null) {
+                return "";
+            }
+            if (value instanceof Calendar) {
+                return dateFormatter.format(((Calendar) value).getTime());
+            }
+            if (value instanceof Date) {
+                return dateFormatter.format((Date) value);
+            }
+            return "";
+        }
     }
 }
 
