@@ -3,14 +3,13 @@ package view;
 import app.NavigationController;
 import app.UserSession;
 import dao.Dashboard_DAO;
-
+import dao.PhieuTraHang_DAO;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -25,23 +24,26 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 
 /**
- * Màn hình Dashboard tổng quan theo mô hình Command Center 3 tầng, tự động thích ứng và phân quyền
- * theo 3 vai trò nhân sự trong UserSession: Chủ cửa hàng, Thu ngân, Chăm sóc.
+ * Màn hình Dashboard tổng quan theo mô hình Command Center 3 tầng, tự động thích ứng
+ * và phân quyền hiển thị/điều hướng theo 3 vai trò trong UserSession:
+ * Chủ cửa hàng, Thu ngân, Chăm sóc.
  *
- * Lưu ý kiến trúc 2 lớp (View <-> DAO):
- * - Hiện tại chỉ dựng giao diện, phân quyền hiển thị/điều hướng (chưa kết nối DAO/CSDL và không dùng dữ liệu mẫu).
- * - Các vị trí tính toán nghiệp vụ và đổ dữ liệu từ DAO được đánh dấu rõ bằng:
- *   "// TODO [2-LỚP / CSDL]" tại các hàm taiDuLieuDashboard(), tinhVaDoDuLieuKPI(),
- *   tinhVaDoDuLieuBieuDo(), tinhVaDoDuLieuCoCauVaTop(), doDuLieuBangLichHenChinh(), doDuLieuCanXuLyNgay().
+ * Cấu trúc tổ chức code theo mô hình 2 lớp (View <-> Dashboard_DAO):
+ * - Phần 1: Khai báo & Khởi tạo.
+ * - Phần 2: Phân quyền & Điều hướng theo vai trò.
+ * - Phần 3: Dựng khung giao diện 3 tầng.
+ * - Phần 4: Điều phối, tính toán & đổ dữ liệu từ Dashboard_DAO.
+ * - Phần 5: Hàm tính toán & định dạng dùng chung.
+ * - Phần 6: Thành phần giao diện tùy biến (Cards, Charts, Renderers).
  */
 public class DashboardPanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
-    
-    private final Dashboard_DAO dashboardDAO = new Dashboard_DAO();
-    private final DecimalFormat dfTien = new DecimalFormat("#,##0");
+    private static final int NGUONG_TON_THAP = 10;
+    private static final DateTimeFormatter FMT_NGAY_NGAN = DateTimeFormatter.ofPattern("dd/MM");
+    private static final DateTimeFormatter FMT_NGAY_DAY_DU = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-	private enum VaiTroDashboard {
+    private enum VaiTroDashboard {
         CHU_CUA_HANG("Chủ cửa hàng"),
         THU_NGAN("Thu ngân"),
         CHAM_SOC("Chăm sóc");
@@ -53,12 +55,15 @@ public class DashboardPanel extends JPanel {
         }
     }
 
+    private final Dashboard_DAO dashboardDAO = new Dashboard_DAO();
+    private final DecimalFormat dfTien = new DecimalFormat("#,##0");
+
     private NavigationController navController;
     private VaiTroDashboard vaiTroHienTai;
-    private String mocThoiGianHienTai = "Hôm nay";
+    private String mocThoiGianHienTai = "7 ngày gần nhất";
     private String tabCanXuLyHienTai = "";
 
-    // ===== Thành phần điều khiển đầu trang =====
+    // ===== Điều khiển đầu trang =====
     private JLabel lblLoiChao;
     private JLabel lblRoleBadge;
     private JLabel lblThongTinCa;
@@ -69,7 +74,7 @@ public class DashboardPanel extends JPanel {
     // ===== Tầng 1: 4 thẻ KPI =====
     private final List<KpiCard> kpiCards = new ArrayList<>();
 
-    // ===== Tầng 2: Biểu đồ (Trái 65%) + Cơ cấu & Top (Phải 35%) =====
+    // ===== Tầng 2: Biểu đồ (65%) + Cơ cấu & Top (35%) =====
     private JLabel lblChartTitle;
     private JLabel lblChartSubtitle;
     private JPanel pnlChartLegend;
@@ -79,7 +84,7 @@ public class DashboardPanel extends JPanel {
     private JLabel lblBreakdownSubtitle;
     private JPanel pnlBreakdownBody;
 
-    // ===== Tầng 3: Bảng tác nghiệp (Trái 55%) + Cần xử lý ngay (Phải 45%) =====
+    // ===== Tầng 3: Bảng chính (55%) + Cần xử lý ngay (45%) =====
     private JLabel lblTableTitle;
     private JLabel lblTableSubtitle;
     private JLabel lblXemTatCa;
@@ -93,11 +98,15 @@ public class DashboardPanel extends JPanel {
     private JPanel pnlAlertList;
     private final Map<String, JButton> alertTabButtons = new LinkedHashMap<>();
 
+    // =========================================================================
+    // PHẦN 1: KHỞI TẠO PANEL
+    // =========================================================================
+
+    /** Khởi tạo toàn bộ bố cục Dashboard, xác định vai trò từ phiên đăng nhập và nạp dữ liệu lần đầu. */
     public DashboardPanel() {
         setLayout(new BorderLayout());
         setBackground(AppTheme.MAIN_BG);
 
-        // Xác định vai trò từ phiên đăng nhập (UserSession) trước khi dựng giao diện
         this.vaiTroHienTai = xacDinhVaiTroHienTai();
 
         JPanel noiDungChinh = new JPanel();
@@ -120,23 +129,23 @@ public class DashboardPanel extends JPanel {
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         add(scrollPane, BorderLayout.CENTER);
 
-        // Áp dụng phân quyền UI và đổ dữ liệu giao diện mẫu ban đầu
         apDungPhanQuyenTheoVaiTro();
         taiDuLieuDashboard();
     }
 
+    /** Gắn bộ điều hướng dùng cho các nút tác vụ nhanh và thẻ KPI. */
     public void setNavigationController(NavigationController navController) {
         this.navController = navController;
     }
 
     // =========================================================================
-    // 1. PHÂN QUYỀN THEO VAI TRÒ (UserSession)
+    // PHẦN 2: PHÂN QUYỀN & ĐIỀU HƯỚNG THEO VAI TRÒ
     // =========================================================================
 
+    /** Đọc vai trò hiện tại từ UserSession (mặc định Chủ cửa hàng nếu chạy xem trước không qua LoginFrame). */
     private VaiTroDashboard xacDinhVaiTroHienTai() {
         UserSession session = UserSession.getInstance();
         if (!session.isLoggedIn()) {
-            // Mặc định xem trước dạng Chủ cửa hàng nếu chạy trực tiếp panel không qua LoginFrame
             return VaiTroDashboard.CHU_CUA_HANG;
         }
         if (session.laChuCuaHang()) {
@@ -151,9 +160,7 @@ public class DashboardPanel extends JPanel {
         return VaiTroDashboard.THU_NGAN;
     }
 
-    /**
-     * Đồng bộ lại vai trò & làm mới giao diện (gọi khi cần cập nhật lại theo UserSession).
-     */
+    /** Đồng bộ lại vai trò từ UserSession và tải lại toàn bộ Dashboard. */
     public void capNhatTheoPhienDangNhap() {
         this.vaiTroHienTai = xacDinhVaiTroHienTai();
         apDungPhanQuyenTheoVaiTro();
@@ -161,21 +168,17 @@ public class DashboardPanel extends JPanel {
     }
 
     /**
-     * Phân quyền hiển thị các thành phần trên Dashboard theo từng vai trò:
-     * - Chủ cửa hàng: Toàn quyền doanh thu thuần, lịch hẹn, tồn kho, duyệt trả hàng.
-     * - Thu ngân: Tập trung POS, lịch hẹn chờ thu tiền, hóa đơn trong ca; ẩn cảnh báo kho quản trị & nút duyệt trả.
-     * - Chăm sóc: Tập trung lịch hẹn được phân công & hồ sơ chăm sóc; ẩn hoàn toàn số liệu doanh thu/tài chính.
+     * Cấu hình tiêu đề, nút tác vụ nhanh, tiêu đề biểu đồ/bảng và các tab cảnh báo phù hợp từng vai trò.
      */
     private void apDungPhanQuyenTheoVaiTro() {
         String tenNguoiDung = UserSession.getInstance().isLoggedIn()
                 ? UserSession.getInstance().getTenNguoiDung()
                 : "Quản trị viên (Xem trước)";
-        String ngayHomNay = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String ngayHomNay = LocalDate.now().format(FMT_NGAY_DAY_DU);
 
         lblLoiChao.setText("Xin chào, " + tenNguoiDung);
         lblRoleBadge.setText(vaiTroHienTai.tenHienThi);
 
-        // Màu badge vai trò + cấu hình Quick Actions & Tab theo quyền
         pnlQuickActions.removeAll();
         pnlAlertTabs.removeAll();
         alertTabButtons.clear();
@@ -194,12 +197,12 @@ public class DashboardPanel extends JPanel {
             lblBreakdownTitle.setText("Cơ cấu & Top nổi bật");
             lblBreakdownSubtitle.setText("Tỷ trọng nguồn thu và mặt hàng/dịch vụ dẫn đầu");
 
-            lblTableTitle.setText("Lịch hẹn hôm nay");
+            lblTableTitle.setText("Lịch hẹn trong kỳ");
             lblTableSubtitle.setText("Theo dõi tiến độ chăm sóc & chuyển thanh toán POS");
             manHinhXemTatCa = "APPOINTMENTS";
 
             lblAlertTitle.setText("Cần xử lý ngay");
-            lblAlertSubtitle.setText("Cảnh báo tồn kho, phiếu trả chờ duyệt & hóa đơn mới");
+            lblAlertSubtitle.setText("Cảnh báo tồn kho, phiếu trả chờ xác nhận & hóa đơn mới");
             themTabCanXuLy("STOCK", "Sắp hết hàng");
             themTabCanXuLy("RETURNS", "Trả hàng chờ duyệt");
             themTabCanXuLy("INVOICES", "Hóa đơn mới");
@@ -214,13 +217,13 @@ public class DashboardPanel extends JPanel {
             pnlQuickActions.add(taoNutTacVuNhanh("+ Tạo phiếu trả hàng", Color.WHITE, AppTheme.SIDEBAR_BG, "RETURNS"));
             pnlQuickActions.add(taoNutTacVuNhanh("Tra cứu hóa đơn", Color.WHITE, AppTheme.SIDEBAR_BG, "INVOICES"));
 
-            lblChartTitle.setText("Lưu lượng giao dịch theo khung giờ");
+            lblChartTitle.setText("Lưu lượng giao dịch theo mốc");
             lblChartSubtitle.setText("Doanh thu quầy thu ngân (Sản phẩm vs Dịch vụ) • Đơn vị: triệu VNĐ");
             lblBreakdownTitle.setText("Phương thức thanh toán & Đơn gần nhất");
             lblBreakdownSubtitle.setText("Đối soát Tiền mặt vs Chuyển khoản PayOS QR");
 
-            lblTableTitle.setText("Lịch hẹn đã xong chờ thu tiền");
-            lblTableSubtitle.setText("Bấm \"Xem tất cả\" hoặc mở POS để thanh toán dịch vụ");
+            lblTableTitle.setText("Lịch hẹn hoàn thành & Thu tiền dịch vụ");
+            lblTableSubtitle.setText("Ưu tiên các lịch đã chăm sóc xong nhưng chưa thanh toán");
             manHinhXemTatCa = "BANHANG";
 
             lblAlertTitle.setText("Hoạt động quầy thu ngân");
@@ -229,7 +232,7 @@ public class DashboardPanel extends JPanel {
             themTabCanXuLy("RETURNS_CASHIER", "Phiếu trả của quầy");
             tabCanXuLyHienTai = "INVOICES";
 
-        } else { // CHAM_SOC
+        } else {
             lblRoleBadge.setBackground(AppTheme.STATUS_SUCCESS_BG);
             lblRoleBadge.setForeground(AppTheme.STATUS_SUCCESS);
             lblThongTinCa.setText("Hôm nay " + ngayHomNay + " • Lịch hẹn chăm sóc thú cưng (ẩn dữ liệu tài chính)");
@@ -239,11 +242,11 @@ public class DashboardPanel extends JPanel {
             pnlQuickActions.add(taoNutTacVuNhanh("Danh sách thú cưng", Color.WHITE, AppTheme.SIDEBAR_BG, "PETS"));
 
             lblChartTitle.setText("Số ca chăm sóc theo ngày");
-            lblChartSubtitle.setText("Khối lượng lượt thú cưng đã phục vụ • Đơn vị: lượt");
+            lblChartSubtitle.setText("Khối lượng lượt thú cưng phục vụ trong kỳ • Đơn vị: lượt");
             lblBreakdownTitle.setText("Phân loại thú cưng & Dịch vụ nổi bật");
             lblBreakdownSubtitle.setText("Tỷ lệ Chó / Mèo và dịch vụ thực hiện nhiều nhất");
 
-            lblTableTitle.setText("Lịch hẹn được phân công hôm nay");
+            lblTableTitle.setText("Lịch hẹn được phân công");
             lblTableSubtitle.setText("Theo dõi giờ hẹn, lưu ý thú cưng và cập nhật trạng thái");
             manHinhXemTatCa = "APPOINTMENTS";
 
@@ -260,9 +263,7 @@ public class DashboardPanel extends JPanel {
         pnlAlertTabs.repaint();
     }
 
-    /**
-     * Kiểm tra quyền điều hướng nhanh ngay tại tầng giao diện trước khi gọi NavigationController.
-     */
+    /** Kiểm tra quyền truy cập trước khi điều hướng sang màn hình đích qua NavigationController. */
     private void dieuHuongCoQuyen(String screenCode) {
         if ("STAT_INVENTORY".equals(screenCode) && vaiTroHienTai != VaiTroDashboard.CHU_CUA_HANG) {
             JOptionPane.showMessageDialog(this,
@@ -279,17 +280,14 @@ public class DashboardPanel extends JPanel {
         }
         if (navController != null) {
             navController.switchScreen(screenCode);
-        } else {
-            JOptionPane.showMessageDialog(this,
-                    "Chuyển tới màn hình: " + screenCode + " (chưa gắn NavigationController).",
-                    "Thông báo điều hướng", JOptionPane.INFORMATION_MESSAGE);
         }
     }
 
     // =========================================================================
-    // 2. XÂY DỰNG KHUNG GIAO DIỆN (CHỈ UI — KHÔNG GỌI CSDL)
+    // PHẦN 3: DỰNG KHUNG GIAO DIỆN 3 TẦNG
     // =========================================================================
 
+    /** Tạo thanh đầu trang gồm lời chào, badge vai trò, bộ lọc kỳ dữ liệu và các nút Quick Actions. */
     private JPanel taoThanhDieuKhienTren() {
         RoundedCard card = new RoundedCard(16, Color.WHITE, AppTheme.BORDER);
         card.setLayout(new BorderLayout(16, 12));
@@ -297,7 +295,6 @@ public class DashboardPanel extends JPanel {
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
 
-        // Bên trái: Lời chào + Badge vai trò + Mô tả ca
         JPanel leftBox = new JPanel();
         leftBox.setOpaque(false);
         leftBox.setLayout(new BoxLayout(leftBox, BoxLayout.Y_AXIS));
@@ -327,7 +324,6 @@ public class DashboardPanel extends JPanel {
         leftBox.add(rowTitle);
         leftBox.add(lblThongTinCa);
 
-        // Bên phải: Bộ lọc mốc thời gian + Làm mới + Quick Actions
         JPanel rightBox = new JPanel();
         rightBox.setOpaque(false);
         rightBox.setLayout(new BoxLayout(rightBox, BoxLayout.Y_AXIS));
@@ -367,6 +363,7 @@ public class DashboardPanel extends JPanel {
         return card;
     }
 
+    /** Tạo hàng Tầng 1 gồm 4 thẻ KPI nằm ngang. */
     private JPanel taoHangKpiCards() {
         JPanel grid = new JPanel(new GridLayout(1, 4, 14, 0));
         grid.setOpaque(false);
@@ -383,6 +380,7 @@ public class DashboardPanel extends JPanel {
         return grid;
     }
 
+    /** Tạo hàng Tầng 2 gồm biểu đồ cột xếp chồng (65%) và khối cơ cấu/top (35%). */
     private JPanel taoHangPhanTichTrucQuan() {
         JPanel row = new JPanel(new GridBagLayout());
         row.setOpaque(false);
@@ -390,7 +388,6 @@ public class DashboardPanel extends JPanel {
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 315));
         row.setPreferredSize(new Dimension(0, 315));
 
-        // Trái 65%: Biểu đồ cột xếp chồng
         RoundedCard chartCard = new RoundedCard(16, Color.WHITE, AppTheme.BORDER);
         chartCard.setLayout(new BorderLayout(0, 10));
         chartCard.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -424,7 +421,6 @@ public class DashboardPanel extends JPanel {
         chartCard.add(chartHeader, BorderLayout.NORTH);
         chartCard.add(chartPanel, BorderLayout.CENTER);
 
-        // Phải 35%: Cơ cấu & Top nổi bật
         RoundedCard breakdownCard = new RoundedCard(16, Color.WHITE, AppTheme.BORDER);
         breakdownCard.setLayout(new BorderLayout(0, 12));
         breakdownCard.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -470,14 +466,14 @@ public class DashboardPanel extends JPanel {
         return row;
     }
 
+    /** Tạo hàng Tầng 3 gồm bảng tác nghiệp (56%) và danh sách nhắc việc/cảnh báo (44%). */
     private JPanel taoHangTacNghiepTrucTiep() {
         JPanel row = new JPanel(new GridBagLayout());
         row.setOpaque(false);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 325));
-        row.setPreferredSize(new Dimension(0, 325));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 330));
+        row.setPreferredSize(new Dimension(0, 330));
 
-        // Trái 55%: Bảng lịch hẹn / tác nghiệp chính
         RoundedCard tableCard = new RoundedCard(16, Color.WHITE, AppTheme.BORDER);
         tableCard.setLayout(new BorderLayout(0, 10));
         tableCard.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -544,7 +540,6 @@ public class DashboardPanel extends JPanel {
         tableCard.add(tblHeader, BorderLayout.NORTH);
         tableCard.add(tblScroll, BorderLayout.CENTER);
 
-        // Phải 45%: Khối Cần xử lý ngay (chứa các tab theo vai trò)
         RoundedCard alertCard = new RoundedCard(16, Color.WHITE, AppTheme.BORDER);
         alertCard.setLayout(new BorderLayout(0, 10));
         alertCard.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -605,17 +600,11 @@ public class DashboardPanel extends JPanel {
     }
 
     // =========================================================================
-    // 3. CÁC HÀM TÍNH TOÁN & ĐỔ DỮ LIỆU (MÔ HÌNH 2 LỚP — XỬ LÝ TẠI VIEW)
+    // PHẦN 4: ĐIỀU PHỐI, TÍNH TOÁN & ĐỔ DỮ LIỆU (MÔ HÌNH 2 LỚP)
     // =========================================================================
 
     /**
-     * Hàm điều phối trung tâm khi mở Dashboard, đổi bộ lọc thời gian hoặc bấm "Làm mới".
-     *
-     * TODO [2-LỚP / CSDL]:
-     * 1. Quy đổi `mocThoiGianHienTai` ("Hôm nay" | "7 ngày gần nhất" | "Tháng này") thành `tuNgay`, `denNgay`
-     *    và kỳ trước tương ứng (`tuNgayKyTruoc`, `denNgayKyTruoc`) để tính % tăng trưởng.
-     * 2. Gọi tuần tự 5 hàm con bên dưới để truy vấn DAO, tính toán chỉ số và cập nhật UI.
-     * 3. Nếu cần tránh đơ giao diện khi query SQL Server, cân nhắc bọc phần gọi DAO trong SwingWorker.
+     * Hàm điều phối trung tâm: quy đổi kỳ lọc thành khoảng ngày và nạp lại toàn bộ 3 tầng Dashboard.
      */
     public void taiDuLieuDashboard() {
         LocalDate denNgay = LocalDate.now();
@@ -635,213 +624,615 @@ public class DashboardPanel extends JPanel {
         doDuLieuCanXuLyNgay();
     }
 
-    /**
-     * Tính toán và đổ dữ liệu vào 4 thẻ KPI theo vai trò.
-     *
-     * TODO [2-LỚP / CSDL]:
-     * - Với CHỦ CỬA HÀNG:
-     *   + Card 1 (Doanh thu thuần): dùng ThongKe_DAO.getThongKeDoanhThu(tuNgay, denNgay)
-     *     tổng hợp `thanhTien` (đã trừ PhieuTraHang trạng thái "Đã hoàn tất"), so sánh với kỳ trước -> tính % tăng/giảm.
-     *   + Card 2 (Lịch hẹn hôm nay): dùng LichHen_DAO.getAllLichHen() lọc ngày hôm nay, đếm theo trạng thái
-     *     ("Đã đặt", "Đang thực hiện", "Hoàn thành") để hiển thị sub-status.
-     *   + Card 3 (Cảnh báo tồn kho): dùng ThongKe_DAO.getBaoCaoTonKho() đếm sản phẩm có `soLuongTon <= 10`.
-     *   + Card 4 (Trả hàng chờ duyệt): dùng PhieuTraHang_DAO đếm phiếu `trangThai = "Chờ duyệt"` và tổng tiền ước hoàn.
-     * - Với THU NGÂN:
-     *   + Card 1: HoaDon_DAO.locHoaDon(...) đếm tổng hóa đơn kỳ này + tách Tiền mặt / Chuyển khoản PayOS.
-     *   + Card 2: LichHen_DAO + ChiTietLichHen đếm lịch `Hoàn thành` nhưng `trangThaiThanhToan = false`.
-     *   + Card 3: Tổng `HoaDon.tongTien` lọc theo `maNV` của `UserSession.getInstance().getNhanVien()`.
-     *   + Card 4: Số phiếu trả hàng đã lập trong ngày của quầy.
-     * - Với CHĂM SÓC (ẨN TOÀN BỘ TÀI CHÍNH):
-     *   + Card 1: LichHen_DAO lọc `ngayGioHen` hôm nay và `maNV` hiện tại, tách xong / đang làm / chờ.
-     *   + Card 2: Lịch hẹn sắp tới giờ gần nhất trong ngày.
-     *   + Card 3: Đếm lịch hẹn `Hoàn thành` nhưng chưa có bản ghi tương ứng trong bảng `LichSuChamSoc`.
-     *   + Card 4: Tỷ lệ hoàn thành = (Số lịch Hoàn thành / Tổng lịch khác Đã hủy) * 100%.
-     */
+    // --- 4.1. Tầng 1: KPI Cards (tách riêng từng vai trò cho gọn) ---
+
+    /** Rẽ nhánh nạp 4 thẻ KPI đúng theo vai trò đang đăng nhập. */
     private void tinhVaDoDuLieuKPI(LocalDate tuNgay, LocalDate denNgay) {
-    	//Quản lý
-    	LocalDate[] kyTruocRange = tinhKhoangNgayKyTruoc(tuNgay, denNgay);
-    	BigDecimal doanhThuKyNay = BigDecimal.ZERO;
-    	BigDecimal doanhThuKyTruoc = BigDecimal.ZERO;
-    	String ghiChuMeta = tuNgay + " -> " + denNgay;
-    	doanhThuKyNay = dashboardDAO.getDoanhThuThuan(tuNgay, denNgay, null);
-		doanhThuKyTruoc = dashboardDAO.getDoanhThuThuan(kyTruocRange[0], kyTruocRange[1], null);
-		String giaTriHienThi = dfTien.format(doanhThuKyNay)+" đ";
-		String trendTxt = taoChuoiTangTruong(doanhThuKyNay, doanhThuKyTruoc);
-		boolean tangTruong = doanhThuKyNay.compareTo(doanhThuKyTruoc)>=0;
-		String tieuDeCard1 = "Hôm nay".equals(mocThoiGianHienTai) ? "Doanh thu thuần hôm nay":("Doanh thu thuần (" +("Tháng này".equals(mocThoiGianHienTai) ? "tháng này":"7 ngày")+")");
-    	
-		//Thu ngân
-		String maNV = (UserSession.getInstance().getNhanVien() != null) ? UserSession.getInstance().getNhanVien().getMaNV() : null;
-		BigDecimal doanhThuCa = BigDecimal.ZERO;
-		BigDecimal doanhThuCaTruoc = BigDecimal.ZERO;
-		String metaCa = (maNV != null) ? "Nhân viên: "+maNV : "Chưa xác định!";
-		if(maNV!=null) {
-			doanhThuCa = dashboardDAO.getDoanhThuThuan(tuNgay, denNgay, maNV);
-			doanhThuCaTruoc = dashboardDAO.getDoanhThuThuan(kyTruocRange[0], kyTruocRange[1], maNV);
-		}
-		
-		//NV chăm sóc
-		
+        LocalDate[] kyTruocRange = tinhKhoangNgayKyTruoc(tuNgay, denNgay);
+        String maNV = layMaNhanVienHienTai();
+
         if (vaiTroHienTai == VaiTroDashboard.CHU_CUA_HANG) {
-        	 kpiCards.get(0).capNhat(tieuDeCard1, giaTriHienThi, trendTxt, tangTruong, ghiChuMeta, AppTheme.SIDEBAR_BG, "STAT_REVENUE");
-            if ("Hôm nay".equals(mocThoiGianHienTai)) {
-               
-                kpiCards.get(1).capNhat("Lịch hẹn hôm nay", "0 lịch", "Chờ: 0 | Làm: 0 | Xong: 0", true, "Lịch trong ngày", AppTheme.STATUS_INFO, "APPOINTMENTS");
-                kpiCards.get(2).capNhat("Cảnh báo tồn kho", "0 SP", "Ngưỡng cảnh báo: tồn <= 10", true, "Báo cáo tồn kho", AppTheme.STATUS_DANGER, "STAT_INVENTORY");
-                kpiCards.get(3).capNhat("Trả hàng chờ duyệt", "0 phiếu", "Tổng ước hoàn: 0 đ", true, "Phiếu trả hàng", AppTheme.PRIMARY, "RETURNS");
-            } else {
-                String nhanKy = "Tháng này".equals(mocThoiGianHienTai) ? "tháng này" : "7 ngày";	
-                kpiCards.get(1).capNhat("Lượt lịch hẹn (" + nhanKy + ")", "0 lịch", "Tỷ lệ hoàn thành: --%", true, "Tổng lịch hẹn", AppTheme.STATUS_INFO, "APPOINTMENTS");
-                kpiCards.get(2).capNhat("Cảnh báo tồn kho", "0 SP", "Sản phẩm có tồn <= 10", true, "Báo cáo tồn kho", AppTheme.STATUS_DANGER, "STAT_INVENTORY");
-                kpiCards.get(3).capNhat("Phiếu trả chờ duyệt", "0 phiếu", "Tỷ lệ trả hàng: --%", true, "Phiếu trả hàng", AppTheme.PRIMARY, "RETURNS");
-            }
+            doKpiChuCuaHang(tuNgay, denNgay, kyTruocRange);
         } else if (vaiTroHienTai == VaiTroDashboard.THU_NGAN) {
-            kpiCards.get(0).capNhat("Hóa đơn đã lập (" + mocThoiGianHienTai + ")", "0 hóa đơn", "Tiền mặt: 0 | PayOS: 0", true, "Tra cứu hóa đơn", AppTheme.SIDEBAR_BG, "INVOICES");
-            kpiCards.get(1).capNhat("Dịch vụ chờ thanh toán", "0 lịch hẹn", "Tổng chờ thu: 0 đ", true, "Mở quầy POS", AppTheme.PRIMARY, "BANHANG");
-            kpiCards.get(2).capNhat("Doanh thu ca của tôi", dfTien.format(doanhThuCa)+ " đ", taoChuoiTangTruong(doanhThuCa, doanhThuCaTruoc), doanhThuCa.compareTo(doanhThuCaTruoc)>=0, metaCa, AppTheme.STATUS_SUCCESS, "INVOICES");
-            kpiCards.get(3).capNhat("Phiếu trả hàng đã lập", "0 phiếu", "Chờ duyệt / hoàn tiền", true, "Phiếu trả hàng", AppTheme.STATUS_INFO, "RETURNS");
+            doKpiThuNgan(tuNgay, denNgay, kyTruocRange, maNV);
         } else {
-            kpiCards.get(0).capNhat("Lịch được giao (" + mocThoiGianHienTai + ")", "0 lịch", "Xong: 0 | Làm: 0 | Chờ: 0", true, "Theo nhân viên trực", AppTheme.SIDEBAR_BG, "APPOINTMENTS");
-            kpiCards.get(1).capNhat("Lịch sắp tới giờ", "Chưa có lịch", "Lịch hẹn kế tiếp", true, "Xem lịch hẹn", AppTheme.PRIMARY, "APPOINTMENTS");
-            kpiCards.get(2).capNhat("Chưa ghi Lịch sử chăm sóc", "0 hồ sơ", "Lịch hoàn thành cần ghi", true, "Lịch sử chăm sóc", AppTheme.STATUS_DANGER, "HISTORY");
-            kpiCards.get(3).capNhat("Tỷ lệ hoàn thành", "-- %", "Không tính lịch đã hủy", true, "Hiệu suất chăm sóc", AppTheme.STATUS_SUCCESS, "APPOINTMENTS");
+            doKpiChamSoc(tuNgay, denNgay, maNV);
         }
     }
-    
-    private LocalDate[] tinhKhoangNgayKyTruoc(LocalDate tuNgay, LocalDate denNgay) {
-    	if("Hôm nay".equals(mocThoiGianHienTai)) {
-    		LocalDate homQua = denNgay.minusDays(1);
-    		return new LocalDate[] {homQua, homQua};
-    	}else if("Tháng này".equals(mocThoiGianHienTai)) {
-    		return new LocalDate[] {tuNgay.minusMonths(1), denNgay.minusMonths(1)};
-    	}else {
-    		return new LocalDate[] {tuNgay.minusDays(7), denNgay.minusDays(1)};
-    	}
-    }
-    
-    private String taoChuoiTangTruong(BigDecimal kyNay, BigDecimal kyTruoc) {
-    	if(kyTruoc.compareTo(BigDecimal.ZERO)<=0) {
-    		return kyNay.compareTo(BigDecimal.ZERO)>0 ? "Mới phát sinh kỳ này":"0% so với kỳ trước";
-    	}
-    	BigDecimal phanTram = kyNay.subtract(kyTruoc).multiply(BigDecimal.valueOf(100)).divide(kyTruoc, 1, RoundingMode.HALF_UP);
-    	String dau = phanTram.compareTo(BigDecimal.ZERO) >= 0 ? "+":"";
-    	return dau + phanTram.toPlainString()+ "% so với kỳ trước";
+
+    /** Nạp 4 KPI cho Chủ cửa hàng: Doanh thu thuần, Lịch hẹn, Cảnh báo tồn kho, Trả hàng chờ xác nhận. */
+    private void doKpiChuCuaHang(LocalDate tuNgay, LocalDate denNgay, LocalDate[] kyTruocRange) {
+        // Card 1: Doanh thu thuần toàn shop + % so với kỳ trước
+        BigDecimal doanhThuKyNay = dashboardDAO.getDoanhThuThuan(tuNgay, denNgay, null);
+        BigDecimal doanhThuKyTruoc = dashboardDAO.getDoanhThuThuan(kyTruocRange[0], kyTruocRange[1], null);
+        String tieuDeCard1 = "Hôm nay".equals(mocThoiGianHienTai)
+                ? "Doanh thu thuần hôm nay"
+                : ("Doanh thu thuần (" + ("Tháng này".equals(mocThoiGianHienTai) ? "tháng này" : "7 ngày") + ")");
+
+        kpiCards.get(0).capNhat(
+                tieuDeCard1,
+                formatTien(doanhThuKyNay),
+                taoChuoiTangTruong(doanhThuKyNay, doanhThuKyTruoc),
+                doanhThuKyNay.compareTo(doanhThuKyTruoc) >= 0,
+                tuNgay.format(FMT_NGAY_NGAN) + " -> " + denNgay.format(FMT_NGAY_NGAN),
+                AppTheme.SIDEBAR_BG,
+                "STAT_REVENUE"
+        );
+
+        // Card 2: Thống kê lịch hẹn theo trạng thái
+        Map<String, Integer> mapLH = dashboardDAO.getThongKeLichHenTheoTrangThai(tuNgay, denNgay, null);
+        int cho = mapLH.get("Đã đặt");
+        int dangLam = mapLH.get("Đang thực hiện");
+        int xong = mapLH.get("Hoàn thành");
+        int huy = mapLH.get("Đã hủy");
+        int tongLH = cho + dangLam + xong + huy;
+
+        if ("Hôm nay".equals(mocThoiGianHienTai)) {
+            kpiCards.get(1).capNhat(
+                    "Lịch hẹn hôm nay",
+                    tongLH + " lịch",
+                    "Chờ: " + cho + " | Làm: " + dangLam + " | Xong: " + xong,
+                    true,
+                    "Đã hủy: " + huy + " lịch",
+                    AppTheme.STATUS_INFO,
+                    "APPOINTMENTS"
+            );
+        } else {
+            String nhanKy = "Tháng này".equals(mocThoiGianHienTai) ? "tháng này" : "7 ngày";
+            kpiCards.get(1).capNhat(
+                    "Lượt lịch hẹn (" + nhanKy + ")",
+                    tongLH + " lịch",
+                    "Tỷ lệ hoàn thành: " + tinhChuoiTyLeHoanThanh(cho, dangLam, xong),
+                    true,
+                    "Xong: " + xong + " | Hủy: " + huy,
+                    AppTheme.STATUS_INFO,
+                    "APPOINTMENTS"
+            );
+        }
+
+        // Card 3: Cảnh báo sản phẩm sắp hết hàng (<= 10)
+        int soSPTonThap = dashboardDAO.demSanPhamTonThap(NGUONG_TON_THAP);
+        kpiCards.get(2).capNhat(
+                "Cảnh báo tồn kho",
+                soSPTonThap + " sản phẩm",
+                soSPTonThap > 0 ? "Cần kiểm tra nhập hàng" : "Tồn kho ổn định",
+                soSPTonThap == 0,
+                "Ngưỡng tồn <= " + NGUONG_TON_THAP,
+                AppTheme.STATUS_DANGER,
+                "STAT_INVENTORY"
+        );
+
+        // Card 4: Phiếu trả hàng đang ở trạng thái "Chờ xác nhận"
+        Object[] traChoDuyet = dashboardDAO.getTongQuanPhieuTra(PhieuTraHang_DAO.CHUO_XAC_NHAN, null, null, null);
+        int soPhieuCho = (int) traChoDuyet[0];
+        BigDecimal tongTienDuKien = (BigDecimal) traChoDuyet[1];
+        kpiCards.get(3).capNhat(
+                "Trả hàng chờ duyệt",
+                soPhieuCho + " phiếu",
+                "Ước hoàn: " + formatTien(tongTienDuKien),
+                soPhieuCho == 0,
+                "Click mở Phiếu trả hàng",
+                AppTheme.PRIMARY,
+                "RETURNS"
+        );
     }
 
-    /**
-     * Tính toán và vẽ dữ liệu lên biểu đồ cột xếp chồng ở tầng 2.
-     *
-     * TODO [2-LỚP / CSDL]:
-     * - CHỦ CỬA HÀNG: Gom nhóm theo ngày (7 ngày gần nhất / các ngày trong tháng / các khung giờ nếu "Hôm nay"):
-     *   + Chuỗi 1 (`giaTriSanPham`): Tổng `ChiTietHoaDon_SanPham.thanhTien` - tiền trả sản phẩm hoàn tất.
-     *   + Chuỗi 2 (`giaTriDichVu`): Tổng `ChiTietHoaDon_DichVu.donGia`.
-     * - THU NGÂN: Gom nhóm giao dịch trong ca theo khung giờ (8-10h, 10-12h, ..., 20-21h) lọc theo `maNV`.
-     * - CHĂM SÓC: Chỉ truyền chuỗi 1 (`soCaChamSoc`) từ `LichHen_DAO` theo ngày trong tuần/tháng, để chuỗi 2 = 0.
-     */
+    /** Nạp 4 KPI cho Thu ngân: Hóa đơn đã lập, Dịch vụ chờ thu tiền, Doanh thu ca, Phiếu trả đã lập. */
+    private void doKpiThuNgan(LocalDate tuNgay, LocalDate denNgay, LocalDate[] kyTruocRange, String maNV) {
+        // Card 1: Số lượng hóa đơn trong kỳ (lọc theo maNV)
+        Object[] tkHD = (maNV != null)
+                ? dashboardDAO.getThongKeHoaDonThuNgan(tuNgay, denNgay, maNV)
+                : new Object[]{0, 0, 0, BigDecimal.ZERO};
+        int tongHD = (int) tkHD[0];
+        int soTienMat = (int) tkHD[1];
+        int soCK = (int) tkHD[2];
+
+        kpiCards.get(0).capNhat(
+                "Hóa đơn đã lập (" + mocThoiGianHienTai + ")",
+                tongHD + " hóa đơn",
+                "Tiền mặt: " + soTienMat + " | PayOS: " + soCK,
+                true,
+                maNV != null ? "NV: " + maNV : "Chưa xác định NV",
+                AppTheme.SIDEBAR_BG,
+                "INVOICES"
+        );
+
+        // Card 2: Dịch vụ đã chăm sóc xong nhưng chưa thanh toán tại quầy
+        Object[] choThu = dashboardDAO.getDichVuChoThanhToan();
+        int soLHChoThu = (int) choThu[0];
+        BigDecimal tongChoThu = (BigDecimal) choThu[1];
+        kpiCards.get(1).capNhat(
+                "Dịch vụ chờ thanh toán",
+                soLHChoThu + " lịch hẹn",
+                "Tổng chờ thu: " + formatTien(tongChoThu),
+                soLHChoThu == 0,
+                "Click để mở quầy POS",
+                AppTheme.PRIMARY,
+                "BANHANG"
+        );
+
+        // Card 3: Doanh thu thuần cá nhân trong kỳ
+        BigDecimal doanhThuCa = BigDecimal.ZERO;
+        BigDecimal doanhThuCaTruoc = BigDecimal.ZERO;
+        if (maNV != null) {
+            doanhThuCa = dashboardDAO.getDoanhThuThuan(tuNgay, denNgay, maNV);
+            doanhThuCaTruoc = dashboardDAO.getDoanhThuThuan(kyTruocRange[0], kyTruocRange[1], maNV);
+        }
+        kpiCards.get(2).capNhat(
+                "Doanh thu ca của tôi",
+                formatTien(doanhThuCa),
+                taoChuoiTangTruong(doanhThuCa, doanhThuCaTruoc),
+                doanhThuCa.compareTo(doanhThuCaTruoc) >= 0,
+                maNV != null ? "NV: " + maNV : "Chưa xác định NV",
+                AppTheme.STATUS_SUCCESS,
+                "INVOICES"
+        );
+
+        // Card 4: Phiếu trả hàng do thu ngân lập trong kỳ
+        Object[] tkTra = (maNV != null)
+                ? dashboardDAO.getTongQuanPhieuTra(null, tuNgay, denNgay, maNV)
+                : new Object[]{0, BigDecimal.ZERO};
+        int soPhieuTra = (int) tkTra[0];
+        BigDecimal tienTraDuKien = (BigDecimal) tkTra[1];
+        kpiCards.get(3).capNhat(
+                "Phiếu trả hàng đã lập",
+                soPhieuTra + " phiếu",
+                "Giá trị dự kiến: " + formatTien(tienTraDuKien),
+                true,
+                "Theo dõi hoàn tiền",
+                AppTheme.STATUS_INFO,
+                "RETURNS"
+        );
+    }
+
+    /** Nạp 4 KPI cho nhân viên Chăm sóc (ẩn hoàn toàn dữ liệu tiền tệ/tài chính). */
+    private void doKpiChamSoc(LocalDate tuNgay, LocalDate denNgay, String maNV) {
+        Map<String, Integer> mapLH = (maNV != null)
+                ? dashboardDAO.getThongKeLichHenTheoTrangThai(tuNgay, denNgay, maNV)
+                : Map.of("Đã đặt", 0, "Đang thực hiện", 0, "Hoàn thành", 0, "Đã hủy", 0);
+
+        int cho = mapLH.get("Đã đặt");
+        int dangLam = mapLH.get("Đang thực hiện");
+        int xong = mapLH.get("Hoàn thành");
+        int huy = mapLH.get("Đã hủy");
+        int tongGiao = cho + dangLam + xong + huy;
+        int tongKhacHuy = cho + dangLam + xong;
+        String metaNV = (maNV != null) ? "NV: " + maNV : "Chưa xác định NV";
+
+        // Card 1: Tổng lịch được phân công
+        kpiCards.get(0).capNhat(
+                "Lịch được giao (" + mocThoiGianHienTai + ")",
+                tongGiao + " lịch",
+                "Xong: " + xong + " | Làm: " + dangLam + " | Chờ: " + cho,
+                true,
+                metaNV,
+                AppTheme.SIDEBAR_BG,
+                "APPOINTMENTS"
+        );
+
+        // Card 2: Lịch hẹn kế tiếp sắp tới giờ
+        String[] sapToi = (maNV != null) ? dashboardDAO.getLichSapToiGanNhat(maNV) : null;
+        if (sapToi != null) {
+            kpiCards.get(1).capNhat(
+                    "Lịch sắp tới giờ",
+                    sapToi[0] + " • " + sapToi[1],
+                    "Khách: " + sapToi[2],
+                    true,
+                    "Chuẩn bị bàn chăm sóc",
+                    AppTheme.PRIMARY,
+                    "APPOINTMENTS"
+            );
+        } else {
+            kpiCards.get(1).capNhat(
+                    "Lịch sắp tới giờ",
+                    "Không có lịch chờ",
+                    "Hiện tại không có ca sắp tới",
+                    true,
+                    "Xem lịch hẹn",
+                    AppTheme.PRIMARY,
+                    "APPOINTMENTS"
+            );
+        }
+
+        // Card 3: Hồ sơ hoàn thành nhưng chưa ghi vào LichSuChamSoc
+        int soThieuHoSo = (maNV != null) ? dashboardDAO.demHoSoChuaGhiChamSoc(maNV) : 0;
+        kpiCards.get(2).capNhat(
+                "Chưa ghi Lịch sử chăm sóc",
+                soThieuHoSo + " hồ sơ",
+                soThieuHoSo > 0 ? "Cần bổ sung cân nặng & ghi chú" : "Đã cập nhật đầy đủ",
+                soThieuHoSo == 0,
+                "Click mở Lịch sử chăm sóc",
+                AppTheme.STATUS_DANGER,
+                "HISTORY"
+        );
+
+        // Card 4: Tỷ lệ hoàn thành
+        kpiCards.get(3).capNhat(
+                "Tỷ lệ hoàn thành",
+                tinhChuoiTyLeHoanThanh(cho, dangLam, xong),
+                "Hoàn thành: " + xong + "/" + tongKhacHuy + " (Hủy: " + huy + ")",
+                true,
+                "Hiệu suất chăm sóc",
+                AppTheme.STATUS_SUCCESS,
+                "APPOINTMENTS"
+        );
+    }
+
+    // --- 4.2. Tầng 2: Biểu đồ & Cơ cấu / Top nổi bật ---
+
+    /** Lấy dữ liệu chuỗi thời gian từ DAO, quy đổi đơn vị và vẽ lên biểu đồ cột xếp chồng. */
     private void tinhVaDoDuLieuBieuDo(LocalDate tuNgay, LocalDate denNgay) {
         pnlChartLegend.removeAll();
+        String maNV = layMaNhanVienHienTai();
+
         if (vaiTroHienTai == VaiTroDashboard.CHAM_SOC) {
             pnlChartLegend.add(taoChuThichBieuDo("Lượt chăm sóc", AppTheme.SIDEBAR_BG));
-            chartPanel.setData(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), true);
+            Map<LocalDate, Integer> caMap = (maNV != null)
+                    ? dashboardDAO.getSoCaChamSocTheoNgay(tuNgay, denNgay, maNV)
+                    : new LinkedHashMap<>();
+
+            List<String> labels = new ArrayList<>();
+            List<Double> s1 = new ArrayList<>();
+            List<Double> s2 = new ArrayList<>();
+            boolean coDuLieu = false;
+
+            for (LocalDate d = tuNgay; !d.isAfter(denNgay); d = d.plusDays(1)) {
+                int sl = caMap.getOrDefault(d, 0);
+                if (sl > 0) {
+                    coDuLieu = true;
+                }
+                labels.add(d.format(FMT_NGAY_NGAN));
+                s1.add((double) sl);
+                s2.add(0.0);
+            }
+            if (!coDuLieu) {
+                labels.clear();
+            }
+            chartPanel.setData(labels, s1, s2, true);
         } else {
             pnlChartLegend.add(taoChuThichBieuDo("Sản phẩm", AppTheme.SIDEBAR_BG));
             pnlChartLegend.add(taoChuThichBieuDo("Dịch vụ", AppTheme.PRIMARY));
-            chartPanel.setData(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), false);
+
+            String maNVLoc = (vaiTroHienTai == VaiTroDashboard.THU_NGAN) ? maNV : null;
+            if (vaiTroHienTai == VaiTroDashboard.THU_NGAN && maNVLoc == null) {
+                chartPanel.setData(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), false);
+            } else {
+                boolean theoGio = "Hôm nay".equals(mocThoiGianHienTai);
+                Map<Long, double[]> duLieu = dashboardDAO.getDoanhThuTachSPVaDV(tuNgay, denNgay, theoGio, maNVLoc);
+
+                List<String> labels = new ArrayList<>();
+                List<Double> s1 = new ArrayList<>();
+                List<Double> s2 = new ArrayList<>();
+                boolean coDuLieu = false;
+
+                if (theoGio) {
+                    // Gom theo 6 khung giờ cửa hàng (08-10h đến 18-20h, các giờ ngoài khung dồn vào đầu/cuối)
+                    String[] khung = {"08-10h", "10-12h", "12-14h", "14-16h", "16-18h", "18-22h"};
+                    double[] spKhung = new double[6];
+                    double[] dvKhung = new double[6];
+                    for (Map.Entry<Long, double[]> entry : duLieu.entrySet()) {
+                        int gio = entry.getKey().intValue();
+                        int idx = xacDinhChiSoKhungGio(gio);
+                        spKhung[idx] += entry.getValue()[0];
+                        dvKhung[idx] += entry.getValue()[1];
+                    }
+                    for (int i = 0; i < khung.length; i++) {
+                        double spTrieu = Math.max(0.0, spKhung[i]) / 1_000_000.0;
+                        double dvTrieu = Math.max(0.0, dvKhung[i]) / 1_000_000.0;
+                        if (spTrieu > 0 || dvTrieu > 0) {
+                            coDuLieu = true;
+                        }
+                        labels.add(khung[i]);
+                        s1.add(spTrieu);
+                        s2.add(dvTrieu);
+                    }
+                } else {
+                    for (LocalDate d = tuNgay; !d.isAfter(denNgay); d = d.plusDays(1)) {
+                        double[] arr = duLieu.getOrDefault(d.toEpochDay(), new double[]{0.0, 0.0});
+                        double spTrieu = Math.max(0.0, arr[0]) / 1_000_000.0;
+                        double dvTrieu = Math.max(0.0, arr[1]) / 1_000_000.0;
+                        if (spTrieu > 0 || dvTrieu > 0) {
+                            coDuLieu = true;
+                        }
+                        labels.add(d.format(FMT_NGAY_NGAN));
+                        s1.add(spTrieu);
+                        s2.add(dvTrieu);
+                    }
+                }
+
+                if (!coDuLieu) {
+                    labels.clear();
+                }
+                chartPanel.setData(labels, s1, s2, false);
+            }
         }
+
         pnlChartLegend.revalidate();
         pnlChartLegend.repaint();
     }
 
-    /**
-     * Tính tỷ trọng cơ cấu và danh sách Top 3-4 mặt hàng/dịch vụ nổi bật ở cột phải tầng 2.
-     *
-     * TODO [2-LỚP / CSDL]:
-     * - CHỦ CỬA HÀNG:
-     *   + Tính % Sản phẩm vs % Dịch vụ trên tổng doanh thu từ `ThongKe_DAO.getThongKeSanPham` & `getThongKeDichVu`.
-     *   + Sắp xếp giảm dần để lấy Top 3 sản phẩm/dịch vụ mang lại doanh thu cao nhất.
-     * - THU NGÂN:
-     *   + Tính % số hóa đơn/giá trị theo `HoaDon.phuongThucTT` ("Tiền mặt" vs "Chuyển khoản").
-     *   + Hiển thị 3 hóa đơn mới nhất từ `HoaDon_DAO.getTop20HoaDonGanNhat()`.
-     * - CHĂM SÓC:
-     *   + Tính % loài thú cưng (`ThuCung.loai`: Chó vs Mèo) trong các lịch hẹn được giao.
-     *   + Đếm Top 3 `DichVu` thực hiện nhiều nhất trong kỳ.
-     */
+    /** Tính tỷ trọng 2 phần và đổ danh sách Top 3 nổi bật vào khối bên phải Tầng 2. */
     private void tinhVaDoDuLieuCoCauVaTop(LocalDate tuNgay, LocalDate denNgay) {
         pnlBreakdownBody.removeAll();
+        String maNV = layMaNhanVienHienTai();
 
         if (vaiTroHienTai == VaiTroDashboard.CHU_CUA_HANG) {
-            pnlBreakdownBody.add(new RatioBarBox("Tỷ trọng Sản phẩm / Dịch vụ", "Sản phẩm", 0, "Dịch vụ", 0));
-            pnlBreakdownBody.add(Box.createVerticalStrut(16));
-            pnlBreakdownBody.add(taoTrangThaiTrong("Chưa có dữ liệu top sản phẩm & dịch vụ"));
+            Map<Long, double[]> mapDT = dashboardDAO.getDoanhThuTachSPVaDV(tuNgay, denNgay, false, null);
+            double tongSP = 0;
+            double tongDV = 0;
+            for (double[] arr : mapDT.values()) {
+                tongSP += arr[0];
+                tongDV += arr[1];
+            }
+            tongSP = Math.max(0, tongSP);
+            tongDV = Math.max(0, tongDV);
+
+            int[] pct = tinhPhanTramHaiPhan(tongSP, tongDV);
+            pnlBreakdownBody.add(new RatioBarBox("Tỷ trọng Sản phẩm / Dịch vụ", "Sản phẩm", pct[0], "Dịch vụ", pct[1]));
+            pnlBreakdownBody.add(Box.createVerticalStrut(12));
+
+            List<Object[]> topList = dashboardDAO.getTopSanPhamVaDichVu(tuNgay, denNgay, 3);
+            if (topList.isEmpty()) {
+                pnlBreakdownBody.add(taoTrangThaiTrong("Chưa có dữ liệu top sản phẩm & dịch vụ"));
+            } else {
+                double maxVal = ((BigDecimal) topList.get(0)[2]).doubleValue();
+                for (int i = 0; i < topList.size(); i++) {
+                    Object[] item = topList.get(i);
+                    BigDecimal val = (BigDecimal) item[2];
+                    int barPct = maxVal > 0 ? (int) Math.round(val.doubleValue() * 100.0 / maxVal) : 0;
+                    pnlBreakdownBody.add(new ProgressTopItem(
+                            (i + 1) + ". " + item[0],
+                            String.valueOf(item[1]),
+                            formatTien(val),
+                            barPct
+                    ));
+                    if (i < topList.size() - 1) {
+                        pnlBreakdownBody.add(Box.createVerticalStrut(10));
+                    }
+                }
+            }
+
         } else if (vaiTroHienTai == VaiTroDashboard.THU_NGAN) {
-            pnlBreakdownBody.add(new RatioBarBox("Phương thức thanh toán", "Tiền mặt", 0, "PayOS QR", 0));
-            pnlBreakdownBody.add(Box.createVerticalStrut(16));
-            pnlBreakdownBody.add(taoTrangThaiTrong("Chưa có dữ liệu hóa đơn gần nhất"));
+            Object[] tkHD = (maNV != null)
+                    ? dashboardDAO.getThongKeHoaDonThuNgan(tuNgay, denNgay, maNV)
+                    : new Object[]{0, 0, 0, BigDecimal.ZERO};
+            int soTM = (int) tkHD[1];
+            int soCK = (int) tkHD[2];
+            int[] pct = tinhPhanTramHaiPhan(soTM, soCK);
+
+            pnlBreakdownBody.add(new RatioBarBox("Phương thức thanh toán", "Tiền mặt", pct[0], "PayOS QR", pct[1]));
+            pnlBreakdownBody.add(Box.createVerticalStrut(12));
+
+            List<Object[]> hoaDonMoi = (maNV != null)
+                    ? dashboardDAO.getDanhSachHoaDonGanNhat(maNV, 3)
+                    : new ArrayList<>();
+            if (hoaDonMoi.isEmpty()) {
+                pnlBreakdownBody.add(taoTrangThaiTrong("Chưa có hóa đơn nào gần đây"));
+            } else {
+                double maxVal = 0;
+                for (Object[] hd : hoaDonMoi) {
+                    maxVal = Math.max(maxVal, ((BigDecimal) hd[3]).doubleValue());
+                }
+                for (int i = 0; i < hoaDonMoi.size(); i++) {
+                    Object[] hd = hoaDonMoi.get(i);
+                    BigDecimal tien = (BigDecimal) hd[3];
+                    int barPct = maxVal > 0 ? (int) Math.round(tien.doubleValue() * 100.0 / maxVal) : 0;
+                    pnlBreakdownBody.add(new ProgressTopItem(
+                            hd[0] + " • " + hd[1],
+                            hd[2] + " • " + hd[4],
+                            formatTien(tien),
+                            barPct
+                    ));
+                    if (i < hoaDonMoi.size() - 1) {
+                        pnlBreakdownBody.add(Box.createVerticalStrut(10));
+                    }
+                }
+            }
+
         } else {
-            pnlBreakdownBody.add(new RatioBarBox("Phân loại thú cưng phục vụ", "Chó", 0, "Mèo", 0));
-            pnlBreakdownBody.add(Box.createVerticalStrut(16));
-            pnlBreakdownBody.add(taoTrangThaiTrong("Chưa có dữ liệu dịch vụ nổi bật"));
+            int[] loaiTC = (maNV != null)
+                    ? dashboardDAO.getTyLeLoaiThuCung(tuNgay, denNgay, maNV)
+                    : new int[]{0, 0};
+            int[] pct = tinhPhanTramHaiPhan(loaiTC[0], loaiTC[1]);
+
+            pnlBreakdownBody.add(new RatioBarBox("Phân loại thú cưng phục vụ", "Chó", pct[0], "Mèo", pct[1]));
+            pnlBreakdownBody.add(Box.createVerticalStrut(12));
+
+            List<Object[]> topDV = (maNV != null)
+                    ? dashboardDAO.getTopDichVuChamSoc(tuNgay, denNgay, maNV, 3)
+                    : new ArrayList<>();
+            if (topDV.isEmpty()) {
+                pnlBreakdownBody.add(taoTrangThaiTrong("Chưa có dữ liệu dịch vụ nổi bật"));
+            } else {
+                int maxLuot = (int) topDV.get(0)[2];
+                for (int i = 0; i < topDV.size(); i++) {
+                    Object[] dv = topDV.get(i);
+                    int soLuot = (int) dv[2];
+                    int barPct = maxLuot > 0 ? (int) Math.round(soLuot * 100.0 / maxLuot) : 0;
+                    pnlBreakdownBody.add(new ProgressTopItem(
+                            (i + 1) + ". " + dv[0],
+                            "Thời lượng TB: " + dv[1] + " phút",
+                            soLuot + " lượt",
+                            barPct
+                    ));
+                    if (i < topDV.size() - 1) {
+                        pnlBreakdownBody.add(Box.createVerticalStrut(10));
+                    }
+                }
+            }
         }
 
         pnlBreakdownBody.revalidate();
         pnlBreakdownBody.repaint();
     }
 
-    /**
-     * Đổ dữ liệu bảng tác nghiệp chính bên trái tầng 3.
-     *
-     * TODO [2-LỚP / CSDL]:
-     * - CHỦ CỬA HÀNG: Gọi `LichHen_DAO.getAllLichHen()`, lọc các lịch hẹn ngày hôm nay, sắp xếp tăng dần theo `ngayGioHen`.
-     * - THU NGÂN: Truy vấn các `LichHen` có `trangThai = "Hoàn thành"` và có `ChiTietLichHen.trangThaiThanhToan = 0`
-     *   để thu ngân bấm chuyển sang `BanHangPanel` thu tiền.
-     * - CHĂM SÓC: Gọi `LichHen_DAO.getAllLichHen()`, lọc theo `maNV` của `UserSession.getInstance().getNhanVien()`
-     *   và ngày hôm nay; cột cuối hiển thị trạng thái ("Đã đặt", "Đang thực hiện", "Hoàn thành").
-     */
+    // --- 4.3. Tầng 3: Bảng tác nghiệp & Cần xử lý ngay ---
+
+    /** Đổ dữ liệu bảng tác nghiệp chính bên trái Tầng 3 theo từng vai trò. */
     private void doDuLieuBangLichHenChinh(LocalDate tuNgay, LocalDate denNgay) {
         modelBangChinh.setRowCount(0);
+        String maNV = layMaNhanVienHienTai();
 
         if (vaiTroHienTai == VaiTroDashboard.CHU_CUA_HANG) {
-            modelBangChinh.setColumnIdentifiers(new String[]{"Giờ", "Khách hàng / Thú cưng", "Dịch vụ", "Nhân viên", "Trạng thái"});
+            modelBangChinh.setColumnIdentifiers(new String[]{"Thời gian", "Khách hàng / Thú cưng", "Dịch vụ", "Nhân viên", "Trạng thái"});
+            List<Object[]> rows = dashboardDAO.getLichHenBangChinh(tuNgay, denNgay, null, false, 15);
+            for (Object[] r : rows) {
+                modelBangChinh.addRow(r);
+            }
         } else if (vaiTroHienTai == VaiTroDashboard.THU_NGAN) {
             modelBangChinh.setColumnIdentifiers(new String[]{"Mã LH", "Khách hàng / Thú cưng", "Dịch vụ đã xong", "Số tiền", "Thanh toán"});
+            List<Object[]> rows = dashboardDAO.getLichHenChoThuTien(tuNgay, denNgay, 15);
+            for (Object[] r : rows) {
+                BigDecimal tien = (BigDecimal) r[3];
+                modelBangChinh.addRow(new Object[]{r[0], r[1], r[2], formatTien(tien), r[4]});
+            }
         } else {
-            modelBangChinh.setColumnIdentifiers(new String[]{"Giờ hẹn", "Thú cưng & Chủ", "Dịch vụ", "Ghi chú chăm sóc", "Trạng thái"});
+            modelBangChinh.setColumnIdentifiers(new String[]{"Thời gian", "Thú cưng & Chủ", "Dịch vụ", "Ghi chú chăm sóc", "Trạng thái"});
+            if (maNV != null) {
+                List<Object[]> rows = dashboardDAO.getLichHenBangChinh(tuNgay, denNgay, maNV, true, 15);
+                for (Object[] r : rows) {
+                    modelBangChinh.addRow(r);
+                }
+            }
         }
         caiDatRendererTrangThaiCotCuoi(4);
     }
 
-    /**
-     * Đổ danh sách nhắc việc / cảnh báo vào khối bên phải tầng 3 theo tab đang chọn (`tabCanXuLyHienTai`).
-     *
-     * TODO [2-LỚP / CSDL]:
-     * - Tab "STOCK" (Chỉ Chủ cửa hàng): Gọi `ThongKe_DAO.getBaoCaoTonKho()` lọc `soLuongTon <= 10`, sắp xếp tăng dần.
-     * - Tab "RETURNS" / "RETURNS_CASHIER": Gọi `PhieuTraHang_DAO` lọc phiếu "Chờ duyệt" hoặc "Đã duyệt" chờ hoàn tiền.
-     * - Tab "INVOICES": Gọi `HoaDon_DAO.getTop20HoaDonGanNhat()` lấy 4-5 hóa đơn mới nhất.
-     * - Tab "CARE_MISSING": Đối chiếu `LichHen` ("Hoàn thành") chưa có `LichSuChamSoc`.
-     * - Tab "CARE_UPCOMING": Lọc `LichHen` ("Đã đặt") sắp tới giờ của nhân viên đang đăng nhập.
-     */
+    /** Đổ danh sách cảnh báo / nhắc việc bên phải Tầng 3 theo tab đang chọn. */
     private void doDuLieuCanXuLyNgay() {
         capNhatTrangThaiNutTab();
         pnlAlertList.removeAll();
+        String maNV = layMaNhanVienHienTai();
 
         switch (tabCanXuLyHienTai) {
-            case "STOCK":
-                pnlAlertList.add(taoTrangThaiTrong("Không có sản phẩm sắp hết hàng"));
+            case "STOCK": {
+                List<Object[]> ds = dashboardDAO.getDanhSachSanPhamTonThap(NGUONG_TON_THAP, 8);
+                if (ds.isEmpty()) {
+                    pnlAlertList.add(taoTrangThaiTrong("Không có sản phẩm sắp hết hàng (tồn <= " + NGUONG_TON_THAP + ")"));
+                } else {
+                    for (int i = 0; i < ds.size(); i++) {
+                        Object[] sp = ds.get(i);
+                        int ton = (int) sp[3];
+                        boolean nguyCap = ton <= 3;
+                        pnlAlertList.add(taoItemCanXuLy(
+                                String.valueOf(sp[1]),
+                                sp[0] + " • Loại: " + sp[2],
+                                "Còn " + ton,
+                                nguyCap ? AppTheme.STATUS_DANGER_BG : AppTheme.STATUS_WARNING_BG,
+                                nguyCap ? AppTheme.STATUS_DANGER : AppTheme.STATUS_WARNING,
+                                "PRODUCTS"
+                        ));
+                        if (i < ds.size() - 1) {
+                            pnlAlertList.add(Box.createVerticalStrut(8));
+                        }
+                    }
+                }
                 break;
+            }
             case "RETURNS":
-            case "RETURNS_CASHIER":
-                pnlAlertList.add(taoTrangThaiTrong("Không có phiếu trả hàng cần xử lý"));
+            case "RETURNS_CASHIER": {
+                boolean laThuNgan = (vaiTroHienTai == VaiTroDashboard.THU_NGAN);
+                List<Object[]> ds = (laThuNgan && maNV == null)
+                        ? new ArrayList<>()
+                        : dashboardDAO.getDanhSachPhieuTraCanXuLy(laThuNgan ? maNV : null, laThuNgan, 8);
+                if (ds.isEmpty()) {
+                    pnlAlertList.add(taoTrangThaiTrong("Không có phiếu trả hàng cần xử lý"));
+                } else {
+                    for (int i = 0; i < ds.size(); i++) {
+                        Object[] pt = ds.get(i);
+                        BigDecimal tien = (BigDecimal) pt[3];
+                        String trangThai = String.valueOf(pt[4]);
+                        boolean daDuyet = PhieuTraHang_DAO.DA_DUYET.equals(trangThai);
+                        pnlAlertList.add(taoItemCanXuLy(
+                                pt[0] + " • HĐ " + pt[1],
+                                "Khách: " + pt[2] + " • Dự kiến: " + formatTien(tien),
+                                trangThai,
+                                daDuyet ? AppTheme.STATUS_INFO_BG : AppTheme.STATUS_WARNING_BG,
+                                daDuyet ? AppTheme.STATUS_INFO : AppTheme.STATUS_WARNING,
+                                "RETURNS"
+                        ));
+                        if (i < ds.size() - 1) {
+                            pnlAlertList.add(Box.createVerticalStrut(8));
+                        }
+                    }
+                }
                 break;
-            case "INVOICES":
-                pnlAlertList.add(taoTrangThaiTrong("Chưa có hóa đơn nào trong kỳ"));
+            }
+            case "INVOICES": {
+                String maNVLoc = (vaiTroHienTai == VaiTroDashboard.THU_NGAN) ? maNV : null;
+                List<Object[]> ds = (vaiTroHienTai == VaiTroDashboard.THU_NGAN && maNVLoc == null)
+                        ? new ArrayList<>()
+                        : dashboardDAO.getDanhSachHoaDonGanNhat(maNVLoc, 6);
+                if (ds.isEmpty()) {
+                    pnlAlertList.add(taoTrangThaiTrong("Chưa có hóa đơn nào"));
+                } else {
+                    for (int i = 0; i < ds.size(); i++) {
+                        Object[] hd = ds.get(i);
+                        BigDecimal tien = (BigDecimal) hd[3];
+                        pnlAlertList.add(taoItemCanXuLy(
+                                hd[0] + " • " + hd[1],
+                                hd[2] + " • " + hd[4],
+                                formatTien(tien),
+                                AppTheme.STATUS_SUCCESS_BG,
+                                AppTheme.STATUS_SUCCESS,
+                                "INVOICES"
+                        ));
+                        if (i < ds.size() - 1) {
+                            pnlAlertList.add(Box.createVerticalStrut(8));
+                        }
+                    }
+                }
                 break;
-            case "CARE_MISSING":
-                pnlAlertList.add(taoTrangThaiTrong("Không có hồ sơ chăm sóc còn thiếu"));
+            }
+            case "CARE_MISSING": {
+                List<Object[]> ds = (maNV != null)
+                        ? dashboardDAO.getDanhSachLichHenChuaGhiHoSo(maNV, 8)
+                        : new ArrayList<>();
+                if (ds.isEmpty()) {
+                    pnlAlertList.add(taoTrangThaiTrong("Không có hồ sơ chăm sóc còn thiếu"));
+                } else {
+                    for (int i = 0; i < ds.size(); i++) {
+                        Object[] lh = ds.get(i);
+                        pnlAlertList.add(taoItemCanXuLy(
+                                lh[2] + " • Khách: " + lh[3],
+                                lh[0] + " • Hoàn thành lúc " + lh[1],
+                                "Chưa ghi hồ sơ",
+                                AppTheme.STATUS_DANGER_BG,
+                                AppTheme.STATUS_DANGER,
+                                "HISTORY"
+                        ));
+                        if (i < ds.size() - 1) {
+                            pnlAlertList.add(Box.createVerticalStrut(8));
+                        }
+                    }
+                }
                 break;
+            }
             case "CARE_UPCOMING":
-            default:
-                pnlAlertList.add(taoTrangThaiTrong("Không có lịch hẹn sắp tới"));
+            default: {
+                List<Object[]> ds = (maNV != null)
+                        ? dashboardDAO.getDanhSachLichSapToi(maNV, 8)
+                        : new ArrayList<>();
+                if (ds.isEmpty()) {
+                    pnlAlertList.add(taoTrangThaiTrong("Không có lịch hẹn sắp tới"));
+                } else {
+                    for (int i = 0; i < ds.size(); i++) {
+                        Object[] lh = ds.get(i);
+                        pnlAlertList.add(taoItemCanXuLy(
+                                lh[2] + " • Khách: " + lh[3],
+                                lh[0] + " • " + (lh[4] != null ? lh[4] : "Dịch vụ chăm sóc"),
+                                String.valueOf(lh[1]),
+                                AppTheme.STATUS_INFO_BG,
+                                AppTheme.STATUS_INFO,
+                                "APPOINTMENTS"
+                        ));
+                        if (i < ds.size() - 1) {
+                            pnlAlertList.add(Box.createVerticalStrut(8));
+                        }
+                    }
+                }
                 break;
+            }
         }
 
         pnlAlertList.revalidate();
@@ -849,7 +1240,79 @@ public class DashboardPanel extends JPanel {
     }
 
     // =========================================================================
-    // 4. TIỆN ÍCH UI & CUSTOM COMPONENTS
+    // PHẦN 5: HÀM TÍNH TOÁN & ĐỊNH DẠNG DÙNG CHUNG
+    // =========================================================================
+
+    /** Lấy mã nhân viên hiện tại từ UserSession (trả về null nếu chưa đăng nhập). */
+    private String layMaNhanVienHienTai() {
+        return (UserSession.getInstance().getNhanVien() != null)
+                ? UserSession.getInstance().getNhanVien().getMaNV()
+                : null;
+    }
+
+    /** Tính khoảng ngày của kỳ trước để so sánh tăng trưởng với kỳ hiện tại. */
+    private LocalDate[] tinhKhoangNgayKyTruoc(LocalDate tuNgay, LocalDate denNgay) {
+        if ("Hôm nay".equals(mocThoiGianHienTai)) {
+            LocalDate homQua = denNgay.minusDays(1);
+            return new LocalDate[]{homQua, homQua};
+        }
+        if ("Tháng này".equals(mocThoiGianHienTai)) {
+            return new LocalDate[]{tuNgay.minusMonths(1), denNgay.minusMonths(1)};
+        }
+        return new LocalDate[]{tuNgay.minusDays(7), tuNgay.minusDays(1)};
+    }
+
+    /** Tính chuỗi % tăng/giảm an toàn bằng BigDecimal (tránh lỗi chia cho 0 và chia vô hạn). */
+    private String taoChuoiTangTruong(BigDecimal kyNay, BigDecimal kyTruoc) {
+        if (kyTruoc.compareTo(BigDecimal.ZERO) <= 0) {
+            return kyNay.compareTo(BigDecimal.ZERO) > 0
+                    ? "Mới phát sinh kỳ này"
+                    : "0% so với kỳ trước";
+        }
+        BigDecimal phanTram = kyNay.subtract(kyTruoc)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(kyTruoc, 1, RoundingMode.HALF_UP);
+        String dau = phanTram.compareTo(BigDecimal.ZERO) >= 0 ? "+" : "";
+        return dau + phanTram.toPlainString() + "% so với kỳ trước";
+    }
+
+    /** Tính tỷ lệ hoàn thành (%) trên tổng số lịch khác "Đã hủy". */
+    private String tinhChuoiTyLeHoanThanh(int cho, int dangLam, int xong) {
+        int tongKhacHuy = cho + dangLam + xong;
+        if (tongKhacHuy == 0) {
+            return "-- %";
+        }
+        double tyLe = (xong * 100.0) / tongKhacHuy;
+        return String.format("%.1f%%", tyLe);
+    }
+
+    /** Quy đổi 2 giá trị thành cặp phần trăm nguyên có tổng bằng 100% (trả [0, 0] nếu cả hai bằng 0). */
+    private int[] tinhPhanTramHaiPhan(double phan1, double phan2) {
+        double tong = phan1 + phan2;
+        if (tong <= 0) {
+            return new int[]{0, 0};
+        }
+        int p1 = (int) Math.round(phan1 * 100.0 / tong);
+        return new int[]{p1, 100 - p1};
+    }
+
+    /** Quy đổi giờ trong ngày (0..23) về chỉ số 6 khung giờ hiển thị biểu đồ ngày. */
+    private int xacDinhChiSoKhungGio(int gio) {
+        if (gio < 10) return 0;
+        if (gio < 12) return 1;
+        if (gio < 14) return 2;
+        if (gio < 16) return 3;
+        if (gio < 18) return 4;
+        return 5;
+    }
+
+    /** Định dạng BigDecimal sang chuỗi tiền VNĐ (ví dụ "1.250.000 đ"). */
+    private String formatTien(BigDecimal tien) {
+        return dfTien.format(tien != null ? tien : BigDecimal.ZERO) + " đ";
+    }
+
+    // =========================================================================
+    // PHẦN 6: TIỆN ÍCH UI & CUSTOM COMPONENTS
     // =========================================================================
 
     private JButton taoNutTacVuNhanh(String text, Color bg, Color fg, String targetScreen) {
@@ -1100,10 +1563,14 @@ public class DashboardPanel extends JPanel {
                         return;
                     }
                     int w1 = Math.round(w * (leftPct / 100f));
-                    g2.setColor(AppTheme.SIDEBAR_BG);
-                    g2.fillRoundRect(0, 0, Math.max(4, w1), h, 6, 6);
-                    g2.setColor(AppTheme.PRIMARY);
-                    g2.fillRoundRect(w1, 0, w - w1, h, 6, 6);
+                    if (w1 > 0) {
+                        g2.setColor(AppTheme.SIDEBAR_BG);
+                        g2.fillRoundRect(0, 0, w1, h, 6, 6);
+                    }
+                    if (w - w1 > 0) {
+                        g2.setColor(AppTheme.PRIMARY);
+                        g2.fillRoundRect(w1, 0, w - w1, h, 6, 6);
+                    }
                     g2.dispose();
                 }
             };
@@ -1226,7 +1693,7 @@ public class DashboardPanel extends JPanel {
                 g2.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
                 g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
                 g2.setColor(AppTheme.TEXT_MUTED);
-                String msg = "Chưa có dữ liệu biểu đồ";
+                String msg = "Chưa có dữ liệu biểu đồ trong kỳ này";
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(msg, (w - fm.stringWidth(msg)) / 2, h / 2 + 4);
                 g2.dispose();
@@ -1259,7 +1726,8 @@ public class DashboardPanel extends JPanel {
 
             int n = labels.size();
             double slotW = (double) plotW / n;
-            int barW = (int) Math.min(36, Math.max(14, slotW * 0.48));
+            int barW = (int) Math.min(36, Math.max(6, slotW * 0.52));
+            int stepLabel = n > 14 ? (int) Math.ceil(n / 10.0) : 1;
 
             for (int i = 0; i < n; i++) {
                 double v1 = s1.get(i);
@@ -1279,10 +1747,12 @@ public class DashboardPanel extends JPanel {
                     g2.fillRoundRect(x, padT + plotH - h1 - h2, barW, h2, 4, 4);
                 }
 
-                g2.setColor(AppTheme.TEXT_MUTED);
-                FontMetrics fm = g2.getFontMetrics();
-                String lbl = labels.get(i);
-                g2.drawString(lbl, cx - fm.stringWidth(lbl) / 2, padT + plotH + 18);
+                if (i % stepLabel == 0 || i == n - 1) {
+                    g2.setColor(AppTheme.TEXT_MUTED);
+                    FontMetrics fm = g2.getFontMetrics();
+                    String lbl = labels.get(i);
+                    g2.drawString(lbl, cx - fm.stringWidth(lbl) / 2, padT + plotH + 18);
+                }
             }
 
             g2.dispose();
