@@ -233,12 +233,24 @@ public class PetManagementPanel extends JPanel {
             JTextField name = new JTextField(old == null ? "" : str(old[1]), 24);
             JTextField type = new JTextField(old == null ? "" : str(old[2]));
             JTextField breed = new JTextField(old == null ? "" : str(old[3]));
-            JTextField birth = new JTextField(old == null ? "" : birthText(old[5]));
+            LocalDate ngayCu = old == null ? null : parseBirth(birthText(old[5]));
+            java.util.Date homNay = java.sql.Date.valueOf(LocalDate.now());
+            JSpinner birth = new JSpinner(new SpinnerDateModel(
+                    ngayCu == null ? homNay : java.sql.Date.valueOf(ngayCu),
+                    null, homNay, java.util.Calendar.DAY_OF_MONTH));
+            JSpinner.DateEditor oNgay = new JSpinner.DateEditor(birth, "dd/MM/yyyy");
+            oNgay.getFormat().setLenient(false);
+            birth.setEditor(oNgay);
+            JCheckBox coNgaySinh = new JCheckBox("Có ngày sinh", ngayCu != null);
+            birth.setEnabled(coNgaySinh.isSelected());
+            coNgaySinh.addActionListener(e -> birth.setEnabled(coNgaySinh.isSelected()));
+            JPanel chonNgay = new JPanel(new BorderLayout(5, 0));
+            chonNgay.add(birth, BorderLayout.CENTER);
+            chonNgay.add(coNgaySinh, BorderLayout.EAST);
             JTextField weight = new JTextField(old == null ? "" : str(old[6]));
             JComboBox<String> gender = new JComboBox<>(new String[]{"", "Đực", "Cái", "Khác"});
             if (old != null) gender.setSelectedItem(str(old[4]));
 
-            birth.setToolTipText("Ví dụ: 15/03/2024");
             weight.setToolTipText("Ví dụ: 4.5");
             JPanel form = new JPanel(new GridLayout(0, 2, 12, 8));
             form.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
@@ -247,7 +259,7 @@ public class PetManagementPanel extends JPanel {
             themDongNhap(form, "Loài *", type);
             themDongNhap(form, "Giống", breed);
             themDongNhap(form, "Giới tính", gender);
-            themDongNhap(form, "Ngày sinh (dd/MM/yyyy)", birth);
+            themDongNhap(form, "Ngày sinh", chonNgay);
             themDongNhap(form, "Cân nặng (kg)", weight);
             themDongNhap(form, "Chủ sở hữu *", owner);
             form.add(new JLabel("(*) Thông tin bắt buộc"));
@@ -264,7 +276,15 @@ public class PetManagementPanel extends JPanel {
                     String loai = type.getText().trim();
                     String giong = breed.getText().trim();
                     kiemTraThongTin(ten, loai, giong);
-                    LocalDate date = parseBirth(birth.getText());
+                    LocalDate date = null;
+                    if (coNgaySinh.isSelected()) {
+                        try {
+                            birth.commitEdit();
+                        } catch (java.text.ParseException ex) {
+                            throw new IllegalArgumentException("Ngày sinh không hợp lệ.");
+                        }
+                        date = parseBirth(oNgay.getFormat().format(birth.getValue()));
+                    }
                     BigDecimal w = PetData.weight(weight.getText(), false);
                     dao.save(old == null ? null : str(old[0]), ten, loai, giong,
                             PetData.text((String) gender.getSelectedItem(), 10, false),
@@ -298,3 +318,4 @@ public class PetManagementPanel extends JPanel {
     private void delete(){Object[] r=selected();if(r==null)return;if(JOptionPane.showConfirmDialog(this,"Xóa thú cưng "+r[0]+"? Chỉ xóa được nếu chưa có lịch hẹn.","Xác nhận xóa",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION)return;try{if(!dao.deleteThuCung(str(r[0])))throw new IllegalStateException("Không tìm thấy thú cưng.");reload();}catch(RuntimeException ex){error(ex);}}
     private void error(Throwable ex){Throwable t=ex instanceof java.util.concurrent.ExecutionException&&ex.getCause()!=null?ex.getCause():ex;JOptionPane.showMessageDialog(this,t.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE);}
 }
+
