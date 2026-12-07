@@ -13,24 +13,26 @@ import javax.swing.border.EmptyBorder;
 
 /**
  * Màn hình Đăng nhập (LoginFrame) - Pet Bite Shop
- * - Bên trái: Panel thông điệp thương hiệu, logo, tranh minh họa thú cưng và danh sách tính năng
- * - Bên phải: Khung đăng nhập hiện đại với đầy đủ tính năng kiểm tra tài khoản, hiện/ẩn mật khẩu, quên mật khẩu
+ * - Bên trái: Panel thông điệp thương hiệu, logo, tranh minh họa thú cưng và
+ * danh sách tính năng
+ * - Bên phải: Khung đăng nhập hiện đại với đầy đủ tính năng kiểm tra tài khoản,
+ * hiện/ẩn mật khẩu
  */
 public class LoginFrame extends JFrame {
 
     // ===== Bảng màu chuẩn thiết kế =====
-    private static final Color TEAL_DARK         = new Color(0x0C, 0x3A, 0x4A); // #0C3A4A
+    private static final Color TEAL_DARK = new Color(0x0C, 0x3A, 0x4A); // #0C3A4A
     private static final Color TEAL_GRADIENT_BOT = new Color(0x07, 0x2A, 0x36); // #072A36
-    private static final Color TEAL_ACCENT       = new Color(0x1B, 0x6E, 0x7C); // #1B6E7C
-    private static final Color TEAL_LIGHT_TEXT   = new Color(0x94, 0xB6, 0xC4); // #94B6C4
-    private static final Color ORANGE_PRIMARY    = new Color(0xF5, 0x9E, 0x0B); // #F59E0B / #FFA03A
-    private static final Color ORANGE_HOVER      = new Color(0xE8, 0x8E, 0x00); // #E88E00
-    private static final Color CARD_BEIGE_BG     = new Color(0xF6, 0xEF, 0xE5); // #F6EFE5
-    private static final Color RIGHT_BG          = new Color(0xF8, 0xFA, 0xFC); // #F8FAFC
-    private static final Color TEXT_DARK         = new Color(0x11, 0x18, 0x27); // #111827
-    private static final Color TEXT_MUTED        = new Color(0x64, 0x74, 0x8B); // #64748B
-    private static final Color BORDER_GRAY       = new Color(0xE2, 0xE8, 0xF0); // #E2E8F0
-    private static final Color BORDER_FOCUSED    = new Color(0x1B, 0x6E, 0x7C); // #1B6E7C
+    private static final Color TEAL_ACCENT = new Color(0x1B, 0x6E, 0x7C); // #1B6E7C
+    private static final Color TEAL_LIGHT_TEXT = new Color(0x94, 0xB6, 0xC4); // #94B6C4
+    private static final Color ORANGE_PRIMARY = new Color(0xF5, 0x9E, 0x0B); // #F59E0B / #FFA03A
+    private static final Color ORANGE_HOVER = new Color(0xE8, 0x8E, 0x00); // #E88E00
+    private static final Color CARD_BEIGE_BG = new Color(0xF6, 0xEF, 0xE5); // #F6EFE5
+    private static final Color RIGHT_BG = new Color(0xF8, 0xFA, 0xFC); // #F8FAFC
+    private static final Color TEXT_DARK = new Color(0x11, 0x18, 0x27); // #111827
+    private static final Color TEXT_MUTED = new Color(0x64, 0x74, 0x8B); // #64748B
+    private static final Color BORDER_GRAY = new Color(0xE2, 0xE8, 0xF0); // #E2E8F0
+    private static final Color BORDER_FOCUSED = new Color(0x1B, 0x6E, 0x7C); // #1B6E7C
 
     // DAO xác thực
     private final TaiKhoan_DAO taiKhoanDAO;
@@ -110,8 +112,8 @@ public class LoginFrame extends JFrame {
             }
         };
         orangeBar.setOpaque(false);
-        orangeBar.setMaximumSize(new Dimension(36, 4));
-        orangeBar.setPreferredSize(new Dimension(36, 4));
+        orangeBar.setMaximumSize(new Dimension(350, 4));
+        orangeBar.setPreferredSize(new Dimension(350, 4));
         orangeBar.setAlignmentX(Component.LEFT_ALIGNMENT);
         leftPanel.add(orangeBar);
         leftPanel.add(Box.createVerticalStrut(20));
@@ -158,48 +160,14 @@ public class LoginFrame extends JFrame {
     }
 
     private JComponent buildBrandLogo() {
-        try {
-            URL imgUrl = getClass().getResource("/Logo.png");
-            if (imgUrl != null) {
-                ImageIcon icon = new ImageIcon(imgUrl);
-                int w = icon.getIconWidth();
-                int h = icon.getIconHeight();
-                if (w > 0 && h > 0) {
-                    double scale = Math.min(190.0 / w, 50.0 / h);
-                    Image img = icon.getImage().getScaledInstance((int) (w * scale), (int) (h * scale), Image.SCALE_SMOOTH);
-                    return new JLabel(new ImageIcon(img));
-                }
-            }
-        } catch (Exception ignored) {
-        }
-
-        // Vẽ logo dự phòng đẹp mắt nếu file ảnh không tải được
-        JPanel logoFallback = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0)) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                // Vòng tròn trắng
-                g2.setColor(Color.WHITE);
-                g2.setStroke(new BasicStroke(2.2f));
-                g2.drawOval(2, 4, 38, 38);
-                // Dấu chân thú cưng
-                g2.fillOval(14, 24, 14, 11);
-                g2.fillOval(11, 17, 5, 7);
-                g2.fillOval(17, 13, 5, 8);
-                g2.fillOval(23, 13, 5, 8);
-                g2.fillOval(29, 17, 5, 7);
-                g2.dispose();
-            }
-        };
-        logoFallback.setOpaque(false);
-        logoFallback.setPreferredSize(new Dimension(200, 48));
-
-        JLabel lblText = new JLabel("<html><span style='color:white;font-weight:bold;font-size:16px;'>PET BITE</span><br><span style='color:#F59E0B;font-weight:bold;font-size:9px;'>SHOP</span></html>");
-        lblText.setBorder(new EmptyBorder(0, 44, 0, 0));
-        logoFallback.add(lblText);
-        return logoFallback;
+        URL imgUrl = getClass().getResource("/Logo.png");
+        ImageIcon icon = new ImageIcon(imgUrl);
+        int w = icon.getIconWidth();
+        int h = icon.getIconHeight();
+        double scale = Math.min(190.0 / w, 50.0 / h);
+        Image img = icon.getImage().getScaledInstance((int) (w * scale), (int) (h * scale),
+                Image.SCALE_SMOOTH);
+        return new JLabel(new ImageIcon(img));
     }
 
     private JPanel createFeatureItem(String text) {
@@ -247,15 +215,14 @@ public class LoginFrame extends JFrame {
                 // Quầng sáng trang trí màu kem/đào nhẹ góc trên bên phải
                 int auraSize = Math.max(340, getWidth() / 2);
                 RadialGradientPaint rgp = new RadialGradientPaint(
-                    getWidth() - 30, 10, auraSize,
-                    new float[]{0.0f, 0.45f, 0.85f, 1.0f},
-                    new Color[]{
-                        new Color(0xFD, 0xEE, 0xDC, 220),
-                        new Color(0xFD, 0xF3, 0xE7, 130),
-                        new Color(0xFE, 0xFA, 0xF4, 50),
-                        new Color(0xF8, 0xFA, 0xFC, 0)
-                    }
-                );
+                        getWidth() - 30, 10, auraSize,
+                        new float[] { 0.0f, 0.45f, 0.85f, 1.0f },
+                        new Color[] {
+                                new Color(0xFD, 0xEE, 0xDC, 220),
+                                new Color(0xFD, 0xF3, 0xE7, 130),
+                                new Color(0xFE, 0xFA, 0xF4, 50),
+                                new Color(0xF8, 0xFA, 0xFC, 0)
+                        });
                 g2.setPaint(rgp);
                 g2.fillOval(getWidth() - auraSize, -auraSize / 3, auraSize * 2, auraSize * 2);
                 g2.dispose();
@@ -268,34 +235,41 @@ public class LoginFrame extends JFrame {
         centerContent.setLayout(new BoxLayout(centerContent, BoxLayout.Y_AXIS));
         centerContent.setPreferredSize(new Dimension(470, 600));
 
-        // 1. Nhãn phân mục
-        JLabel lblKicker = new JLabel("PET BITE SHOP • QUẢN LÝ CỬA HÀNG");
+        // 1-3. Khối tiêu đề (căn trái so với formCard 460px, nhưng khối được căn giữa)
+        JPanel headerBox = new JPanel();
+        headerBox.setOpaque(false);
+        headerBox.setLayout(new BoxLayout(headerBox, BoxLayout.Y_AXIS));
+        headerBox.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel lblKicker = new JLabel("PET BITE SHOP - PHẦN MỀM QUẢN LÝ CỬA HÀNG");
         lblKicker.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblKicker.setForeground(TEAL_ACCENT);
         lblKicker.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // 2. Tiêu đề chào mừng
         JLabel lblTitle = new JLabel("Chào mừng trở lại!");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 29));
         lblTitle.setForeground(TEXT_DARK);
         lblTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // 3. Phụ đề
         JLabel lblSubtitle = new JLabel("Đăng nhập để tiếp tục quản lý hoạt động cửa hàng.");
         lblSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblSubtitle.setForeground(TEXT_MUTED);
         lblSubtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        centerContent.add(lblKicker);
+        headerBox.add(lblKicker);
+        headerBox.add(Box.createVerticalStrut(12));
+        headerBox.add(lblTitle);
+        headerBox.add(Box.createVerticalStrut(6));
+        headerBox.add(lblSubtitle);
+        headerBox.setPreferredSize(new Dimension(345, headerBox.getPreferredSize().height));
+        headerBox.setMaximumSize(new Dimension(345, headerBox.getPreferredSize().height));
+
+        centerContent.add(headerBox);
         centerContent.add(Box.createVerticalStrut(12));
-        centerContent.add(lblTitle);
-        centerContent.add(Box.createVerticalStrut(6));
-        centerContent.add(lblSubtitle);
-        centerContent.add(Box.createVerticalStrut(24));
 
         // 4. Thẻ Form Đăng Nhập màu trắng bo góc
         JPanel formCard = createFormCard();
-        formCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+        formCard.setAlignmentX(Component.CENTER_ALIGNMENT);
         centerContent.add(formCard);
         centerContent.add(Box.createVerticalStrut(22));
 
@@ -345,8 +319,8 @@ public class LoginFrame extends JFrame {
         card.setOpaque(false);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(30, 30, 30, 30));
-        card.setPreferredSize(new Dimension(460, 360));
-        card.setMaximumSize(new Dimension(460, 370));
+        card.setPreferredSize(new Dimension(345, 360));
+        card.setMaximumSize(new Dimension(345, 370));
 
         // Tiêu đề form
         JLabel lblFormTitle = new JLabel("Thông tin đăng nhập");
@@ -384,7 +358,7 @@ public class LoginFrame extends JFrame {
         card.add(passwordContainer);
         card.add(Box.createVerticalStrut(14));
 
-        // Dòng tùy chọn: "Hiện mật khẩu" & "Quên mật khẩu?"
+        // Dòng tùy chọn: "Hiện mật khẩu"
         JPanel optionsRow = new JPanel(new BorderLayout());
         optionsRow.setOpaque(false);
         optionsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
@@ -404,26 +378,6 @@ public class LoginFrame extends JFrame {
             }
         });
         optionsRow.add(chkShowPassword, BorderLayout.WEST);
-
-        JLabel lblForgotPassword = new JLabel("Quên mật khẩu?");
-        lblForgotPassword.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblForgotPassword.setForeground(TEAL_ACCENT);
-        lblForgotPassword.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        lblForgotPassword.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                hienThiHuongDanQuenMatKhau();
-            }
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                lblForgotPassword.setText("<html><u>Quên mật khẩu?</u></html>");
-            }
-            @Override
-            public void mouseExited(MouseEvent e) {
-                lblForgotPassword.setText("Quên mật khẩu?");
-            }
-        });
-        optionsRow.add(lblForgotPassword, BorderLayout.EAST);
         card.add(optionsRow);
         card.add(Box.createVerticalStrut(12));
 
@@ -436,7 +390,7 @@ public class LoginFrame extends JFrame {
         card.add(lblErrorMsg);
         card.add(Box.createVerticalStrut(6));
 
-        // Nút "Đăng nhập  ➔" với mũi tên vẽ vector đảm bảo không bao giờ lỗi font
+        // Nút "Đăng nhập"
         btnLogin = new JButton("Đăng nhập") {
             @Override
             protected void paintComponent(Graphics g) {
@@ -457,25 +411,16 @@ public class LoginFrame extends JFrame {
                 }
                 g2.fillRoundRect(0, 0, w, h, 12, 12);
 
-                // Chữ và mũi tên
+                // Chữ Đăng nhập căn giữa
                 g2.setColor(Color.WHITE);
                 g2.setFont(new Font("Segoe UI", Font.BOLD, 15));
                 FontMetrics fm = g2.getFontMetrics();
                 String text = getText();
                 int textW = fm.stringWidth(text);
-                int totalW = textW + 18; // text + khoảng cách + mũi tên
-                int startX = (w - totalW) / 2;
+                int startX = (w - textW) / 2;
                 int textY = (h - fm.getHeight()) / 2 + fm.getAscent();
 
                 g2.drawString(text, startX, textY);
-
-                // Vẽ mũi tên ➔
-                int arrowStartX = startX + textW + 8;
-                int arrowMidY = h / 2;
-                g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g2.drawLine(arrowStartX, arrowMidY, arrowStartX + 10, arrowMidY);
-                g2.drawLine(arrowStartX + 6, arrowMidY - 4, arrowStartX + 10, arrowMidY);
-                g2.drawLine(arrowStartX + 6, arrowMidY + 4, arrowStartX + 10, arrowMidY);
 
                 g2.dispose();
             }
@@ -537,7 +482,7 @@ public class LoginFrame extends JFrame {
         };
         container.setOpaque(false);
         container.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
-        container.setPreferredSize(new Dimension(390, 44));
+        container.setPreferredSize(new Dimension(285, 44));
         container.setBorder(new EmptyBorder(0, 14, 0, 14));
 
         // Icon bên trái vẽ vector sắc nét
@@ -547,20 +492,24 @@ public class LoginFrame extends JFrame {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                Color iconColor = (isUsername ? isUsernameFocused : isPasswordFocused) ? TEAL_ACCENT : new Color(0x94, 0xA3, 0xB8);
+                Color iconColor = (isUsername ? isUsernameFocused : isPasswordFocused) ? TEAL_ACCENT
+                        : new Color(0x94, 0xA3, 0xB8);
                 g2.setColor(iconColor);
                 g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
+                int offsetY = (getHeight() - 18) / 2;
+                g2.translate(0, offsetY);
+
                 if (isUsername) {
                     // Biểu tượng người (User icon)
-                    g2.drawOval(4, 2, 8, 8);
-                    g2.drawArc(1, 11, 14, 10, 0, 180);
+                    g2.drawOval(4, 1, 8, 8);
+                    g2.drawArc(1, 10, 14, 10, 0, 180);
                 } else {
                     // Biểu tượng ổ khóa thanh mảnh (Lock icon)
-                    g2.drawRoundRect(4, 1, 8, 8, 4, 4); // móc khóa
-                    g2.drawRoundRect(2, 7, 12, 10, 3, 3); // thân khóa
-                    g2.fillOval(7, 10, 2, 2);
-                    g2.drawLine(8, 12, 8, 14);
+                    g2.drawRoundRect(4, 0, 8, 8, 4, 4); // móc khóa
+                    g2.drawRoundRect(2, 6, 12, 10, 3, 3); // thân khóa
+                    g2.fillOval(7, 9, 2, 2);
+                    g2.drawLine(8, 11, 8, 13);
                 }
                 g2.dispose();
             }
@@ -576,7 +525,8 @@ public class LoginFrame extends JFrame {
                     super.paintComponent(g);
                     if (getText().isEmpty() && !isFocusOwner()) {
                         Graphics2D g2 = (Graphics2D) g.create();
-                        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                         g2.setColor(new Color(0x94, 0xA3, 0xB8));
                         g2.setFont(getFont());
                         FontMetrics fm = g2.getFontMetrics();
@@ -597,6 +547,7 @@ public class LoginFrame extends JFrame {
                     container.repaint();
                     txtUsername.repaint();
                 }
+
                 @Override
                 public void focusLost(FocusEvent e) {
                     isUsernameFocused = false;
@@ -612,7 +563,8 @@ public class LoginFrame extends JFrame {
                     super.paintComponent(g);
                     if (getPassword().length == 0 && !isFocusOwner()) {
                         Graphics2D g2 = (Graphics2D) g.create();
-                        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                         g2.setColor(new Color(0x94, 0xA3, 0xB8));
                         g2.setFont(new Font("Segoe UI", Font.PLAIN, 16));
                         FontMetrics fm = g2.getFontMetrics();
@@ -634,6 +586,7 @@ public class LoginFrame extends JFrame {
                     container.repaint();
                     txtPassword.repaint();
                 }
+
                 @Override
                 public void focusLost(FocusEvent e) {
                     isPasswordFocused = false;
@@ -681,7 +634,7 @@ public class LoginFrame extends JFrame {
                     UserSession.getInstance().setTaiKhoan(taiKhoan);
 
                     lblErrorMsg.setForeground(new Color(0x16, 0xA3, 0x4A)); // Xanh lá thành công
-                    lblErrorMsg.setText("✓ " + result.getMessage());
+                    lblErrorMsg.setText(result.getMessage());
                     lblErrorMsg.setVisible(true);
 
                     // Chuyển sang màn hình chính MainFrame
@@ -706,36 +659,27 @@ public class LoginFrame extends JFrame {
 
     private void hienLoi(String msg) {
         lblErrorMsg.setForeground(new Color(0xDC, 0x26, 0x26));
-        lblErrorMsg.setText("⚠ " + msg);
+        lblErrorMsg.setText(msg);
         lblErrorMsg.setVisible(true);
     }
 
-    private void hienThiHuongDanQuenMatKhau() {
-        String thongBao = "<html><body style='width: 320px; font-family: Segoe UI, sans-serif;'>"
-                + "<h3 style='color: #0C3A4A; margin-bottom: 8px;'>Khôi phục mật khẩu tài khoản</h3>"
-                + "<p style='color: #475569; font-size: 11px;'>"
-                + "Vì lý do bảo mật hệ thống nội bộ Pet Bite Shop, vui lòng liên hệ trực tiếp:"
-                + "</p>"
-                + "<ul style='color: #1E293B; font-size: 11px;'>"
-                + "<li><b>Quản trị viên hệ thống (Admin)</b></li>"
-                + "<li><b>Chủ cửa hàng (Quản lý)</b></li>"
-                + "</ul>"
-                + "<p style='color: #64748B; font-size: 10px; margin-top: 10px;'>"
-                + "<i>Gợi ý mật khẩu mặc định dữ liệu mẫu: <b>PetBite@123</b></i>"
-                + "</p>"
-                + "</body></html>";
-
-        JOptionPane.showMessageDialog(this, thongBao, "Hỗ trợ tài khoản Pet Bite Shop", JOptionPane.INFORMATION_MESSAGE);
-    }
-
     // =========================================================================
-    // 4. THẺ MINH HỌA CHÓ & MÈO ĐÁNG YÊU (PET ILLUSTRATION CARD)
+    // 4. THẺ ẢNH MINH HỌA ĐĂNG NHẬP (login.png)
     // =========================================================================
     private static class PetIllustrationCard extends JPanel {
+        private Image loginImage;
+
         PetIllustrationCard() {
             setOpaque(false);
             setMaximumSize(new Dimension(350, 186));
             setPreferredSize(new Dimension(350, 186));
+            try {
+                URL imgUrl = getClass().getResource("/login.png");
+                if (imgUrl != null) {
+                    loginImage = new ImageIcon(imgUrl).getImage();
+                }
+            } catch (Exception ignored) {
+            }
         }
 
         @Override
@@ -743,98 +687,28 @@ public class LoginFrame extends JFrame {
             super.paintComponent(g);
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
             int w = getWidth();
             int h = getHeight();
 
-            // 1. Thẻ màu kem bo góc tròn mềm mại
+            Shape clip = new RoundRectangle2D.Float(0, 0, w, h, 24, 24);
             g2.setColor(CARD_BEIGE_BG);
-            g2.fillRoundRect(0, 0, w, h, 24, 24);
+            g2.fill(clip);
 
-            // Tọa độ trung tâm 2 chú thú cưng
-            int dogCenterX = w / 2 - 62;
-            int dogCenterY = 70;
-            int catCenterX = w / 2 + 62;
-            int catCenterY = 70;
-
-            // ----- VẼ CHÚ CHÓ NÂU VÀNG (BÊN TRÁI) -----
-            // Tai trái & tai phải rủ xuống màu nâu sẫm
-            g2.setColor(new Color(0x8D, 0x48, 0x24));
-            g2.fillRoundRect(dogCenterX - 46, dogCenterY - 24, 26, 52, 20, 20);
-            g2.fillRoundRect(dogCenterX + 20, dogCenterY - 24, 26, 52, 20, 20);
-
-            // Đầu chú chó màu nâu vàng
-            g2.setColor(new Color(0xE7, 0xA8, 0x67));
-            g2.fillOval(dogCenterX - 40, dogCenterY - 36, 80, 80);
-
-            // Mắt chú chó
-            g2.setColor(new Color(0x3B, 0x22, 0x14));
-            g2.fillOval(dogCenterX - 20, dogCenterY - 2, 7, 7);
-            g2.fillOval(dogCenterX + 13, dogCenterY - 2, 7, 7);
-
-            // Vùng mõm sáng màu kem
-            g2.setColor(new Color(0xF9, 0xE8, 0xD4));
-            g2.fillOval(dogCenterX - 22, dogCenterY + 4, 44, 34);
-
-            // Mũi chú chó hình oval màu nâu đen
-            g2.setColor(new Color(0x3B, 0x22, 0x14));
-            g2.fillOval(dogCenterX - 8, dogCenterY + 10, 16, 11);
-
-            // Nụ cười chú chó
-            g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.drawArc(dogCenterX - 9, dogCenterY + 16, 9, 8, 190, 160);
-            g2.drawArc(dogCenterX, dogCenterY + 16, 9, 8, 190, 160);
-
-            // ----- VẼ CHÚ MÈO XANH NGỌC XÁM (BÊN PHẢI) -----
-            // Tai mèo hình tam giác
-            int[] leftEarX = {catCenterX - 36, catCenterX - 18, catCenterX - 34};
-            int[] leftEarY = {catCenterY - 14, catCenterY - 42, catCenterY - 46};
-            int[] rightEarX = {catCenterX + 18, catCenterX + 36, catCenterX + 34};
-            int[] rightEarY = {catCenterY - 42, catCenterY - 14, catCenterY - 46};
-
-            g2.setColor(new Color(0x7C, 0x9F, 0x9F));
-            g2.fillPolygon(leftEarX, leftEarY, 3);
-            g2.fillPolygon(rightEarX, rightEarY, 3);
-
-            // Đầu chú mèo
-            g2.setColor(new Color(0x7C, 0x9F, 0x9F));
-            g2.fillOval(catCenterX - 39, dogCenterY - 34, 78, 78);
-
-            // Mắt chú mèo
-            g2.setColor(new Color(0x24, 0x47, 0x48));
-            g2.fillOval(catCenterX - 18, catCenterY - 1, 7, 7);
-            g2.fillOval(catCenterX + 11, catCenterY - 1, 7, 7);
-
-            // Mũi chú mèo
-            g2.setColor(new Color(0x24, 0x47, 0x48));
-            int[] catNoseX = {catCenterX - 5, catCenterX + 5, catCenterX};
-            int[] catNoseY = {catCenterY + 11, catCenterY + 11, catCenterY + 16};
-            g2.fillPolygon(catNoseX, catNoseY, 3);
-
-            // Miệng chú mèo
-            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.drawArc(catCenterX - 7, catCenterY + 15, 7, 6, 200, 150);
-            g2.drawArc(catCenterX, catCenterY + 15, 7, 6, 190, 150);
-
-            // Râu mèo 2 bên má
-            g2.drawLine(catCenterX - 22, catCenterY + 8, catCenterX - 35, catCenterY + 5);
-            g2.drawLine(catCenterX - 22, catCenterY + 15, catCenterX - 35, catCenterY + 17);
-            g2.drawLine(catCenterX + 22, catCenterY + 8, catCenterX + 35, catCenterY + 5);
-            g2.drawLine(catCenterX + 22, catCenterY + 15, catCenterX + 35, catCenterY + 17);
-
-            // Vòng cung trang trí giữa 2 bé
-            g2.setColor(new Color(0xD8, 0xBC, 0x9E));
-            g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.drawArc(w / 2 - 16, dogCenterY + 44, 32, 14, 0, 180);
-
-            // Dòng chữ thương hiệu: "CHĂM SÓC • KẾT NỐI • TIN CẬY"
-            g2.setColor(new Color(0x1E, 0x4D, 0x5C));
-            g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            String slogan = "CHĂM SÓC • KẾT NỐI • TIN CẬY";
-            FontMetrics fm = g2.getFontMetrics();
-            int sloganX = (w - fm.stringWidth(slogan)) / 2;
-            g2.drawString(slogan, sloganX, h - 22);
+            if (loginImage != null) {
+                int iw = loginImage.getWidth(this);
+                int ih = loginImage.getHeight(this);
+                if (iw > 0 && ih > 0) {
+                    g2.setClip(clip);
+                    double scale = Math.max((double) w / iw, (double) h / ih);
+                    int dw = (int) Math.round(iw * scale);
+                    int dh = (int) Math.round(ih * scale);
+                    int dx = (w - dw) / 2;
+                    int dy = (h - dh) / 2;
+                    g2.drawImage(loginImage, dx, dy, dw, dh, this);
+                }
+            }
 
             g2.dispose();
         }
