@@ -2,6 +2,7 @@ package view;
 
 import vn.payos.PayOS;
 import connectDB.ConnectDB;
+import dao.ChiTietLichHen_DAO;
 import dao.DichVu_DAO;
 import dao.HoaDon_DAO;
 import dao.SanPham_DAO;
@@ -125,6 +126,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     private SanPham_DAO sp_dao;
     private HoaDon_DAO hd_dao;
     private DichVu_DAO dv_dao;
+    private ChiTietLichHen_DAO chiTietLichHenDAO;
     private KhachHang khachHangHienTai = null;
     private boolean daChonKhachVangLai = false;
 
@@ -150,6 +152,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
         sp_dao = new SanPham_DAO();
         hd_dao = new HoaDon_DAO();
         dv_dao = new DichVu_DAO();
+        chiTietLichHenDAO = new ChiTietLichHen_DAO();
 
         setLayout(new BorderLayout(12, 12));
         setBackground(MAU_NEN_CHINH);
@@ -334,56 +337,13 @@ public class BanHangPanel extends JPanel implements ActionListener {
         cotTrai.add(Box.createVerticalStrut(10));
 
         // ==========================================
-        // 3. CHỌN DỊCH VỤ (BOTTOM)
+        // 3. DỊCH VỤ (BOTTOM) - Tự động nạp từ lịch hẹn của khách hàng
         // ==========================================
         JPanel cardDV = createCardPanel("Dịch vụ");
-
-        JPanel dvCenter = new JPanel();
-        dvCenter.setLayout(new BoxLayout(dvCenter, BoxLayout.Y_AXIS));
-        dvCenter.setOpaque(false);
-        dvCenter.setBorder(new EmptyBorder(0, 0, 0, 0));
-
-        txtSearchDV = new JTextField();
-        apDungStyleInput(txtSearchDV);
-        txtSearchDV.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        txtSearchDV.setPreferredSize(new Dimension(0, 40));
-        txtSearchDV.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        txtSearchDV.setToolTipText("Bấm vào ô để xem dịch vụ hoặc nhập tên/mã dịch vụ để lọc");
-
-        popupDichVu = new JPopupMenu();
-        popupDichVu.setBackground(Color.WHITE);
-        popupDichVu.setBorder(new LineBorder(MAU_VIEN, 1, true));
-        popupDichVu.setFocusable(false);
-
-        txtSearchDV.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                thoiGianMoPopupDV = System.currentTimeMillis();
-                hienThiPopupDichVu(txtSearchDV.getText().trim());
-            }
-        });
-        txtSearchDV.addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                if (System.currentTimeMillis() - thoiGianMoPopupDV < 250) {
-                    return;
-                }
-                hienThiPopupDichVu(txtSearchDV.getText().trim());
-            }
-        });
-        txtSearchDV.getDocument().addDocumentListener(new DocumentListener() {
-            private void loc() {
-                if (dangCapNhatTextDV) return;
-                hienThiPopupDichVu(txtSearchDV.getText().trim());
-            }
-            @Override public void insertUpdate(DocumentEvent e) { loc(); }
-            @Override public void removeUpdate(DocumentEvent e) { loc(); }
-            @Override public void changedUpdate(DocumentEvent e) { loc(); }
-        });
-
-        dvCenter.add(txtSearchDV);
-
-        cardDV.add(dvCenter, BorderLayout.CENTER);
+        JLabel lblDvInfo = new JLabel("<html><i>Dịch vụ được nạp tự động từ lịch hẹn chưa thanh toán của khách hàng.</i></html>");
+        lblDvInfo.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        lblDvInfo.setForeground(MAU_CHU_PHU);
+        cardDV.add(lblDvInfo, BorderLayout.CENTER);
         // Không set max height
 
         cotTrai.add(cardDV);
@@ -429,6 +389,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
         this.daChonKhachVangLai = (kh == null);
         if (kh != null) {
             this.khachHangHienTai = kh;
+            napDichVuTuLichHen(kh.getMaKH());
         } else {
             // Khách vãng lai: tạo thực thể hợp lệ, không vi phạm ràng buộc mã/SĐT của KhachHang.
             // Mã khách vãng lai sẽ được sinh ở tầng DAO (HoaDon_DAO) khi lưu hóa đơn.
@@ -452,6 +413,26 @@ public class BanHangPanel extends JPanel implements ActionListener {
             dangCapNhatTextKH = false;
         }
         popupKhachHang.setVisible(false);
+    }
+
+    private void napDichVuTuLichHen(String maKH) {
+        if (maKH == null || maKH.trim().isEmpty()) return;
+        // Xóa các dòng DV cũ đã tự động nạp (giữ SP nếu có)
+        for (int i = modelHoaDonTam.getRowCount() - 1; i >= 0; i--) {
+            if ("DV".equals(modelHoaDonTam.getValueAt(i, 0).toString())) {
+                modelHoaDonTam.removeRow(i);
+            }
+        }
+        java.util.List<entity.ChiTietLichHen> ds = chiTietLichHenDAO.getDichVuChuaThanhToanByKhachHang(maKH);
+        for (entity.ChiTietLichHen ct : ds) {
+            entity.DichVu dv = ct.getDichVu();
+            if (dv == null) continue;
+            String maLichHen = ct.getLichHen() != null ? ct.getLichHen().getMaLichHen() : null;
+            Object[] row = new Object[]{"DV", dv.getMaDV() + " • " + dv.getTenDV(), 1,
+                    dv.getGiaDichVu(), dv.getGiaDichVu(), null, maLichHen};
+            modelHoaDonTam.addRow(row);
+        }
+        tinhToanTienHoaDon();
     }
 
     private List<KhachHang> truyVanTop10KhachHang(String keyword) {
@@ -634,7 +615,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
             new EmptyBorder(14, 14, 14, 14)
         ));
 
-        String[] cols = {"Loại", "Mặt hàng / Dịch vụ", "Số lượng", "Đơn giá", "Tổng cộng", "Xóa"};
+        String[] cols = {"Loại", "Mặt hàng / Dịch vụ", "Số lượng", "Đơn giá", "Tổng cộng", "Xóa", "maLichHen"};
         modelHoaDonTam = new DefaultTableModel(new Object[][]{}, cols) {
             @Override
             public boolean isCellEditable(int row, int col) {
@@ -672,6 +653,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         tableHoaDonTam.getColumnModel().getColumn(4).setPreferredWidth(95);
         tableHoaDonTam.getColumnModel().getColumn(5).setCellRenderer(new TrashActionRenderer());
         tableHoaDonTam.getColumnModel().getColumn(5).setPreferredWidth(48);
+        tableHoaDonTam.getColumnModel().getColumn(6).setMinWidth(0);
+        tableHoaDonTam.getColumnModel().getColumn(6).setMaxWidth(0);
+        tableHoaDonTam.getColumnModel().getColumn(6).setPreferredWidth(0);
 
         tableHoaDonTam.addMouseListener(new MouseAdapter() {
             @Override
@@ -1776,13 +1760,20 @@ public class BanHangPanel extends JPanel implements ActionListener {
                         hd.themChiTietSanPham(ct);
                     }
                     dsChiTietSP.add(new Object[]{maItem, soLuong, donGia});
-                } else if ("DV".equals(loai)) {
+                 } else if ("DV".equals(loai)) {
                     DichVu dv = dv_dao.getDichVuTheoMa(maItem);
+                    String maLichHen = null;
                     if (dv != null) {
-                        ChiTietHoaDon_DichVu ct = new ChiTietHoaDon_DichVu(null, dv, donGia);
+                        maLichHen = modelHoaDonTam.getValueAt(i, 6) == null ? null : modelHoaDonTam.getValueAt(i, 6).toString();
+                        if (maLichHen == null || maLichHen.trim().isEmpty()) maLichHen = null;
+                        ChiTietHoaDon_DichVu ct = new ChiTietHoaDon_DichVu(maLichHen, dv, donGia);
                         hd.themChiTietDichVu(ct);
                     }
-                    dsChiTietDV.add(new Object[]{maItem, soLuong, donGia});
+                    if (maLichHen == null || maLichHen.trim().isEmpty()) {
+                        dsChiTietDV.add(new Object[]{maItem, soLuong, donGia});
+                    } else {
+                        dsChiTietDV.add(new Object[]{maItem, maLichHen, donGia});
+                    }
                 }
             }
 
