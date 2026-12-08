@@ -1,5 +1,7 @@
 package view;
 
+import app.UserSession;
+
 import java.awt.*;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -91,6 +93,7 @@ public class ServiceManagementPanel extends JPanel {
         btnAdd = new RoundButton("+ Thêm", MAU_CAM, Color.WHITE);
         btnAdd.setFont(new Font("SansSerif", Font.BOLD, 14));
         btnAdd.setPreferredSize(new Dimension(150, 42));
+        btnAdd.setVisible(coQuyenQuanLy());
 
         cardFilter.add(searchFilter, BorderLayout.WEST);
         cardFilter.add(btnAdd, BorderLayout.EAST);
@@ -132,6 +135,8 @@ public class ServiceManagementPanel extends JPanel {
         thaoTac.add(btnLamMoi);
         thaoTac.add(btnSua);
         thaoTac.add(btnTrangThai);
+        btnSua.setVisible(coQuyenQuanLy());
+        btnTrangThai.setVisible(coQuyenQuanLy());
         panelFooter.add(thaoTac, BorderLayout.EAST);
 
         cardTable.add(panelFooter, BorderLayout.SOUTH);
@@ -157,7 +162,7 @@ public class ServiceManagementPanel extends JPanel {
     private void taiDuLieu() {
         try {
             danhSach = dao.getAllDichVu();
-            btnAdd.setEnabled(true);
+            btnAdd.setEnabled(coQuyenQuanLy());
             locDuLieu();
         } catch (RuntimeException e) {
             danhSach.clear();
@@ -204,14 +209,19 @@ public class ServiceManagementPanel extends JPanel {
         return row >= 0 && row < hienThi.size() ? hienThi.get(row) : null;
     }
 
+    private boolean coQuyenQuanLy() {
+        return UserSession.getInstance().laChuCuaHang();
+    }
+
     private void capNhatNut() {
         DichVu dv = dangChon();
-        btnSua.setEnabled(dv != null);
-        btnTrangThai.setEnabled(dv != null);
+        btnSua.setEnabled(coQuyenQuanLy() && dv != null);
+        btnTrangThai.setEnabled(coQuyenQuanLy() && dv != null);
         btnTrangThai.setText(dv != null && !dv.isTrangThai() ? "Cung cấp lại" : "Ngừng cung cấp");
     }
 
     private void moForm(DichVu cu) {
+        if (!coQuyenQuanLy()) return;
         JTextField ten = new JTextField(cu == null ? "" : cu.getTenDV(), 22);
         JTextField gia = new JTextField(cu == null ? "" : cu.getGiaDichVu().stripTrailingZeros().toPlainString());
         JTextField phut = new JTextField(cu == null ? "" : String.valueOf(cu.getThoiGianThucHien()));
@@ -269,6 +279,7 @@ public class ServiceManagementPanel extends JPanel {
     }
 
     private void doiTrangThai() {
+        if (!coQuyenQuanLy()) return;
         DichVu dv = dangChon();
         if (dv == null) return;
         boolean moi = !dv.isTrangThai();

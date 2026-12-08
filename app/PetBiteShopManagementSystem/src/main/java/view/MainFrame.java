@@ -2,7 +2,11 @@ package view;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Image;
+import java.awt.Taskbar;
+import java.net.URL;
 
+import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
@@ -20,6 +24,19 @@ public class MainFrame extends JFrame {
         setExtendedState(JFrame.MAXIMIZED_BOTH);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+
+        // Icon ứng dụng trên thanh tiêu đề & thanh taskbar
+        try {
+            URL iconUrl = getClass().getResource("/logo_cua_hang.png");
+            if (iconUrl != null) {
+                Image iconImg = new ImageIcon(iconUrl).getImage();
+                setIconImage(iconImg);
+                if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {
+                    Taskbar.getTaskbar().setIconImage(iconImg);
+                }
+            }
+        } catch (Exception ignored) {
+        }
 
         setLayout(new BorderLayout());
 
