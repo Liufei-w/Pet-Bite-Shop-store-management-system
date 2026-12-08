@@ -1,5 +1,6 @@
 package view;
 
+import app.UserSession;
 import java.awt.*;
 import javax.swing.*;
 import javax.swing.border.CompoundBorder;
@@ -77,6 +78,9 @@ public class ServiceManagementPanel extends JPanel {
         btnAdd = new RoundButton("+ Thêm", MAU_CAM, Color.WHITE);
         btnAdd.setFont(new Font("SansSerif", Font.BOLD, 14));
         btnAdd.setPreferredSize(new Dimension(150, 42));
+        if (!UserSession.getInstance().laChuCuaHang()) {
+            btnAdd.setVisible(false);
+        }
 
         cardFilter.add(searchFilter, BorderLayout.WEST);
         cardFilter.add(btnAdd, BorderLayout.EAST);
@@ -177,6 +181,9 @@ public class ServiceManagementPanel extends JPanel {
         }
         table.getColumnModel().getColumn(5).setCellRenderer(new PillRenderer(true));
         table.getColumnModel().getColumn(6).setCellRenderer(new PillRenderer(false));
+        if (!UserSession.getInstance().laChuCuaHang()) {
+            table.removeColumn(table.getColumnModel().getColumn(6));
+        }
     }
 
     private void taoKieuCombo(JComboBox<String> cb) {

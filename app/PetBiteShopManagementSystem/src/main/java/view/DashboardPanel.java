@@ -186,10 +186,8 @@ public class DashboardPanel extends JPanel {
         if (vaiTroHienTai == VaiTroDashboard.CHU_CUA_HANG) {
             lblRoleBadge.setBackground(AppTheme.SIDEBAR_BG);
             lblRoleBadge.setForeground(Color.WHITE);
-            lblThongTinCa.setText("Hôm nay " + ngayHomNay + " • Toàn quyền điều hành doanh thu, lịch hẹn & kho hàng");
+            lblThongTinCa.setText("Hôm nay " + ngayHomNay + " • Điều hành doanh thu, sản phẩm, nhân sự & kho hàng");
 
-            pnlQuickActions.add(taoNutTacVuNhanh("+ Lập hóa đơn (POS)", AppTheme.SIDEBAR_BG, Color.WHITE, "BANHANG"));
-            pnlQuickActions.add(taoNutTacVuNhanh("+ Đặt lịch hẹn", Color.WHITE, AppTheme.SIDEBAR_BG, "APPOINTMENTS"));
             pnlQuickActions.add(taoNutTacVuNhanh("Duyệt trả hàng", AppTheme.STATUS_WARNING_BG, AppTheme.STATUS_WARNING, "RETURNS"));
 
             lblChartTitle.setText("Doanh thu thuần (Sản phẩm vs Dịch vụ)");
@@ -198,8 +196,9 @@ public class DashboardPanel extends JPanel {
             lblBreakdownSubtitle.setText("Tỷ trọng nguồn thu và mặt hàng/dịch vụ dẫn đầu");
 
             lblTableTitle.setText("Lịch hẹn trong kỳ");
-            lblTableSubtitle.setText("Theo dõi tiến độ chăm sóc & chuyển thanh toán POS");
-            manHinhXemTatCa = "APPOINTMENTS";
+            lblTableSubtitle.setText("Theo dõi tổng quan tiến độ lịch hẹn trong kỳ");
+            manHinhXemTatCa = null;
+            lblXemTatCa.setVisible(false);
 
             lblAlertTitle.setText("Cần xử lý ngay");
             lblAlertSubtitle.setText("Cảnh báo tồn kho, phiếu trả chờ xác nhận & hóa đơn mới");
@@ -225,6 +224,7 @@ public class DashboardPanel extends JPanel {
             lblTableTitle.setText("Lịch hẹn hoàn thành & Thu tiền dịch vụ");
             lblTableSubtitle.setText("Ưu tiên các lịch đã chăm sóc xong nhưng chưa thanh toán");
             manHinhXemTatCa = "BANHANG";
+            lblXemTatCa.setVisible(true);
 
             lblAlertTitle.setText("Hoạt động quầy thu ngân");
             lblAlertSubtitle.setText("Hóa đơn mới lập và phiếu trả hàng cần theo dõi");
@@ -249,6 +249,7 @@ public class DashboardPanel extends JPanel {
             lblTableTitle.setText("Lịch hẹn được phân công");
             lblTableSubtitle.setText("Theo dõi giờ hẹn, lưu ý thú cưng và cập nhật trạng thái");
             manHinhXemTatCa = "APPOINTMENTS";
+            lblXemTatCa.setVisible(true);
 
             lblAlertTitle.setText("Nhắc việc chăm sóc");
             lblAlertSubtitle.setText("Hồ sơ chưa ghi LichSuChamSoc & lịch sắp tới giờ");
@@ -675,7 +676,7 @@ public class DashboardPanel extends JPanel {
                     true,
                     "Đã hủy: " + huy + " lịch",
                     AppTheme.STATUS_INFO,
-                    "APPOINTMENTS"
+                    null
             );
         } else {
             String nhanKy = "Tháng này".equals(mocThoiGianHienTai) ? "tháng này" : "7 ngày";
@@ -686,7 +687,7 @@ public class DashboardPanel extends JPanel {
                     true,
                     "Xong: " + xong + " | Hủy: " + huy,
                     AppTheme.STATUS_INFO,
-                    "APPOINTMENTS"
+                    null
             );
         }
 
@@ -1517,6 +1518,7 @@ public class DashboardPanel extends JPanel {
         void capNhat(String title, String value, String trend, boolean positive, String meta, Color accent, String screenCode) {
             this.accentColor = accent;
             this.targetScreen = screenCode;
+            setCursor(new Cursor(screenCode != null ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
             lblTitle.setText(title);
             lblValue.setText(value);
             lblTrend.setText(trend);
