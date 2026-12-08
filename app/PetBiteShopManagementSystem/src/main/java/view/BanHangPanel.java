@@ -546,7 +546,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private void hienThiPopupDichVu(String keyword) {
-        if (!txtSearchDV.isShowing()) return;
+        if (txtSearchDV == null || !txtSearchDV.isShowing()) return;
         popupDichVu.removeAll();
 
         JPanel listPanel = new JPanel();
@@ -1616,22 +1616,12 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private String layMaNhanVienMacDinh() {
-        ConnectDB.getInstance();
-        Connection con = ConnectDB.getConnection();
-        String maNV = null;
-        try {
-            String sql = "SELECT TOP 1 maNV FROM NhanVien";
-            PreparedStatement stmt = con.prepareStatement(sql);
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                maNV = rs.getString("maNV");
-            }
-            rs.close();
-            stmt.close();
-        } catch (SQLException e) {
-            e.printStackTrace();
+        app.UserSession session = app.UserSession.getInstance();
+        entity.NhanVien nv = (session != null) ? session.getNhanVien() : null;
+        if (nv != null && nv.getMaNV() != null && !nv.getMaNV().trim().isEmpty()) {
+            return nv.getMaNV();
         }
-        return (maNV != null) ? maNV : "NV001";
+        return "NV001";
     }
 
     @Override
@@ -1874,14 +1864,13 @@ public class BanHangPanel extends JPanel implements ActionListener {
         dangCapNhatTextKH = true;
         dangCapNhatTextDV = true;
         try {
-            txtSearchKH.setText("");
-            txtSearchDV.setText("");
+            if (txtSearchKH != null) txtSearchKH.setText("");
+            if (txtSearchDV != null) txtSearchDV.setText("");
         } finally {
             dangCapNhatTextKH = false;
             dangCapNhatTextDV = false;
         }
 
-        txtSearchSP.setText("");
         txtTienKhachDua.setText("");
         lblInfoKH.setText("<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn từ CSDL</font></html>");
         tinhToanTienHoaDon();
