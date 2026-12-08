@@ -13,11 +13,14 @@ import java.util.Set;
 public class UserSession {
     private static final UserSession INSTANCE = new UserSession();
 
+    private static final Set<String> QUYEN_AN_CHU_CUA_HANG = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "BANHANG", "PETS", "APPOINTMENTS", "HISTORY")));
+
     private static final Set<String> QUYEN_THU_NGAN = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "DASHBOARD", "HOADON_PARENT", "BANHANG", "INVOICES", "CUSTOMERS", "PETS", "RETURNS")));
+            "DASHBOARD", "HOADON_PARENT", "BANHANG", "INVOICES", "CUSTOMERS", "PETS", "PRODUCT_TYPES", "PRODUCTS", "RETURNS")));
 
     private static final Set<String> QUYEN_CHAM_SOC = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "DASHBOARD", "CUSTOMERS", "PETS", "APPOINTMENTS", "HISTORY")));
+            "DASHBOARD", "CUSTOMERS", "PETS", "PRODUCT_TYPES", "PRODUCTS", "SERVICES", "APPOINTMENTS", "HISTORY")));
 
     private TaiKhoan taiKhoanHienTai;
 
@@ -70,7 +73,7 @@ public class UserSession {
             return false;
         }
         if (laChuCuaHang()) {
-            return true;
+            return !QUYEN_AN_CHU_CUA_HANG.contains(screenCode);
         }
         if (coVaiTro("Thu ngân")) {
             return QUYEN_THU_NGAN.contains(screenCode);

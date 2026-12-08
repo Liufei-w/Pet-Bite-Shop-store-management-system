@@ -1,5 +1,6 @@
 package view;
 
+import app.UserSession;
 import dao.ThuCung_DAO;
 import dao.KhachHang_DAO;
 import dao.PetData;
@@ -82,7 +83,19 @@ public class PetManagementPanel extends JPanel {
         hopChonChuNuoi.addActionListener(e->filter());
         nutBoLoc.addActionListener(e -> boLoc());
         hopChonTrangThai.addActionListener(e->filter()); nutLamMoi.addActionListener(e->reload()); nutThemThuCung.addActionListener(e->edit(null)); nutSua.addActionListener(e->{Object[] r=selected();if(r!=null)edit(r);}); nutTrangThai.addActionListener(e->changeStatus()); nutXoa.addActionListener(e->delete());
-        bangThuCung.getSelectionModel().addListSelectionListener(e->updateButtons()); addComponentListener(new ComponentAdapter(){@Override public void componentShown(ComponentEvent e){reload();}}); updateButtons();
+        bangThuCung.getSelectionModel().addListSelectionListener(e->updateButtons()); addComponentListener(new ComponentAdapter(){@Override public void componentShown(ComponentEvent e){reload();}}); apDungPhanQuyen(); updateButtons();
+    }
+
+    private boolean laThuNgan() {
+        return UserSession.getInstance().laThuNgan();
+    }
+
+    private void apDungPhanQuyen() {
+        boolean chiXem = laThuNgan();
+        nutThemThuCung.setVisible(!chiXem);
+        nutSua.setVisible(!chiXem);
+        nutTrangThai.setVisible(!chiXem);
+        nutXoa.setVisible(!chiXem);
     }
     private void chinhBang() {
         bangThuCung.setFont(AppTheme.FONT_PLAIN);
@@ -217,12 +230,13 @@ public class PetManagementPanel extends JPanel {
         count.setText("Hiển thị "+hienThi.size()+" / "+danhSach.size()+" thú cưng");updateButtons();
     }
     private Object[] selected(){int row=bangThuCung.getSelectedRow();int i=row<0?-1:bangThuCung.convertRowIndexToModel(row);return i<0||i>=hienThi.size()?null:hienThi.get(i);}
-    private void updateButtons(){boolean ok=!busy&&selected()!=null;nutSua.setEnabled(ok);nutTrangThai.setEnabled(ok);nutXoa.setEnabled(ok);nutThemThuCung.setEnabled(!busy);nutLamMoi.setEnabled(!busy);}
+    private void updateButtons(){boolean chiXem=laThuNgan();boolean ok=!chiXem&&!busy&&selected()!=null;nutSua.setEnabled(ok);nutTrangThai.setEnabled(ok);nutXoa.setEnabled(ok);nutThemThuCung.setEnabled(!chiXem&&!busy);nutLamMoi.setEnabled(!busy);}
     private static class Owner {
         final KhachHang k; Owner(KhachHang k){this.k=k;}
         @Override public String toString(){return k.getHoTen()+" - "+k.getSoDienThoai()+" ("+k.getMaKH()+")"+(k.isTrangThai()?"":" [Ngừng hoạt động]");}
     }
     private void edit(Object[] old){
+        if (laThuNgan()) return;
         try{
             JComboBox<Owner> owner=new JComboBox<>();
             for(KhachHang k:customerDAO.getAllKhachHang()){
@@ -313,9 +327,9 @@ public class PetManagementPanel extends JPanel {
     }
 
     private static LocalDate parseBirth(String s){if(s.trim().isEmpty())return null;try{LocalDate date=LocalDate.parse(s.trim(),DATE);if(date.isAfter(LocalDate.now()))throw new IllegalArgumentException("Ngày sinh không được ở tương lai.");return date;}catch(java.time.format.DateTimeParseException ex){throw new IllegalArgumentException("Ngày sinh không hợp lệ. Nhập dd/MM/yyyy.");}}
-    private void changeStatus(){Object[] r=selected();if(r==null)return;boolean target=!active(r);if(JOptionPane.showConfirmDialog(this,target?"Quản lý lại thú cưng?":"Ngừng quản lý thú cưng?","Xác nhận",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
+    private void changeStatus(){if(laThuNgan())return;Object[] r=selected();if(r==null)return;boolean target=!active(r);if(JOptionPane.showConfirmDialog(this,target?"Quản lý lại thú cưng?":"Ngừng quản lý thú cưng?","Xác nhận",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
         try{dao.save(str(r[0]),str(r[1]),str(r[2]),str(r[3]),r[4]==null?null:str(r[4]),r[5]==null?null:LocalDate.parse(r[5].toString()),r[6]==null?null:new BigDecimal(r[6].toString()),str(r[7]),target);reload();}catch(RuntimeException ex){error(ex);}}
-    private void delete(){Object[] r=selected();if(r==null)return;if(JOptionPane.showConfirmDialog(this,"Xóa thú cưng "+r[0]+"? Chỉ xóa được nếu chưa có lịch hẹn.","Xác nhận xóa",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION)return;try{if(!dao.deleteThuCung(str(r[0])))throw new IllegalStateException("Không tìm thấy thú cưng.");reload();}catch(RuntimeException ex){error(ex);}}
+    private void delete(){if(laThuNgan())return;Object[] r=selected();if(r==null)return;if(JOptionPane.showConfirmDialog(this,"Xóa thú cưng "+r[0]+"? Chỉ xóa được nếu chưa có lịch hẹn.","Xác nhận xóa",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION)return;try{if(!dao.deleteThuCung(str(r[0])))throw new IllegalStateException("Không tìm thấy thú cưng.");reload();}catch(RuntimeException ex){error(ex);}}
     private void error(Throwable ex){Throwable t=ex instanceof java.util.concurrent.ExecutionException&&ex.getCause()!=null?ex.getCause():ex;JOptionPane.showMessageDialog(this,t.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE);}
 }
 
