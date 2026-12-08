@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.*;
 import app.NavigationController;
+import app.UserSession;
 
 public class SidebarPanel extends JPanel {
     private static final String LOGO_PATH = "/Logo.png";
@@ -111,12 +112,12 @@ public class SidebarPanel extends JPanel {
         footerWrapper.add(createDividerLine());
         footerWrapper.add(Box.createVerticalStrut(12));
 
-        JPanel profileItem = createFooterItem("⚙", "Cá nhân");
+        JPanel changePasswordItem = createFooterItem("⚙", "Đổi mật khẩu");
         JPanel logoutItem = createFooterItem("↪", "Đăng xuất");
 
-        profileItem.addMouseListener(new MouseAdapter() {
+        changePasswordItem.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
-                if (navController != null) navController.switchScreen("PROFILE");
+                ChangePasswordPanel.moHopThoaiDoiMatKhau(SidebarPanel.this);
             }
         });
         logoutItem.addMouseListener(new MouseAdapter() {
@@ -134,7 +135,7 @@ public class SidebarPanel extends JPanel {
             }
         });
 
-        footerWrapper.add(profileItem);
+        footerWrapper.add(changePasswordItem);
         footerWrapper.add(Box.createVerticalStrut(2));
         footerWrapper.add(logoutItem);
         add(footerWrapper, BorderLayout.SOUTH);
@@ -215,6 +216,9 @@ public class SidebarPanel extends JPanel {
 
     // ---------------------------------------------------------------- Menu items
     private void addMenuItem(JPanel parent, String code, String text) {
+        if (!UserSession.getInstance().coQuyenTruyCap(code)) {
+            return;
+        }
         JPanel itemPanel = createMenuPanel(text, code, 0);
         menuItems.put(code, itemPanel);
         attachMenuEvents(itemPanel, code);
@@ -223,6 +227,21 @@ public class SidebarPanel extends JPanel {
     }
 
     private void addParentMenuItem(JPanel parentPanel, String parentCode, String titleText, List<String[]> subItems) {
+        UserSession session = UserSession.getInstance();
+        if (!session.coQuyenTruyCap(parentCode)) {
+            return;
+        }
+
+        List<String[]> allowedSubItems = new ArrayList<>();
+        for (String[] item : subItems) {
+            if (session.coQuyenTruyCap(item[0])) {
+                allowedSubItems.add(item);
+            }
+        }
+        if (allowedSubItems.isEmpty()) {
+            return;
+        }
+
         JPanel parentItem = createMenuPanel(titleText, parentCode, 0);
         menuItems.put(parentCode, parentItem);
 
@@ -233,7 +252,7 @@ public class SidebarPanel extends JPanel {
         subContainer.setVisible(false);
         subPanels.put(parentCode, subContainer);
 
-        for (String[] item : subItems) {
+        for (String[] item : allowedSubItems) {
             String code = item[0];
             JPanel subItem = createMenuPanel(item[1], code, 16);
             menuItems.put(code, subItem);

@@ -3,6 +3,7 @@ package app;
 import java.awt.CardLayout;
 import java.util.HashMap;
 import java.util.Map;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import view.DashboardPanel;
 import view.HeaderPanel;
@@ -53,6 +54,15 @@ public class NavigationController {
     }
 
     public void switchScreen(String screenCode) {
+        if (!UserSession.getInstance().coQuyenTruyCap(screenCode)) {
+            JOptionPane.showMessageDialog(
+                    contentPanel,
+                    "Bạn không có quyền truy cập chức năng này!",
+                    "Từ chối truy cập",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
         cardLayout.show(contentPanel, screenCode);
         sidebarPanel.setActiveMenu(screenCode);
         if ("DASHBOARD".equals(screenCode) && dashboardPanel != null) {
