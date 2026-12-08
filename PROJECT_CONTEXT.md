@@ -185,9 +185,9 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 
 | Mã màn hình | Panel | Trạng thái |
 |---|---|---|
-| `DASHBOARD` | `DashboardPanel` | **UI tĩnh** — số liệu hard-code (124/12/48/5), chưa nối DB |
-| `CUSTOMERS` | `CustomerManagementPanel` | **UI tĩnh (mock)** — bảng dữ liệu mẫu cứng, chưa gọi `KhachHang_DAO` |
-| `PETS` | `PlaceholderPanel("QUẢN LÝ THÚ CƯNG")` | **Dang dở** — màn hình trống |
+| `DASHBOARD` | `DashboardPanel` | **Đã triển khai** (kết nối `Dashboard_DAO`, số liệu thực) |
+| `CUSTOMERS` | `CustomerManagementPanel` | **Đã triển khai** (gọi `KhachHang_DAO`) |
+| `PETS` | `PetManagementPanel` | **Đã triển khai** (CRUD thú cưng) |
 | `PRODUCT_TYPES` | `ProductTypeManagementPanel` (+ `AddProductTypeDialog`, `UpdateProductTypeDialog`) | **Đã triển khai** (gọi `LoaiSanPham_DAO`) |
 | `PRODUCTS` | `ProductManagementPanel` (+ `AddProductDialog`, `UpdateProductDialog`) | **Đã triển khai** (gọi `SanPham_DAO`) |
 | `SERVICES` | `ServiceManagementPanel` | **Đã triển khai** (quản lý dịch vụ) |
@@ -209,8 +209,6 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 - Thống kê: doanh thu (biểu đồ cột + KPI + phân trang 10 dòng), số lượng sản phẩm, lượt dịch vụ, tồn kho.
 
 **Chức năng dang dở / chưa nối:**
-- `PETS` (quản lý thú cưng) là `PlaceholderPanel` dù schema + entity đã có.
-- `CUSTOMERS` và `DASHBOARD`: chỉ hiển thị dữ liệu tĩnh/mock, chưa truy vấn DB.
 - Màn hình `PROFILE` ("Cá nhân" ở footer sidebar) **được gọi nhưng chưa đăng ký** trong `MainFrame` → bấm vào không chuyển màn hình (lỗi điều hướng).
 - `ACCOUNTS` có tiêu đề trong `NavigationController` nhưng **không có panel** đăng ký (không truy cập được từ menu chính).
 
@@ -308,8 +306,7 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 2. **PayOS:** dùng **payOS Java SDK 2.0.1** (`vn.payos:payos-java`), cấu hình qua biến môi trường (`PAYOS_CLIENT_ID/API_KEY/CHECKSUM_KEY`), có fallback hard-code trong `BanHangPanel` cho đồ án. Luồng QR: `PayOSQrDialog` (modal Swing) + ZXing vẽ QR từ raw `qrCode` + poll 3s qua SDK. Không cần ngrok/webhook. Thanh toán chuyển khoản/QR hoạt động khi cấu hình đúng.
 3. **Build Maven thiếu jar:** `pom.xml` chỉ khai báo `mssql-jdbc`; `core-3.5.3.jar` (ZXing) và `sqljdbc42.jar` chỉ có trong `.classpath` → `mvn package` có thể lỗi biên dịch `BanHangPanel`.
 4. **Điều hướng hỏng:** `SidebarPanel` gọi `switchScreen("PROFILE")` nhưng `MainFrame` không đăng ký màn hình `PROFILE` → mục "Cá nhân" không hoạt động. Tương tự `ACCOUNTS` có tiêu đề nhưng không có panel.
-5. **Chức năng là mock/tĩnh:** `DashboardPanel` (số liệu cứng), `CustomerManagementPanel` (bảng dữ liệu mẫu) chưa nối DB.
-6. **Chức năng dang dở:** `PETS` là `PlaceholderPanel` dù schema + entity đã sẵn sàng.
+5. **Chức năng dang dở:** `PROFILE`/`ACCOUNTS` chưa có panel; các chức năng còn lại đã nối DB.
 7. **Không có test:** `src/test/java` trống → không có kiểm thử tự động.
 8. **Connection tĩnh dùng chung:** dễ phát sinh lỗi khi nhiều transaction/đa luồng; `autoCommit` bị thay đổi ở nhiều nơi.
 9. **Fallback đăng nhập** có thể gây nhầm lẫn giữa "sai mật khẩu" và "mất kết nối DB".
