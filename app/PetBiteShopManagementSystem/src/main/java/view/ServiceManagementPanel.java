@@ -1,6 +1,15 @@
 package view;
 
 import java.awt.*;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
+import dao.DichVu_DAO;
+import entity.DichVu;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.*;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
@@ -10,6 +19,11 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 
 public class ServiceManagementPanel extends JPanel {
+    private final DichVu_DAO dao = new DichVu_DAO();
+    private ArrayList<DichVu> danhSach = new ArrayList<>();
+    private final ArrayList<DichVu> hienThi = new ArrayList<>();
+    private final JButton btnSua = new JButton("Sửa");
+    private final JButton btnTrangThai = new JButton("Ngừng cung cấp");
     private JTable table;
     private DefaultTableModel model;
     private JTextField txtSearch;
@@ -84,17 +98,8 @@ public class ServiceManagementPanel extends JPanel {
         panelCenter.add(cardFilter, BorderLayout.NORTH);
 
         // ----- Khối bảng (thẻ trắng bo góc) -----
-        String[] columns = {"Mã DV", "Tên dịch vụ", "Giá dịch vụ", "Thời gian TH", "Mô tả", "Trạng thái", "Thao tác"};
-        Object[][] data = {
-            {"DV261005001", "Tắm & sấy thú cưng", "150.000 đ", "60 phút", "Chăm sóc vệ sinh cơ bản", "Đang cung cấp", "Sửa"},
-            {"DV261005002", "Cắt tỉa lông", "180.000 đ", "75 phút", "Làm đẹp và tạo kiểu lông", "Đang cung cấp", "Sửa"},
-            {"DV261005003", "Vệ sinh tai", "70.000 đ", "30 phút", "Làm sạch tai cho thú cưng", "Đang cung cấp", "Sửa"},
-            {"DV261005004", "Cắt móng", "50.000 đ", "20 phút", "Cắt móng và kiểm tra nhẹ", "Đang cung cấp", "Sửa"},
-            {"DV261005005", "Combo chăm sóc cơ bản", "280.000 đ", "120 phút", "Tắm, sấy, cắt móng, vệ sinh tai", "Ngừng cung cấp", "Sửa"},
-            {"DV261005006", "Xịt dưỡng lông", "40.000 đ", "15 phút", "Bổ sung dưỡng chất cho lông", "Đang cung cấp", "Sửa"}
-        };
-
-        model = new DefaultTableModel(data, columns) {
+        String[] columns = {"Mã DV", "Tên dịch vụ", "Giá dịch vụ", "Thời gian TH", "Mô tả", "Trạng thái"};
+        model = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false; // không cho sửa trực tiếp trên bảng
@@ -116,24 +121,170 @@ public class ServiceManagementPanel extends JPanel {
         JPanel panelFooter = new JPanel(new BorderLayout());
         panelFooter.setOpaque(false);
 
-        int tong = model.getRowCount();
-        lblThongKe = new JLabel("Hiển thị 1–" + tong + " / " + tong);
+        lblThongKe = new JLabel("Chưa tải dữ liệu");
         lblThongKe.setFont(new Font("SansSerif", Font.PLAIN, 12));
         lblThongKe.setForeground(MAU_CHU_NHAT);
         panelFooter.add(lblThongKe, BorderLayout.WEST);
 
-        JPanel panelTrang = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        panelTrang.setOpaque(false);
-        panelTrang.add(taoNutTrang("<", false));
-        panelTrang.add(taoNutTrang("1", true));
-        panelTrang.add(taoNutTrang("2", false));
-        panelTrang.add(taoNutTrang(">", false));
-        panelFooter.add(panelTrang, BorderLayout.EAST);
+        JPanel thaoTac = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        thaoTac.setOpaque(false);
+        JButton btnLamMoi = new JButton("Làm mới");
+        thaoTac.add(btnLamMoi);
+        thaoTac.add(btnSua);
+        thaoTac.add(btnTrangThai);
+        panelFooter.add(thaoTac, BorderLayout.EAST);
 
         cardTable.add(panelFooter, BorderLayout.SOUTH);
 
         panelCenter.add(cardTable, BorderLayout.CENTER);
         add(panelCenter, BorderLayout.CENTER);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        btnAdd.addActionListener(e -> moForm(null));
+        btnSua.addActionListener(e -> moForm(dangChon()));
+        btnTrangThai.addActionListener(e -> doiTrangThai());
+        btnLamMoi.addActionListener(e -> taiDuLieu());
+        cbStatus.addActionListener(e -> locDuLieu());
+        cbSort.addActionListener(e -> locDuLieu());
+        txtSearch.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { locDuLieu(); }
+            public void removeUpdate(DocumentEvent e) { locDuLieu(); }
+            public void changedUpdate(DocumentEvent e) { locDuLieu(); }
+        });
+        table.getSelectionModel().addListSelectionListener(e -> capNhatNut());
+        taiDuLieu();
+    }
+
+    private void taiDuLieu() {
+        try {
+            danhSach = dao.getAllDichVu();
+            btnAdd.setEnabled(true);
+            locDuLieu();
+        } catch (RuntimeException e) {
+            danhSach.clear();
+            hienThi.clear();
+            model.setRowCount(0);
+            btnAdd.setEnabled(false);
+            capNhatNut();
+            lblThongKe.setText("Không tải được dữ liệu");
+            baoLoi(e.getMessage());
+        }
+    }
+
+    private void locDuLieu() {
+        String tuKhoa = txtSearch.getText().trim().toLowerCase(Locale.ROOT);
+        int trangThai = cbStatus.getSelectedIndex();
+        table.clearSelection();
+        hienThi.clear();
+        for (DichVu dv : danhSach) {
+            boolean khop = dv.getMaDV().toLowerCase(Locale.ROOT).contains(tuKhoa)
+                    || dv.getTenDV().toLowerCase(Locale.ROOT).contains(tuKhoa);
+            if (khop && (trangThai == 0 || dv.isTrangThai() == (trangThai == 1))) {
+                hienThi.add(dv);
+            }
+        }
+        switch (cbSort.getSelectedIndex()) {
+            case 1: hienThi.sort(Comparator.comparing(DichVu::getMaDV)); break;
+            case 2: hienThi.sort(Comparator.comparing(DichVu::getGiaDichVu)); break;
+            case 3: hienThi.sort(Comparator.comparing(DichVu::getGiaDichVu).reversed()); break;
+            default: hienThi.sort(Comparator.comparing(DichVu::getMaDV).reversed());
+        }
+        model.setRowCount(0);
+        NumberFormat tien = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
+        for (DichVu dv : hienThi) {
+            model.addRow(new Object[]{dv.getMaDV(), dv.getTenDV(),
+                tien.format(dv.getGiaDichVu()) + " đ", dv.getThoiGianThucHien() + " phút",
+                dv.getMoTa(), dv.isTrangThai() ? "Đang cung cấp" : "Ngừng cung cấp"});
+        }
+        lblThongKe.setText("Hiển thị " + hienThi.size() + " / " + danhSach.size() + " dịch vụ");
+        capNhatNut();
+    }
+
+    private DichVu dangChon() {
+        int row = table.getSelectedRow();
+        return row >= 0 && row < hienThi.size() ? hienThi.get(row) : null;
+    }
+
+    private void capNhatNut() {
+        DichVu dv = dangChon();
+        btnSua.setEnabled(dv != null);
+        btnTrangThai.setEnabled(dv != null);
+        btnTrangThai.setText(dv != null && !dv.isTrangThai() ? "Cung cấp lại" : "Ngừng cung cấp");
+    }
+
+    private void moForm(DichVu cu) {
+        JTextField ten = new JTextField(cu == null ? "" : cu.getTenDV(), 22);
+        JTextField gia = new JTextField(cu == null ? "" : cu.getGiaDichVu().stripTrailingZeros().toPlainString());
+        JTextField phut = new JTextField(cu == null ? "" : String.valueOf(cu.getThoiGianThucHien()));
+        JTextArea moTa = new JTextArea(cu == null ? "" : cu.getMoTa(), 3, 22);
+        moTa.setLineWrap(true);
+        moTa.setWrapStyleWord(true);
+        JPanel form = new JPanel(new GridLayout(0, 1, 4, 4));
+        form.add(new JLabel("Tên dịch vụ *")); form.add(ten);
+        form.add(new JLabel("Giá (VNĐ) * - nhập số, không có dấu phân cách hàng nghìn")); form.add(gia);
+        form.add(new JLabel("Thời gian (phút) *")); form.add(phut);
+        form.add(new JLabel("Mô tả")); form.add(new JScrollPane(moTa));
+        while (JOptionPane.showConfirmDialog(this, form, cu == null ? "Thêm dịch vụ" : "Sửa dịch vụ",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            try {
+                String tenMoi = ten.getText().trim();
+                String ghiChu = moTa.getText().trim();
+                if (tenMoi.isEmpty() || tenMoi.length() > 100) {
+                    throw new IllegalArgumentException("Tên dịch vụ phải từ 1 đến 100 ký tự.");
+                }
+                if (ghiChu.length() > 255) {
+                    throw new IllegalArgumentException("Mô tả tối đa 255 ký tự.");
+                }
+                BigDecimal giaMoi;
+                int phutMoi;
+                try {
+                    giaMoi = new BigDecimal(gia.getText().trim());
+                    phutMoi = Integer.parseInt(phut.getText().trim());
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("Giá và thời gian phải là số hợp lệ.");
+                }
+                if (giaMoi.signum() <= 0 || giaMoi.stripTrailingZeros().scale() > 2
+                        || giaMoi.compareTo(new BigDecimal("9999999999.99")) > 0) {
+                    throw new IllegalArgumentException("Giá phải lớn hơn 0, tối đa 10 chữ số nguyên và 2 chữ số lẻ.");
+                }
+                DichVu dv = cu == null ? new DichVu() : new DichVu(cu);
+                dv.setTenDV(tenMoi);
+                dv.setGiaDichVu(giaMoi);
+                dv.setThoiGianThucHien(phutMoi);
+                dv.setMoTa(ghiChu.isEmpty() ? null : ghiChu);
+                boolean ok = cu == null ? dao.themDichVu(dv) : dao.capNhatDichVu(dv);
+                if (!ok) {
+                    baoLoi("Không lưu được dịch vụ. Hãy làm mới danh sách và kiểm tra lại.");
+                    taiDuLieu();
+                    return;
+                }
+                taiDuLieu();
+                return;
+            } catch (IllegalArgumentException e) {
+                baoLoi(e.getMessage());
+            } catch (RuntimeException e) {
+                baoLoi(e.getMessage());
+                return;
+            }
+        }
+    }
+
+    private void doiTrangThai() {
+        DichVu dv = dangChon();
+        if (dv == null) return;
+        boolean moi = !dv.isTrangThai();
+        String hoi = (moi ? "Cung cấp lại " : "Ngừng cung cấp ") + dv.getTenDV() + "?";
+        if (JOptionPane.showConfirmDialog(this, hoi, "Xác nhận", JOptionPane.YES_NO_OPTION)
+                != JOptionPane.YES_OPTION) return;
+        try {
+            if (!dao.doiTrangThai(dv.getMaDV(), moi)) baoLoi("Không cập nhật được dịch vụ.");
+            taiDuLieu();
+        } catch (RuntimeException e) {
+            baoLoi(e.getMessage());
+        }
+    }
+
+    private void baoLoi(String message) {
+        JOptionPane.showMessageDialog(this, message, "Thông báo", JOptionPane.ERROR_MESSAGE);
     }
 
     // ================== TẠO KIỂU CHO BẢNG ==================
@@ -165,7 +316,7 @@ public class ServiceManagementPanel extends JPanel {
         });
 
         // độ rộng cột
-        int[] width = {110, 170, 100, 100, 220, 130, 80};
+        int[] width = {110, 170, 100, 100, 220, 130};
         for (int i = 0; i < width.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(width[i]);
         }
@@ -176,7 +327,6 @@ public class ServiceManagementPanel extends JPanel {
             table.getColumnModel().getColumn(i).setCellRenderer(textRenderer);
         }
         table.getColumnModel().getColumn(5).setCellRenderer(new PillRenderer(true));
-        table.getColumnModel().getColumn(6).setCellRenderer(new PillRenderer(false));
     }
 
     private void taoKieuCombo(JComboBox<String> cb) {
@@ -184,17 +334,6 @@ public class ServiceManagementPanel extends JPanel {
         cb.setForeground(MAU_CHU_THUONG);
         cb.setFont(new Font("SansSerif", Font.PLAIN, 13));
         cb.setBorder(BorderFactory.createLineBorder(MAU_VIEN));
-    }
-
-    private JButton taoNutTrang(String text, boolean dangChon) {
-        JButton btn;
-        if (dangChon) {
-            btn = new RoundButton(text, AppTheme.PRIMARY, Color.WHITE);
-        } else {
-            btn = new RoundButton(text, new Color(240, 243, 247), MAU_CHU_THUONG);
-        }
-        btn.setPreferredSize(new Dimension(36, 34));
-        return btn;
     }
 
     // =====================================================
