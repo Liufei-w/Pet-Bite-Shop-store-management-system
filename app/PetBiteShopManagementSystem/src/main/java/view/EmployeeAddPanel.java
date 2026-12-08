@@ -1,88 +1,52 @@
 package view;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridLayout;
-import java.awt.Insets;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.Window;
+import entity.NhanVien;
+import entity.TaiKhoan;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
+import java.time.Period;
+import java.time.YearMonth;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Properties;
-
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JFormattedTextField;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.plaf.basic.BasicComboBoxUI;
-
+import javax.swing.event.ChangeEvent;
+import javax.swing.event.ChangeListener;
 import org.jdatepicker.impl.JDatePanelImpl;
 import org.jdatepicker.impl.JDatePickerImpl;
 import org.jdatepicker.impl.UtilDateModel;
 
-import entity.NhanVien;
-import entity.TaiKhoan;
-
 /**
- * Giao diện màn hình / hộp thoại "Thêm nhân viên" cho Pet Bite Shop.
- * Chuẩn thiết kế UI theo Figma (ảnh đính kèm).
+ * Giao diện hộp thoại "Thêm nhân viên" cho Pet Bite Shop.
  */
 public class EmployeeAddPanel extends JPanel {
 
-    // Màu sắc theo chuẩn giao diện mẫu
-    private final Color mauNenChinh        = Color.WHITE;
-    private final Color mauCamChinh        = new Color(245, 158, 35);   // #F59E23 (Nút Lưu cam)
-    private final Color mauCamHover        = new Color(230, 142, 25);
-    private final Color mauChuTieuDe       = new Color(30, 41, 59);     // #1E293B
-    private final Color mauChuPhu          = new Color(138, 153, 168);  // #8A99A8
-    private final Color mauNhanCot         = new Color(28, 43, 62);     // #1C2B3E
-    private final Color mauVienInput       = new Color(229, 235, 242);  // #E5EBF2 viền xám xanh nhạt
-    private final Color mauNenInput        = new Color(248, 250, 252);  // #F8FAFC
-    private final Color mauPlaceholder     = new Color(170, 182, 194);  // #AAB6C2
-    private final Color mauNenLuuY         = new Color(254, 248, 237);  // Nền banner ghi chú vàng kem
-    private final Color mauChuLuuY         = new Color(160, 95, 20);    // Chữ ghi chú nâu cam
-    private final Color mauNutHuyBg        = new Color(245, 248, 250);  // Nền nút Hủy
-    private final Color mauNutHuyBorder    = new Color(227, 234, 241);  // Viền nút Hủy
-    private final Color mauNutHuyText      = new Color(74, 90, 107);    // Màu chữ nút Hủy
+    private final Color mauNenChinh = Color.WHITE;
+    private final Color mauCamChinh = new Color(245, 158, 35);
+    private final Color mauCamHover = new Color(230, 142, 25);
+    private final Color mauChuTieuDe = new Color(30, 41, 59);
+    private final Color mauChuPhu = new Color(138, 153, 168);
+    private final Color mauNhanCot = new Color(28, 43, 62);
+    private final Color mauVienInput = new Color(229, 235, 242);
+    private final Color mauNenInput = new Color(248, 250, 252);
+    private final Color mauPlaceholder = new Color(170, 182, 194);
+    private final Color mauNutHuyBg = new Color(245, 248, 250);
+    private final Color mauNutHuyBorder = new Color(227, 234, 241);
+    private final Color mauNutHuyText = new Color(74, 90, 107);
 
-    // Font chữ chuẩn
-    private final Font fontTieuDe          = new Font("Segoe UI", Font.BOLD, 26);
-    private final Font fontMoTa            = new Font("Segoe UI", Font.PLAIN, 13);
-    private final Font fontNhanField       = new Font("Segoe UI", Font.BOLD, 13);
-    private final Font fontInput           = new Font("Segoe UI", Font.PLAIN, 13);
-    private final Font fontGhiChu          = new Font("Segoe UI", Font.BOLD, 12);
-    private final Font fontNut             = new Font("Segoe UI", Font.BOLD, 14);
+    private final Font fontTieuDe = new Font("Segoe UI", Font.BOLD, 26);
+    private final Font fontMoTa = new Font("Segoe UI", Font.PLAIN, 13);
+    private final Font fontNhanField = new Font("Segoe UI", Font.BOLD, 13);
+    private final Font fontInput = new Font("Segoe UI", Font.PLAIN, 13);
+    private final Font fontNut = new Font("Segoe UI", Font.BOLD, 14);
 
-    // Các thành phần nhập liệu
     private JTextField txtMaNV;
     private JTextField txtHoTen;
     private JComboBox<String> cbGioiTinh;
@@ -97,16 +61,12 @@ public class EmployeeAddPanel extends JPanel {
     private JPasswordField txtXacNhanMatKhau;
     private JCheckBox chkHienMatKhau;
 
-    // Các nút thao tác
-    private JButton btnHuy;
-    private JButton btnLuu;
+    private OnSaveListener onSaveListener;
+    private Runnable onCancelListener;
 
-    // Callback khi thêm thành công hoặc hủy
     public interface OnSaveListener {
         void onSaveSuccess(NhanVien nv, TaiKhoan tk, String email);
     }
-    private OnSaveListener onSaveListener;
-    private Runnable onCancelListener;
 
     public EmployeeAddPanel() {
         this(null, null);
@@ -123,7 +83,7 @@ public class EmployeeAddPanel extends JPanel {
         setBackground(mauNenChinh);
         setBorder(new EmptyBorder(26, 32, 24, 32));
 
-        // 1. PHẦN ĐẦU (Header): Tiêu đề và mô tả
+        // header
         JPanel headerPanel = new JPanel();
         headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
         headerPanel.setOpaque(false);
@@ -138,24 +98,20 @@ public class EmployeeAddPanel extends JPanel {
         lblDesc.setFont(fontMoTa);
         lblDesc.setForeground(mauChuPhu);
         headerPanel.add(lblDesc);
-
         add(headerPanel, BorderLayout.NORTH);
 
-        // 2. PHẦN THÂN (Form Body):
         JPanel formContainer = new JPanel();
         formContainer.setLayout(new BoxLayout(formContainer, BoxLayout.Y_AXIS));
         formContainer.setOpaque(false);
         formContainer.setBorder(new EmptyBorder(18, 0, 16, 0));
 
-        // Hàng 1: Mã nhân viên, Họ và tên, Giới tính, Ngày sinh (4 cột)
+        // Hàng 1: Mã NV, Họ tên, Giới tính, Ngày sinh
         JPanel row1 = new JPanel(new GridLayout(1, 4, 16, 0));
         row1.setOpaque(false);
-
-        txtMaNV = taoTextField("NV241018005 (tự động)", false);
+        txtMaNV = taoTextField("NV241018005 (tự động)", false, null);
         txtMaNV.setForeground(mauPlaceholder);
-
-        txtHoTen = taoTextFieldWithPlaceholder("Nhập họ và tên nhân viên");
-        cbGioiTinh = taoComboBox(new String[]{"Chọn giới tính", "Nam", "Nữ"});
+        txtHoTen = taoTextField("Nhập họ và tên nhân viên");
+        cbGioiTinh = taoComboBox(new String[] { "Chọn giới tính", "Nam", "Nữ" });
         datePickerNgaySinh = taoDatePicker();
 
         row1.add(taoFormItem("Mã nhân viên", txtMaNV));
@@ -165,13 +121,12 @@ public class EmployeeAddPanel extends JPanel {
         formContainer.add(row1);
         formContainer.add(Box.createVerticalStrut(14));
 
-        // Hàng 2: Số điện thoại, Email, Chức vụ
+        // Hàng 2: SĐT, Email, Chức vụ
         JPanel row2 = new JPanel(new GridLayout(1, 3, 16, 0));
         row2.setOpaque(false);
-
-        txtSoDienThoai = taoTextFieldWithPlaceholder("Nhập số điện thoại");
-        txtEmail = taoTextFieldWithPlaceholder("Nhập địa chỉ email");
-        cbChucVu = taoComboBox(new String[]{"Chọn chức vụ", "Thu ngân", "Chăm sóc"});
+        txtSoDienThoai = taoTextField("Nhập số điện thoại");
+        txtEmail = taoTextField("Nhập địa chỉ email");
+        cbChucVu = taoComboBox(new String[] { "Chọn chức vụ", "Thu ngân", "Chăm sóc" });
 
         row2.add(taoFormItem("Số điện thoại", txtSoDienThoai));
         row2.add(taoFormItem("Email", txtEmail));
@@ -179,21 +134,20 @@ public class EmployeeAddPanel extends JPanel {
         formContainer.add(row2);
         formContainer.add(Box.createVerticalStrut(14));
 
-        // Hàng 3: Địa chỉ (chiều cao 76px bo góc mềm mại như hình mẫu)
+        // Hàng 3: Địa chỉ
         JPanel row3 = new JPanel(new BorderLayout());
         row3.setOpaque(false);
-        txtDiaChi = taoTextFieldWithPlaceholder("Nhập địa chỉ nhân viên");
+        txtDiaChi = taoTextField("Nhập địa chỉ nhân viên");
         txtDiaChi.setPreferredSize(new Dimension(txtDiaChi.getPreferredSize().width, 76));
         row3.add(taoFormItem("Địa chỉ", txtDiaChi), BorderLayout.CENTER);
         formContainer.add(row3);
         formContainer.add(Box.createVerticalStrut(14));
 
-        // Hàng 4: Tên đăng nhập & Trạng thái (2 cột, mỗi cột rộng 1/4 hàng ngang giống 2 ô đầu của hàng 1 & 2)
+        // Hàng 4: Tên đăng nhập & Trạng thái
         JPanel row4 = new JPanel(new GridLayout(1, 4, 16, 0));
         row4.setOpaque(false);
-
-        txtTenDangNhap = taoTextFieldWithPlaceholder("Nhập tên đăng nhập");
-        cbTrangThai = taoComboBox(new String[]{"Hoạt động", "Bị khóa"});
+        txtTenDangNhap = taoTextField("Nhập tên đăng nhập");
+        cbTrangThai = taoComboBox(new String[] { "Hoạt động", "Bị khóa" });
 
         row4.add(taoFormItem("Tên đăng nhập", txtTenDangNhap));
         row4.add(taoFormItem("Trạng thái", cbTrangThai));
@@ -202,23 +156,20 @@ public class EmployeeAddPanel extends JPanel {
         formContainer.add(row4);
         formContainer.add(Box.createVerticalStrut(14));
 
-        // Hàng 5: Mật khẩu & Xác nhận mật khẩu (2 cột, rộng tương tự 2 ô đầu)
+        // Hàng 5: Mật khẩu & Xác nhận mật khẩu
         JPanel row5 = new JPanel(new GridLayout(1, 4, 16, 0));
         row5.setOpaque(false);
+        txtMatKhau = taoPasswordField("Nhập mật khẩu");
+        txtXacNhanMatKhau = taoPasswordField("Nhập lại mật khẩu");
 
-        txtMatKhau = taoPasswordFieldWithPlaceholder("Nhập mật khẩu");
-        JPanel pMatKhauWithEye = taoPasswordFieldWithToggleEye(txtMatKhau);
-
-        txtXacNhanMatKhau = taoPasswordFieldWithPlaceholder("Nhập lại mật khẩu");
-        JPanel pXacNhanMatKhauWithEye = taoPasswordFieldWithToggleEye(txtXacNhanMatKhau);
-
-        row5.add(taoFormItem("Mật khẩu", pMatKhauWithEye));
-        row5.add(taoFormItem("Xác nhận mật khẩu", pXacNhanMatKhauWithEye));
+        row5.add(taoFormItem("Mật khẩu", txtMatKhau));
+        row5.add(taoFormItem("Xác nhận mật khẩu", txtXacNhanMatKhau));
         row5.add(Box.createGlue());
         row5.add(Box.createGlue());
         formContainer.add(row5);
         formContainer.add(Box.createVerticalStrut(10));
 
+        // ô checkbox hiện mật khẩu
         JPanel rowShowPass = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         rowShowPass.setOpaque(false);
         chkHienMatKhau = new JCheckBox("Hiện mật khẩu");
@@ -227,74 +178,50 @@ public class EmployeeAddPanel extends JPanel {
         chkHienMatKhau.setForeground(mauChuTieuDe);
         chkHienMatKhau.setFocusPainted(false);
         chkHienMatKhau.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        chkHienMatKhau.addActionListener(e -> {
-            char echo = chkHienMatKhau.isSelected() ? (char) 0 : '\u2022';
-            txtMatKhau.setEchoChar(echo);
-            txtXacNhanMatKhau.setEchoChar(echo);
+        chkHienMatKhau.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                char echo = chkHienMatKhau.isSelected() ? (char) 0 : '\u2022';
+                txtMatKhau.setEchoChar(echo);
+                txtXacNhanMatKhau.setEchoChar(echo);
+            }
         });
         rowShowPass.add(chkHienMatKhau);
         formContainer.add(rowShowPass);
         formContainer.add(Box.createVerticalStrut(10));
 
-        // Tự động gợi ý username khi nhập Họ và tên nếu username đang rỗng
-        txtHoTen.addFocusListener(new java.awt.event.FocusAdapter() {
+        txtHoTen.addFocusListener(new FocusAdapter() {
             @Override
-            public void focusLost(java.awt.event.FocusEvent e) {
+            public void focusLost(FocusEvent e) {
                 if (txtTenDangNhap.getText().trim().isEmpty() && !txtHoTen.getText().trim().isEmpty()) {
-                    txtTenDangNhap.setText(EmployeeManagementPanel.boDauTiengViet(txtHoTen.getText().trim()).replaceAll("\\s+", ""));
+                    txtTenDangNhap.setText(
+                            EmployeeManagementPanel.boDauTiengViet(txtHoTen.getText().trim()).replaceAll("\\s+", ""));
                 }
             }
         });
 
-        // Banner Ghi chú / Cảnh báo hợp lệ đã được gỡ bỏ theo yêu cầu
         add(formContainer, BorderLayout.CENTER);
 
-        // 3. PHẦN ĐÁY (Footer): Nút Hủy và Nút Lưu bên phải
+        // footer
         JPanel footerPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
         footerPanel.setOpaque(false);
         footerPanel.setBorder(new EmptyBorder(12, 0, 4, 0));
 
-        btnHuy = new JButton("Hủy") {
+        JButton btnHuy = taoNut("Hủy", mauNutHuyBg, mauNutHuyBg, mauNutHuyBorder, mauNutHuyText);
+        btnHuy.addActionListener(new ActionListener() {
             @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(mauNutHuyBg);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.setColor(mauNutHuyBorder);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                g2.dispose();
-                super.paintComponent(g);
+            public void actionPerformed(ActionEvent e) {
+                xuLyHuy();
             }
-        };
-        btnHuy.setPreferredSize(new Dimension(116, 44));
-        btnHuy.setFont(fontNut);
-        btnHuy.setForeground(mauNutHuyText);
-        btnHuy.setFocusPainted(false);
-        btnHuy.setBorderPainted(false);
-        btnHuy.setContentAreaFilled(false);
-        btnHuy.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnHuy.addActionListener(e -> xuLyHuy());
+        });
 
-        btnLuu = new JButton("Lưu") {
+        JButton btnLuu = taoNut("Lưu", mauCamChinh, mauCamHover, null, Color.WHITE);
+        btnLuu.addActionListener(new ActionListener() {
             @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(getModel().isRollover() ? mauCamHover : mauCamChinh);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g2.dispose();
-                super.paintComponent(g);
+            public void actionPerformed(ActionEvent e) {
+                xuLyLuu();
             }
-        };
-        btnLuu.setPreferredSize(new Dimension(116, 44));
-        btnLuu.setFont(fontNut);
-        btnLuu.setForeground(Color.WHITE);
-        btnLuu.setFocusPainted(false);
-        btnLuu.setBorderPainted(false);
-        btnLuu.setContentAreaFilled(false);
-        btnLuu.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnLuu.addActionListener(e -> xuLyLuu());
+        });
 
         footerPanel.add(btnHuy);
         footerPanel.add(btnLuu);
@@ -320,7 +247,11 @@ public class EmployeeAddPanel extends JPanel {
         return panel;
     }
 
-    private JTextField taoTextField(String text, boolean editable) {
+    private JTextField taoTextField(final String placeholder) {
+        return taoTextField("", true, placeholder);
+    }
+
+    private JTextField taoTextField(String text, boolean editable, final String placeholder) {
         JTextField tf = new JTextField(text) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -330,44 +261,20 @@ public class EmployeeAddPanel extends JPanel {
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
                 g2.setColor(mauVienInput);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        tf.setOpaque(false);
-        tf.setEditable(editable);
-        tf.setFont(fontInput);
-        tf.setPreferredSize(new Dimension(150, 42));
-        tf.setBorder(new EmptyBorder(0, 14, 0, 14));
-        return tf;
-    }
-
-    private JTextField taoTextFieldWithPlaceholder(String placeholder) {
-        JTextField tf = new JTextField() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(mauNenInput);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-                g2.setColor(mauVienInput);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-
                 super.paintComponent(g);
 
-                if (getText().isEmpty() && !hasFocus()) {
+                if (placeholder != null && !placeholder.isEmpty() && getText().isEmpty() && !hasFocus()) {
                     g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                     g2.setColor(mauPlaceholder);
                     g2.setFont(fontInput);
-                    Insets insets = getInsets();
                     FontMetrics fm = g2.getFontMetrics();
-                    int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-                    g2.drawString(placeholder, insets.left, y);
+                    g2.drawString(placeholder, getInsets().left, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
                 }
                 g2.dispose();
             }
         };
         tf.setOpaque(false);
+        tf.setEditable(editable);
         tf.setFont(fontInput);
         tf.setForeground(mauChuTieuDe);
         tf.setPreferredSize(new Dimension(150, 42));
@@ -375,37 +282,8 @@ public class EmployeeAddPanel extends JPanel {
         return tf;
     }
 
-    private JPasswordField taoPasswordFieldWithPlaceholder(String placeholder) {
+    private JPasswordField taoPasswordField(final String placeholder) {
         JPasswordField pf = new JPasswordField() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-
-                if (getPassword().length == 0 && !hasFocus()) {
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setColor(mauPlaceholder);
-                    g2.setFont(fontInput);
-                    Insets insets = getInsets();
-                    FontMetrics fm = g2.getFontMetrics();
-                    int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-                    g2.drawString(placeholder, insets.left, y);
-                    g2.dispose();
-                }
-            }
-        };
-        pf.setOpaque(false);
-        pf.setFont(fontInput);
-        pf.setForeground(mauChuTieuDe);
-        pf.setBorder(null);
-        return pf;
-    }
-
-    /**
-     * Bọc ô JPasswordField trong khung bo góc
-     */
-    private JPanel taoPasswordFieldWithToggleEye(JPasswordField passwordField) {
-        JPanel wrapper = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -415,102 +293,89 @@ public class EmployeeAddPanel extends JPanel {
                 g2.setColor(mauVienInput);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
                 g2.dispose();
+
                 super.paintComponent(g);
+                if (getPassword().length == 0 && !hasFocus()) {
+                    Graphics2D g2Text = (Graphics2D) g.create();
+                    g2Text.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2Text.setColor(mauPlaceholder);
+                    g2Text.setFont(fontInput);
+                    FontMetrics fm = g2Text.getFontMetrics();
+                    g2Text.drawString(placeholder, getInsets().left,
+                            (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+                    g2Text.dispose();
+                }
             }
         };
-        wrapper.setOpaque(false);
-        wrapper.setPreferredSize(new Dimension(150, 42));
-        wrapper.setBorder(new EmptyBorder(0, 14, 0, 14));
-
-        wrapper.add(passwordField, BorderLayout.CENTER);
-        return wrapper;
+        pf.setOpaque(false);
+        pf.setFont(fontInput);
+        pf.setForeground(mauChuTieuDe);
+        pf.setPreferredSize(new Dimension(150, 42));
+        pf.setBorder(new EmptyBorder(0, 14, 0, 14));
+        return pf;
     }
 
     private JComboBox<String> taoComboBox(String[] items) {
-        JComboBox<String> cb = new JComboBox<>(items);
+        final JComboBox<String> cb = new JComboBox<>(items);
         cb.setFont(fontInput);
-        cb.setForeground(mauPlaceholder);
+        cb.setForeground(items[0].startsWith("Chọn") ? mauPlaceholder : mauChuTieuDe);
         cb.setBackground(mauNenInput);
         cb.setPreferredSize(new Dimension(150, 42));
         cb.setFocusable(false);
-
-        cb.setUI(new BasicComboBoxUI() {
+        cb.setBorder(BorderFactory.createLineBorder(mauVienInput, 1, true));
+        cb.addActionListener(new ActionListener() {
             @Override
-            protected JButton createArrowButton() {
-                JButton btn = new JButton() {
-                    @Override
-                    protected void paintComponent(Graphics g) {
-                        Graphics2D g2 = (Graphics2D) g.create();
-                        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                        g2.setColor(mauPlaceholder);
-                        int midX = getWidth() / 2 - 2;
-                        int midY = getHeight() / 2 - 1;
-                        int[] xPoints = {midX - 4, midX + 4, midX};
-                        int[] yPoints = {midY - 2, midY - 2, midY + 3};
-                        g2.fillPolygon(xPoints, yPoints, 3);
-                        g2.dispose();
-                    }
-                };
-                btn.setBorder(BorderFactory.createEmptyBorder());
-                btn.setContentAreaFilled(false);
-                btn.setFocusPainted(false);
-                return btn;
-            }
-
-            @Override
-            public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setColor(mauNenInput);
-                g2.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-                g2.dispose();
-            }
-        });
-
-        cb.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-                JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                lbl.setBorder(new EmptyBorder(8, 12, 8, 12));
-                lbl.setFont(fontInput);
-                if (index < 0) {
-                    lbl.setForeground(mauPlaceholder);
+            public void actionPerformed(ActionEvent e) {
+                if (cb.getSelectedIndex() == 0 && cb.getItemAt(0).startsWith("Chọn")) {
+                    cb.setForeground(mauPlaceholder);
                 } else {
-                    lbl.setForeground(mauChuTieuDe);
+                    cb.setForeground(mauChuTieuDe);
                 }
-                return lbl;
             }
         });
-
-        cb.setBorder(BorderFactory.createCompoundBorder(
-            new javax.swing.border.AbstractBorder() {
-                @Override
-                public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(mauVienInput);
-                    g2.drawRoundRect(x, y, width - 1, height - 1, 10, 10);
-                    g2.dispose();
-                }
-            },
-            new EmptyBorder(0, 4, 0, 4)
-        ));
-
-        cb.addActionListener(e -> {
-            int idx = cb.getSelectedIndex();
-            if (idx == 0 && (cb.getItemAt(0).startsWith("Chọn"))) {
-                cb.setForeground(mauPlaceholder);
-            } else {
-                cb.setForeground(mauChuTieuDe);
-            }
-        });
-
         return cb;
+    }
+
+    private JButton taoNut(String text, final Color bg, final Color hoverBg, final Color border, Color fg) {
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getModel().isRollover() ? hoverBg : bg);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                if (border != null) {
+                    g2.setColor(border);
+                    g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                }
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setPreferredSize(new Dimension(116, 44));
+        btn.setFont(fontNut);
+        btn.setForeground(fg);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
     }
 
     public void setMaNhanVienTuDong(String maNV) {
         if (txtMaNV != null) {
             txtMaNV.setText(maNV + " (tự động)");
         }
+    }
+
+    private boolean coKhoangTrang(String str) {
+        for (int i = 0; i < str.length(); i++) {
+            if (Character.isWhitespace(str.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void xuLyHuy() {
@@ -527,13 +392,6 @@ public class EmployeeAddPanel extends JPanel {
     private void xuLyLuu() {
         String hoTen = txtHoTen.getText().trim();
         String gioiTinh = (String) cbGioiTinh.getSelectedItem();
-        String ngaySinh = datePickerNgaySinh.getJFormattedTextField().getText().trim();
-        if ("DD/MM/YYYY".equalsIgnoreCase(ngaySinh)) {
-            ngaySinh = "";
-        }
-        if (ngaySinh.isEmpty() && datePickerNgaySinh.getModel().getValue() instanceof Date) {
-            ngaySinh = new SimpleDateFormat("dd/MM/yyyy").format((Date) datePickerNgaySinh.getModel().getValue());
-        }
         String sdt = txtSoDienThoai.getText().trim();
         String email = txtEmail.getText().trim();
         String chucVu = (String) cbChucVu.getSelectedItem();
@@ -543,65 +401,23 @@ public class EmployeeAddPanel extends JPanel {
         String matKhau = new String(txtMatKhau.getPassword());
         String xacNhanMatKhau = new String(txtXacNhanMatKhau.getPassword());
 
-        // 1. Kiểm tra trống các trường cơ bản
-        if (hoTen.isEmpty() || sdt.isEmpty() || email.isEmpty() || ngaySinh.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập đầy đủ thông tin: Họ tên, Ngày sinh, Số điện thoại và Email!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        if (!hoTen.matches("^[\\p{L}]{2,}(\\s+[\\p{L}]{2,})*$")) {
-            JOptionPane.showMessageDialog(this, "Họ và tên không hợp lệ! Phải có ít nhất 1 từ, mỗi từ từ 2 chữ cái trở lên.", "Lỗi họ và tên", JOptionPane.ERROR_MESSAGE);
-            txtHoTen.requestFocusInWindow();
-            return;
-        }
-
-        if (!email.matches("^[A-Za-z0-9]+([._+-][A-Za-z0-9]+)*@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$")) {
-            JOptionPane.showMessageDialog(this, "Địa chỉ email không đúng định dạng (ví dụ: ten@gmail.com)!", "Lỗi email", JOptionPane.ERROR_MESSAGE);
-            txtEmail.requestFocusInWindow();
-            return;
-        }
-
-        if (gioiTinh == null || gioiTinh.equals("Chọn giới tính")) {
-            JOptionPane.showMessageDialog(this, "Vui lòng chọn giới tính!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        if (chucVu == null || chucVu.equals("Chọn chức vụ")) {
-            JOptionPane.showMessageDialog(this, "Vui lòng chọn chức vụ cho nhân viên!", "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        // 2. Kiểm tra định dạng ngày sinh & tuổi >= 18
-        LocalDate dob = parseNgaySinh(ngaySinh);
+        LocalDate dob = EmployeeManagementPanel.validateThongTinNhanVien(
+                this, txtHoTen, txtEmail, datePickerNgaySinh, sdt, gioiTinh, chucVu);
         if (dob == null) {
-            JOptionPane.showMessageDialog(this, "Định dạng ngày sinh không hợp lệ! Vui lòng nhập theo định dạng dd/mm/yyyy (ví dụ: 15/05/2000).", "Lỗi ngày sinh", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        long tuoi = ChronoUnit.YEARS.between(dob, LocalDate.now());
-        if (tuoi < 18) {
-            JOptionPane.showMessageDialog(this, "Nhân viên phải từ đủ 18 tuổi trở lên (Hiện tại: " + tuoi + " tuổi)!", "Quy định tuổi", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        // 3. Kiểm tra số điện thoại Việt Nam (10 số, bắt đầu bằng 0)
-        if (!sdt.matches("^0[0-9]{9}$")) {
-            JOptionPane.showMessageDialog(this, "Số điện thoại phải đúng định dạng số Việt Nam gồm 10 chữ số (bắt đầu bằng số 0)!", "Lỗi số điện thoại", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        // 4. Kiểm tra tài khoản & mật khẩu
         if (tenDangNhap.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập tên đăng nhập!", "Lỗi tài khoản", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập tên đăng nhập!", "Lỗi tài khoản",
+                    JOptionPane.ERROR_MESSAGE);
             return;
         }
-
         if (matKhau.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Vui lòng nhập mật khẩu!", "Lỗi tài khoản", JOptionPane.ERROR_MESSAGE);
             return;
         }
-
         if (matKhau.length() < 8
-                || matKhau.chars().anyMatch(Character::isWhitespace)
+                || coKhoangTrang(matKhau)
                 || !matKhau.matches(".*[A-Z].*")
                 || !matKhau.matches(".*[a-z].*")
                 || !matKhau.matches(".*[0-9].*")
@@ -611,26 +427,24 @@ public class EmployeeAddPanel extends JPanel {
                     "Quy định mật khẩu", JOptionPane.ERROR_MESSAGE);
             return;
         }
-
         if (!matKhau.equals(xacNhanMatKhau)) {
-            JOptionPane.showMessageDialog(this, "Xác nhận mật khẩu không trùng khớp!", "Lỗi mật khẩu", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Xác nhận mật khẩu không trùng khớp!", "Lỗi mật khẩu",
+                    JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        // Tạo entity NhanVien và TaiKhoan
         String rawMaNV = txtMaNV.getText().trim();
         String maNV = rawMaNV.contains(" ") ? rawMaNV.substring(0, rawMaNV.indexOf(" ")) : rawMaNV;
+        if (!maNV.matches("NV\\d{9}")) {
+            JOptionPane.showMessageDialog(this, "Mã nhân viên phải có dạng NVYYMMDDXXX (NV + 9 chữ số).",
+                    "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
         boolean tt = "Hoạt động".equalsIgnoreCase(trangThai);
         String diaChiLuu = diaChi.isEmpty() ? "TP. Hồ Chí Minh" : diaChi;
 
-        NhanVien nvMoi;
-        try {
-            nvMoi = new NhanVien(maNV, hoTen, sdt, gioiTinh, dob, diaChiLuu, chucVu, tt);
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi nhập liệu", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
+        NhanVien nvMoi = new NhanVien(maNV, hoTen, sdt, gioiTinh, dob, diaChiLuu, chucVu, tt);
         TaiKhoan tkMoi = new TaiKhoan(tenDangNhap, matKhau, tt, "", nvMoi);
 
         if (onSaveListener != null) {
@@ -643,23 +457,8 @@ public class EmployeeAddPanel extends JPanel {
         }
     }
 
-    private LocalDate parseNgaySinh(String dobStr) {
-        DateTimeFormatter[] formatters = new DateTimeFormatter[]{
-            DateTimeFormatter.ofPattern("dd/MM/yyyy"),
-            DateTimeFormatter.ofPattern("d/M/yyyy"),
-            DateTimeFormatter.ofPattern("dd-MM-yyyy"),
-            DateTimeFormatter.ofPattern("d-M-yyyy")
-        };
-        for (DateTimeFormatter fmt : formatters) {
-            try {
-                return LocalDate.parse(dobStr, fmt);
-            } catch (Exception ignored) {}
-        }
-        return null;
-    }
-
     private JDatePickerImpl taoDatePicker() {
-        UtilDateModel model = new UtilDateModel();
+        final UtilDateModel model = new UtilDateModel();
         Properties p = new Properties();
         p.put("text.today", "Hôm nay");
         p.put("text.month", "Tháng");
@@ -672,7 +471,7 @@ public class EmployeeAddPanel extends JPanel {
         picker.setBackground(mauNenInput);
         picker.setBorder(BorderFactory.createLineBorder(mauVienInput, 1, true));
 
-        JFormattedTextField tf = picker.getJFormattedTextField();
+        final JFormattedTextField tf = picker.getJFormattedTextField();
         tf.setEditable(true);
         tf.setFont(fontInput);
         tf.setBackground(mauNenInput);
@@ -680,9 +479,9 @@ public class EmployeeAddPanel extends JPanel {
         tf.setText("DD/MM/YYYY");
         tf.setForeground(mauPlaceholder);
 
-        tf.addFocusListener(new java.awt.event.FocusAdapter() {
+        tf.addFocusListener(new FocusAdapter() {
             @Override
-            public void focusGained(java.awt.event.FocusEvent e) {
+            public void focusGained(FocusEvent e) {
                 if ("DD/MM/YYYY".equalsIgnoreCase(tf.getText().trim())) {
                     tf.setText("");
                     tf.setForeground(mauChuTieuDe);
@@ -690,7 +489,7 @@ public class EmployeeAddPanel extends JPanel {
             }
 
             @Override
-            public void focusLost(java.awt.event.FocusEvent e) {
+            public void focusLost(FocusEvent e) {
                 if (tf.getText().trim().isEmpty()) {
                     tf.setText("DD/MM/YYYY");
                     tf.setForeground(mauPlaceholder);
@@ -700,9 +499,12 @@ public class EmployeeAddPanel extends JPanel {
             }
         });
 
-        model.addChangeListener(e -> {
-            if (model.isSelected() && model.getValue() != null) {
-                tf.setForeground(mauChuTieuDe);
+        model.addChangeListener(new ChangeListener() {
+            @Override
+            public void stateChanged(ChangeEvent e) {
+                if (model.isSelected() && model.getValue() != null) {
+                    tf.setForeground(mauChuTieuDe);
+                }
             }
         });
         return picker;
