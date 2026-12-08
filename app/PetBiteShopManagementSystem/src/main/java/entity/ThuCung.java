@@ -1,6 +1,8 @@
 package entity;
 
 import java.util.ArrayList;
+import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.Objects;
 
 public class ThuCung {
@@ -9,7 +11,8 @@ public class ThuCung {
     private String loai;
     private String giong;
     private String gioiTinh;
-    private double canNang;
+    private BigDecimal canNang;
+    private LocalDate ngaySinh;
     private String trangThai;
 
     private KhachHang khachHang;
@@ -87,14 +90,37 @@ public class ThuCung {
     }
 
     public double getCanNang() {
-        return canNang;
+        return canNang == null ? 0.0 : canNang.doubleValue();
     }
 
     public void setCanNang(double canNang) {
-        if (canNang < 0) {
-            throw new IllegalArgumentException("Cân nặng thú cưng không được âm.");
+        if (!Double.isFinite(canNang) || canNang < 0) {
+            throw new IllegalArgumentException("Cân nặng không hợp lệ.");
         }
-        this.canNang = canNang;
+        setCanNangDecimal(canNang == 0 ? null : BigDecimal.valueOf(canNang));
+    }
+
+    public BigDecimal getCanNangDecimal() { return canNang; }
+
+    public void setCanNangDecimal(BigDecimal value) {
+        if (value != null && (value.signum() <= 0 || value.compareTo(new BigDecimal("999.99")) > 0
+                || value.stripTrailingZeros().scale() > 2)) {
+            throw new IllegalArgumentException("Cân nặng phải từ 0.01 đến 999.99 kg, tối đa 2 số lẻ.");
+        }
+        this.canNang = value;
+    }
+
+    public LocalDate getNgaySinh() { return ngaySinh; }
+    public void setNgaySinh(LocalDate ngaySinh) {
+        if (ngaySinh != null && ngaySinh.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Ngày sinh không được ở tương lai.");
+        }
+        this.ngaySinh = ngaySinh;
+    }
+
+    public boolean isDangQuanLy() { return "Đang quản lý".equals(trangThai); }
+    public void setDangQuanLy(boolean active) {
+        this.trangThai = active ? "Đang quản lý" : "Ngừng quản lý";
     }
 
     public String getTrangThai() {

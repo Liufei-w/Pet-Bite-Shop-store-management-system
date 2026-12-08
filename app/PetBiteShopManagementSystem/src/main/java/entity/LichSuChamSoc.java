@@ -8,6 +8,7 @@ public class LichSuChamSoc {
     private String ghiChu;
     
     private ThuCung thuCung;
+    private LichHen lichHen;
 
     public LichSuChamSoc() {
         super();
@@ -37,7 +38,7 @@ public class LichSuChamSoc {
     }
 
     public void setCanNang(double canNang) {
-        if (canNang <= 0) {
+        if (!Double.isFinite(canNang) || canNang <= 0 || canNang > 999.99 || java.math.BigDecimal.valueOf(canNang).stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("Cân nặng phải lớn hơn 0.");
         }
         this.canNang = canNang;
@@ -58,6 +59,15 @@ public class LichSuChamSoc {
     public void setThuCung(ThuCung thuCung) {
         this.thuCung = thuCung;
     }
+
+    public LichHen getLichHen() { return lichHen; }
+    public void setLichHen(LichHen lichHen) {
+        this.lichHen = lichHen;
+        if (lichHen != null) this.thuCung = lichHen.getThuCung();
+    }
+
+    public String getMaLS() { return getMaLichSuChamSoc(); }
+    public void setMaLS(String maLS) { setMaLichSuChamSoc(maLS); }
 
     @Override
     public int hashCode() {

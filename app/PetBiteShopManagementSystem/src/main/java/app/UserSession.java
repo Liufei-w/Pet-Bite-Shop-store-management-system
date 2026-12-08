@@ -81,6 +81,18 @@ public class UserSession {
         return "DASHBOARD".equals(screenCode);
     }
 
+    /** Kiểm tra người dùng hiện tại có phải Thu ngân hay không. */
+    public boolean laThuNgan() {
+        String vaiTro = getVaiTro();
+        return vaiTro != null && "Thu ngân".equalsIgnoreCase(vaiTro.trim());
+    }
+
+    /** Kiểm tra người dùng hiện tại có phải nhân viên Chăm sóc hay không. */
+    public boolean laChamSoc() {
+        String vaiTro = getVaiTro();
+        return vaiTro != null && "Chăm sóc".equalsIgnoreCase(vaiTro.trim());
+    }
+
     public boolean isLoggedIn() {
         return taiKhoanHienTai != null;
     }

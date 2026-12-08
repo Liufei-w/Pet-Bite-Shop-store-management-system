@@ -1,397 +1,321 @@
 package view;
 
+import dao.ThuCung_DAO;
+import dao.KhachHang_DAO;
+import dao.PetData;
+import entity.KhachHang;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Vector;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.math.BigDecimal;
+import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.TreeMap;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
+import javax.swing.table.DefaultTableCellRenderer;
 
 public class PetManagementPanel extends JPanel {
-    private JTable bangThuCung;
-    private DefaultTableModel moHinhBang;
-    private JTextField oNhapTimKiem;
-    private JButton nutTimKiem;
-    private JComboBox<String> hopChonTrangThai;
-    private JButton nutThemThuCung;
-
-    // Danh sách dữ liệu thú cưng gốc
-    private Object[][] danhSachThuCungGoc = {
-        {"TC261006001", "Milo", "12/03/2025", "4.2 kg", "Nguyễn Minh Anh", "0901234567", "Đang quản lý", "🗑️ Xóa"},
-        {"TC261006002", "Luna", "04/08/2024", "3.5 kg", "Trần Quốc Huy", "0912345678", "Đang quản lý", "🗑️ Xóa"},
-        {"TC261006003", "Bơ", "20/11/2023", "2.9 kg", "Lê Thảo Vy", "0987654321", "Đang quản lý", "🗑️ Xóa"},
-        {"TC261006004", "Rocky", "18/02/2022", "5.0 kg", "Phạm Gia Bảo", "0933222111", "Ngừng quản lý", "🗑️ Xóa"},
-        {"TC261006005", "Bella", "09/09/2024", "6.1 kg", "Vũ Ngọc Linh", "0966888999", "Đang quản lý", "🗑️ Xóa"},
-        {"TC261006006", "Leo", "30/05/2025", "2.6 kg", "Nguyễn Hà My", "0977555444", "Đang quản lý", "🗑️ Xóa"}
+    private final ThuCung_DAO dao=new ThuCung_DAO();
+    private final KhachHang_DAO customerDAO=new KhachHang_DAO();
+    private final ArrayList<Object[]> danhSach=new ArrayList<>(), hienThi=new ArrayList<>();
+    private final JTextField oNhapTimKiem=new JTextField(21);
+    private final JComboBox<String> hopChonTrangThai=new JComboBox<>(new String[]{"Tất cả trạng thái","Đang quản lý","Ngừng quản lý"});
+    private final JComboBox<String> hopChonChuNuoi = new JComboBox<>(new String[]{"Tất cả chủ nuôi"});
+    private final DefaultTableModel moHinhBang=new DefaultTableModel(new String[]{"Mã thú cưng","Tên thú cưng","Loài","Giống","Giới tính","Ngày sinh","Cân nặng (kg)","Mã KH","Chủ sở hữu","SĐT","Trạng thái"},0){
+        @Override public boolean isCellEditable(int row,int column){return false;}
     };
+    private final JTable bangThuCung=new JTable(moHinhBang);
+    private final JLabel count=new JLabel("Chưa tải dữ liệu");
+    private final JLabel lblTong = new JLabel("--");
+    private final JLabel lblDangQuanLy = new JLabel("--");
+    private final JLabel lblNgungQuanLy = new JLabel("--");
+    private final JButton nutThemThuCung=button("+ Thêm thú cưng",true), nutSua=button("Sửa",false), nutTrangThai=button("Đổi trạng thái",false), nutXoa=button("Xóa",false), nutLamMoi=button("Làm mới",false);
+    private final JButton nutBoLoc = button("Bỏ lọc", false);
+    private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private boolean busy;
 
-    // Màu sắc 
-    private final Color mauNenChinh         = new Color(0xF4, 0xF6, 0xFA);
-    private final Color mauTheTrang         = Color.WHITE;
-    private final Color mauChuTieuDe        = new Color(0x1C, 0x38, 0x4C);
-    private final Color mauChuPhu           = new Color(0x7F, 0x90, 0x9E);
-    private final Color mauVienNhe          = new Color(0xE3, 0xE8, 0xEE);
-    private final Color mauNenOData         = new Color(0xF8, 0xFB, 0xFD);
-    private final Color mauHongNutChinh     = new Color(0xD9, 0x82, 0x8B); 
-    private final Color mauTieuDeCot        = new Color(0x4C, 0x64, 0x74);
-    private final Color mauNenTieuDeCot     = new Color(0xF7, 0xFA, 0xFD);
-    private final Color mauDuongKeBang      = new Color(0xEE, 0xF2, 0xF6);
-    private final Color mauXanhTrangThai    = new Color(0x2E, 0xAF, 0x64);
-    private final Color mauNenXanhTrangThai = new Color(0xEA, 0xF7, 0xEE);
-    private final Color mauDoTrangThai      = new Color(0xE5, 0x6B, 0x6F);
-    private final Color mauNenDoTrangThai   = new Color(0xFD, 0xEB, 0xEC);
-
-    // Font chữ
-    private final Font phongTieuDeKhoi      = new Font("Segoe UI", Font.BOLD, 18);
-    private final Font phongChuMoTa         = new Font("Segoe UI", Font.PLAIN, 13);
-    private final Font phongNutChucNang     = new Font("Segoe UI", Font.BOLD, 13);
-    private final Font phongBangDuLieu      = new Font("Segoe UI", Font.PLAIN, 13);
-    private final Font phongTieuDeBang      = new Font("Segoe UI", Font.BOLD, 13);
-    private final Font phongBadgeNho        = new Font("Segoe UI", Font.BOLD, 12);
-
-    public PetManagementPanel() {
-        khoiTaoGiaoDien();
-        khoiTaoSuKien();
+    public PetManagementPanel(){
+        setBackground(AppTheme.MAIN_BG); setLayout(new BorderLayout(0,16)); setBorder(BorderFactory.createEmptyBorder(20,24,20,24));
+        JPanel top=new JPanel(new BorderLayout(0,12)); top.setBackground(Color.WHITE);
+        top.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(AppTheme.BORDER),
+                BorderFactory.createEmptyBorder(14,16,8,16)));
+        JPanel titles=new JPanel(new GridLayout(2,1,0,4)); titles.setOpaque(false);
+        JLabel title=new JLabel("Danh sách thú cưng"); title.setFont(AppTheme.FONT_TITLE.deriveFont(Font.BOLD,20f)); title.setForeground(AppTheme.SIDEBAR_BG);
+        JLabel desc=new JLabel("Theo dõi hồ sơ thú cưng, chủ sở hữu và thông tin chăm sóc"); desc.setFont(AppTheme.FONT_PLAIN); desc.setForeground(new Color(100,116,139)); titles.add(title); titles.add(desc); top.add(titles,BorderLayout.NORTH);
+        JPanel filters=new JPanel(new FlowLayout(FlowLayout.LEFT,8,6)); filters.setOpaque(false);
+        oNhapTimKiem.setFont(AppTheme.FONT_PLAIN);
+        oNhapTimKiem.setPreferredSize(new Dimension(250,35));
+        hopChonTrangThai.setFont(AppTheme.FONT_PLAIN);
+        hopChonTrangThai.setPreferredSize(new Dimension(155,35));
+        oNhapTimKiem.setToolTipText("Tìm mã, tên thú cưng, mã KH, tên chủ hoặc SĐT"); filters.add(new JLabel("Tìm kiếm:")); filters.add(oNhapTimKiem); filters.add(hopChonTrangThai); filters.add(nutLamMoi); filters.add(nutThemThuCung);
+        JPanel locChuNuoi = new JPanel(new FlowLayout(FlowLayout.LEFT,8,6));
+        locChuNuoi.setOpaque(false);
+        hopChonChuNuoi.setFont(AppTheme.FONT_PLAIN);
+        hopChonChuNuoi.setPreferredSize(new Dimension(300,35));
+        locChuNuoi.add(new JLabel("Chủ nuôi:"));
+        locChuNuoi.add(hopChonChuNuoi);
+        locChuNuoi.add(nutBoLoc);
+        JPanel panelLoc = new JPanel(new GridLayout(2,1));
+        panelLoc.setOpaque(false);
+        panelLoc.add(filters);
+        panelLoc.add(locChuNuoi);
+        top.add(panelLoc,BorderLayout.CENTER);
+        JPanel panelTren = new JPanel(new BorderLayout(0,12));
+        panelTren.setOpaque(false);
+        panelTren.add(taoThongKe(), BorderLayout.NORTH);
+        panelTren.add(top, BorderLayout.CENTER);
+        add(panelTren, BorderLayout.NORTH);
+        chinhBang();
+        JScrollPane scroll=new JScrollPane(bangThuCung); scroll.setBorder(BorderFactory.createLineBorder(AppTheme.BORDER)); add(scroll,BorderLayout.CENTER);
+        JPanel bottom=new JPanel(new BorderLayout()); bottom.setBackground(Color.WHITE);
+        bottom.setBorder(BorderFactory.createEmptyBorder(5,12,5,12));
+        count.setFont(AppTheme.FONT_PLAIN); bottom.add(count,BorderLayout.WEST); JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT)); actions.setOpaque(false); actions.add(nutSua); actions.add(nutTrangThai); actions.add(nutXoa); bottom.add(actions,BorderLayout.EAST); add(bottom,BorderLayout.SOUTH);
+        oNhapTimKiem.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){filter();} public void removeUpdate(DocumentEvent e){filter();} public void changedUpdate(DocumentEvent e){filter();}});
+        hopChonChuNuoi.addActionListener(e->filter());
+        nutBoLoc.addActionListener(e -> boLoc());
+        hopChonTrangThai.addActionListener(e->filter()); nutLamMoi.addActionListener(e->reload()); nutThemThuCung.addActionListener(e->edit(null)); nutSua.addActionListener(e->{Object[] r=selected();if(r!=null)edit(r);}); nutTrangThai.addActionListener(e->changeStatus()); nutXoa.addActionListener(e->delete());
+        bangThuCung.getSelectionModel().addListSelectionListener(e->updateButtons()); addComponentListener(new ComponentAdapter(){@Override public void componentShown(ComponentEvent e){reload();}}); updateButtons();
     }
-
-    private void khoiTaoGiaoDien() {
-        setBackground(mauNenChinh);
-        setLayout(new BorderLayout());
-        setBorder(new EmptyBorder(20, 24, 24, 24));
-
-        JPanel theChuaDanhSach = new JPanel(new BorderLayout());
-        theChuaDanhSach.setBackground(mauTheTrang);
-        theChuaDanhSach.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(mauVienNhe, 1, true),
-            new EmptyBorder(20, 24, 20, 24)
-        ));
-
-        // 1. Khung tiêu đề khối & mô tả 
-        JPanel khungTieuDeKhoi = new JPanel(new GridLayout(2, 1, 0, 4));
-        khungTieuDeKhoi.setOpaque(false);
-
-        JLabel nhanTieuDeDanhSach = new JLabel("QUẢN LÝ THÚ CƯNG");
-        nhanTieuDeDanhSach.setFont(phongTieuDeKhoi);
-        nhanTieuDeDanhSach.setForeground(mauChuTieuDe);
-
-        JLabel nhanMoTaDanhSach = new JLabel("Theo dõi hồ sơ thú cưng, chủ sở hữu, tình trạng và thông tin chăm sóc cơ bản");
-        nhanMoTaDanhSach.setFont(phongChuMoTa);
-        nhanMoTaDanhSach.setForeground(mauChuPhu);
-
-        khungTieuDeKhoi.add(nhanTieuDeDanhSach);
-        khungTieuDeKhoi.add(nhanMoTaDanhSach);
-
-        //  2. Thanh công cụ (Tìm kiếm, Nút Tìm, Trạng thái, Nút Thêm) 
-        JPanel khungThanhCongCu = new JPanel(new BorderLayout());
-        khungThanhCongCu.setOpaque(false);
-        khungThanhCongCu.setBorder(new EmptyBorder(16, 0, 16, 0));
-
-        JPanel khungBoLocBenTrai = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        khungBoLocBenTrai.setOpaque(false);
-
-        oNhapTimKiem = new JTextField(20);
-        oNhapTimKiem.setPreferredSize(new Dimension(240, 38));
-        oNhapTimKiem.setFont(phongChuMoTa);
-        oNhapTimKiem.setForeground(mauChuTieuDe);
-        oNhapTimKiem.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(mauVienNhe, 1, true),
-            new EmptyBorder(0, 10, 0, 10)
-        ));
-
-        nutTimKiem = new JButton("🔍 Tìm kiếm");
-        nutTimKiem.setPreferredSize(new Dimension(110, 38));
-        nutTimKiem.setFont(phongNutChucNang);
-        nutTimKiem.setForeground(Color.WHITE);
-        nutTimKiem.setBackground(mauHongNutChinh);
-        nutTimKiem.setFocusPainted(false);
-        nutTimKiem.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-        String[] danhSachTrangThai = {"Tất cả trạng thái", "Đang quản lý", "Ngừng quản lý"};
-        hopChonTrangThai = new JComboBox<>(danhSachTrangThai);
-        hopChonTrangThai.setPreferredSize(new Dimension(160, 38));
-        hopChonTrangThai.setFont(phongChuMoTa);
-        hopChonTrangThai.setBackground(mauNenOData);
-
-        khungBoLocBenTrai.add(oNhapTimKiem);
-        khungBoLocBenTrai.add(nutTimKiem);
-        khungBoLocBenTrai.add(hopChonTrangThai);
-
-        nutThemThuCung = new JButton("+ Thêm thú cưng");
-        nutThemThuCung.setPreferredSize(new Dimension(150, 38));
-        nutThemThuCung.setFont(phongNutChucNang);
-        nutThemThuCung.setForeground(Color.WHITE);
-        nutThemThuCung.setBackground(mauHongNutChinh);
-        nutThemThuCung.setFocusPainted(false);
-        nutThemThuCung.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-        khungThanhCongCu.add(khungBoLocBenTrai, BorderLayout.WEST);
-        khungThanhCongCu.add(nutThemThuCung, BorderLayout.EAST);
-
-        JPanel khungPhiaTren = new JPanel();
-        khungPhiaTren.setLayout(new BoxLayout(khungPhiaTren, BoxLayout.Y_AXIS));
-        khungPhiaTren.setOpaque(false);
-        khungPhiaTren.add(khungTieuDeKhoi);
-        khungPhiaTren.add(khungThanhCongCu);
-        
-        theChuaDanhSach.add(khungPhiaTren, BorderLayout.NORTH);
-
-        //3. Bảng dữ liệu 
-        String[] tieuDeCacCot = {"Mã thú cưng", "Tên thú cưng", "Ngày sinh", "Cân nặng", "Chủ sở hữu", "Số điện thoại", "Trạng thái", "Thao tác"};
-
-        moHinhBang = new DefaultTableModel(danhSachThuCungGoc, tieuDeCacCot) {
-            @Override
-            public boolean isCellEditable(int hang, int cot) { return false; }
-        };
-
-        bangThuCung = new JTable(moHinhBang);
-        bangThuCung.setFont(phongBangDuLieu);
-        bangThuCung.setRowHeight(52);
-        bangThuCung.setShowGrid(true);
-        bangThuCung.setGridColor(mauDuongKeBang);
-        bangThuCung.setSelectionBackground(new Color(0xF2, 0xF7, 0xFC));
-        bangThuCung.setSelectionForeground(mauChuTieuDe);
+    private void chinhBang() {
+        bangThuCung.setFont(AppTheme.FONT_PLAIN);
+        bangThuCung.setRowHeight(40);
         bangThuCung.setFillsViewportHeight(true);
-
-        JTableHeader dauBang = bangThuCung.getTableHeader();
-        dauBang.setPreferredSize(new Dimension(0, 46));
-        dauBang.setFont(phongTieuDeBang);
-        dauBang.setBackground(mauNenTieuDeCot);
-        dauBang.setForeground(mauTieuDeCot);
-        dauBang.setReorderingAllowed(false);
-
-        thietLapLaiCotBang();
-
-        JScrollPane thanhCuonBang = new JScrollPane(bangThuCung);
-        thanhCuonBang.getViewport().setBackground(mauTheTrang);
-        thanhCuonBang.setBorder(BorderFactory.createLineBorder(mauVienNhe, 1));
-        
-        theChuaDanhSach.add(thanhCuonBang, BorderLayout.CENTER);
-        add(theChuaDanhSach, BorderLayout.CENTER);
-    }
-
-    private void khoiTaoSuKien() {
-        ActionListener hanhDongLoc = new ActionListener() {
+        bangThuCung.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        bangThuCung.setGridColor(AppTheme.BORDER);
+        bangThuCung.setShowVerticalLines(false);
+        bangThuCung.setSelectionBackground(new Color(219,234,254));
+        bangThuCung.setSelectionForeground(AppTheme.SIDEBAR_BG);
+        bangThuCung.getTableHeader().setFont(AppTheme.FONT_BOLD);
+        bangThuCung.getTableHeader().setBackground(new Color(237,242,247));
+        bangThuCung.getTableHeader().setForeground(AppTheme.SIDEBAR_BG);
+        bangThuCung.getTableHeader().setPreferredSize(new Dimension(0,36));
+        bangThuCung.getTableHeader().setReorderingAllowed(false);
+        bangThuCung.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] widths = {125,125,80,110,85,110,115,115,160,115,140};
+        for (int i = 0; i < widths.length; i++) {
+            bangThuCung.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        bangThuCung.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
-            public void actionPerformed(ActionEvent e) {
-                String tuKhoa = oNhapTimKiem.getText().trim().toLowerCase();
-                String trangThaiChon = (String) hopChonTrangThai.getSelectedItem();
-
-                DefaultTableModel modelMoi = new DefaultTableModel(new String[]{"Mã thú cưng", "Tên thú cưng", "Ngày sinh", "Cân nặng", "Chủ sở hữu", "Số điện thoại", "Trạng thái", "Thao tác"}, 0) {
-                    @Override
-                    public boolean isCellEditable(int row, int column) { return false; }
-                };
-
-                for (Object[] hang : danhSachThuCungGoc) {
-                    String maTC = hang[0].toString().toLowerCase();
-                    String tenTC = hang[1].toString().toLowerCase();
-                    String tenChu = hang[4].toString().toLowerCase();
-                    String trangThaiHang = hang[6].toString();
-
-                    boolean khopTuKhoa = tuKhoa.isEmpty() || maTC.contains(tuKhoa) || tenTC.contains(tuKhoa) || tenChu.contains(tuKhoa);
-                    boolean khopTrangThai = trangThaiChon.equals("Tất cả trạng thái") || trangThaiHang.equalsIgnoreCase(trangThaiChon);
-
-                    if (khopTuKhoa && khopTrangThai) {
-                        modelMoi.addRow(hang);
-                    }
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focus, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focus, row, column);
+                setHorizontalAlignment(column == 1 || column == 3 || column == 8
+                        ? SwingConstants.LEFT : SwingConstants.CENTER);
+                if (!selected) {
+                    setBackground(row % 2 == 0 ? Color.WHITE : new Color(248,250,252));
+                    setForeground(AppTheme.SIDEBAR_BG);
                 }
-
-                String[] tieuDeCacCot = {"Mã thú cưng", "Tên thú cưng", "Ngày sinh", "Cân nặng", "Chủ sở hữu", "Số điện thoại", "Trạng thái", "Thao tác"};
-                moHinhBang.setDataVector(modelMoi.getDataVector(), new Vector<>(java.util.Arrays.asList(tieuDeCacCot)));
-                thietLapLaiCotBang();
-            }
-        };
-
-        nutTimKiem.addActionListener(hanhDongLoc);
-        oNhapTimKiem.addActionListener(hanhDongLoc);
-        hopChonTrangThai.addActionListener(hanhDongLoc);
-
-        nutThemThuCung.addActionListener(e -> hienThiDialogThemThuCung());
-
-        // Bắt sự kiện click vào cột Thao tác (Cột thứ 8 - index 7): Bấm vào là hiển thị hộp thoại XÓA ngay lập tức
-        bangThuCung.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                int hangChon = bangThuCung.getSelectedRow();
-                int cotChon = bangThuCung.getSelectedColumn();
-                if (hangChon >= 0 && cotChon == 7) {
-                    String maTC = bangThuCung.getValueAt(hangChon, 0).toString();
-                    String tenTC = bangThuCung.getValueAt(hangChon, 1).toString();
-                    
-                    int xacNhan = JOptionPane.showConfirmDialog(PetManagementPanel.this, 
-                        "Bạn có chắc muốn xóa thú cưng: " + tenTC + " (" + maTC + ") không?", 
-                        "Xác nhận xóa", JOptionPane.YES_NO_OPTION);
-                    if (xacNhan == JOptionPane.YES_OPTION) {
-                        xoaThuCungKhoiDanhSachGoc(maTC);
-                        hanhDongLoc.actionPerformed(null);
-                        JOptionPane.showMessageDialog(PetManagementPanel.this, "Đã xóa thú cưng thành công!");
-                    }
+                if (column == 10) {
+                    setForeground("Đang quản lý".equals(value)
+                            ? new Color(21,128,61) : new Color(100,116,139));
                 }
+                setToolTipText(value == null ? null : value.toString());
+                return this;
             }
         });
     }
 
-    private void xoaThuCungKhoiDanhSachGoc(String maTC) {
-        int indexXoa = -1;
-        for (int i = 0; i < danhSachThuCungGoc.length; i++) {
-            if (danhSachThuCungGoc[i][0].toString().equals(maTC)) {
-                indexXoa = i;
-                break;
+    private JPanel taoThongKe() {
+        JPanel panel = new JPanel(new GridLayout(1,3,12,0));
+        panel.setOpaque(false);
+        panel.add(taoThe("Tổng thú cưng", lblTong, AppTheme.SIDEBAR_BG));
+        panel.add(taoThe("Đang quản lý", lblDangQuanLy, new Color(21,128,61)));
+        panel.add(taoThe("Ngừng quản lý", lblNgungQuanLy, new Color(180,83,9)));
+        return panel;
+    }
+
+    private JPanel taoThe(String tieuDe, JLabel soLuong, Color mauChu) {
+        JPanel panel = new JPanel(new GridLayout(2,1,0,5));
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(AppTheme.BORDER),
+                BorderFactory.createEmptyBorder(12,16,12,16)));
+        JLabel label = new JLabel(tieuDe);
+        label.setFont(AppTheme.FONT_PLAIN);
+        label.setForeground(new Color(100,116,139));
+        soLuong.setFont(AppTheme.FONT_TITLE.deriveFont(Font.BOLD,28f));
+        soLuong.setForeground(mauChu);
+        panel.add(label);
+        panel.add(soLuong);
+        return panel;
+    }
+
+    private void capNhatThongKe() {
+        int dangQuanLy = 0;
+        for (Object[] r : danhSach) {
+            if (active(r)) dangQuanLy++;
+        }
+        lblTong.setText(String.valueOf(danhSach.size()));
+        lblDangQuanLy.setText(String.valueOf(dangQuanLy));
+        lblNgungQuanLy.setText(String.valueOf(danhSach.size() - dangQuanLy));
+    }
+
+    private void datLaiThongKe() {
+        lblTong.setText("--");
+        lblDangQuanLy.setText("--");
+        lblNgungQuanLy.setText("--");
+    }
+
+    private static JButton button(String text,boolean primary){JButton b=new JButton(text);b.setFont(AppTheme.FONT_BOLD);b.setFocusPainted(false);b.setForeground(AppTheme.SIDEBAR_BG);b.setBackground(primary?AppTheme.PRIMARY:Color.WHITE);b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.setPreferredSize(new Dimension(b.getPreferredSize().width,35));
+        return b;}
+    public void reload(){
+        if(busy)return;busy=true;updateButtons();count.setText("Đang tải dữ liệu...");
+        datLaiThongKe();
+        new SwingWorker<ArrayList<Object[]>,Void>(){
+            @Override protected ArrayList<Object[]> doInBackground(){return dao.getAllThuCung();}
+            @Override protected void done(){try{danhSach.clear();danhSach.addAll(get());capNhatThongKe();capNhatChuNuoi();filter();}catch(Exception ex){danhSach.clear();datLaiThongKe();capNhatChuNuoi();filter();count.setText("Không tải được dữ liệu");error(ex);}finally{busy=false;updateButtons();}}
+        }.execute();
+    }
+    private static String str(Object o){return o==null?"":o.toString();}
+    private static String birthText(Object o){return o==null?"":LocalDate.parse(o.toString()).format(DATE);}
+    private static boolean active(Object[] r){return Boolean.TRUE.equals(r[10]);}
+    private String khongDau(String chuoi) {
+        chuoi = chuoi.trim().toLowerCase(Locale.ROOT);
+        chuoi = Normalizer.normalize(chuoi, Normalizer.Form.NFD);
+        return chuoi.replaceAll("\\p{M}+", "").replace('đ', 'd');
+    }
+
+    private void capNhatChuNuoi() {
+        Object daChon = hopChonChuNuoi.getSelectedItem();
+        TreeMap<String, String> chuNuoi = new TreeMap<>();
+        for (Object[] r : danhSach) {
+            chuNuoi.put(str(r[7]), str(r[8]));
+        }
+        DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+        model.addElement("Tất cả chủ nuôi");
+        for (String ma : chuNuoi.keySet()) {
+            model.addElement(ma + " - " + chuNuoi.get(ma));
+        }
+        hopChonChuNuoi.setModel(model);
+        if (daChon != null) hopChonChuNuoi.setSelectedItem(daChon);
+    }
+
+    private void boLoc() {
+        oNhapTimKiem.setText("");
+        hopChonTrangThai.setSelectedIndex(0);
+        hopChonChuNuoi.setSelectedIndex(0);
+        oNhapTimKiem.requestFocusInWindow();
+    }
+
+    private void filter(){
+        String key=khongDau(oNhapTimKiem.getText());int status=hopChonTrangThai.getSelectedIndex();hienThi.clear();moHinhBang.setRowCount(0);
+        String chuNuoi = str(hopChonChuNuoi.getSelectedItem());
+        for(Object[] r:danhSach){
+            if (hopChonChuNuoi.getSelectedIndex() > 0
+                    && !chuNuoi.startsWith(str(r[7]) + " - ")) continue;
+            if(status==1&&!active(r)||status==2&&active(r))continue;String s=khongDau(str(r[0])+" "+str(r[1])+" "+str(r[7])+" "+str(r[8])+" "+str(r[9]));if(!s.contains(key))continue;hienThi.add(r);moHinhBang.addRow(new Object[]{r[0],r[1],r[2],r[3],r[4],birthText(r[5]),r[6],r[7],r[8],r[9],active(r)?"Đang quản lý":"Ngừng quản lý"});}
+        count.setText("Hiển thị "+hienThi.size()+" / "+danhSach.size()+" thú cưng");updateButtons();
+    }
+    private Object[] selected(){int row=bangThuCung.getSelectedRow();int i=row<0?-1:bangThuCung.convertRowIndexToModel(row);return i<0||i>=hienThi.size()?null:hienThi.get(i);}
+    private void updateButtons(){boolean ok=!busy&&selected()!=null;nutSua.setEnabled(ok);nutTrangThai.setEnabled(ok);nutXoa.setEnabled(ok);nutThemThuCung.setEnabled(!busy);nutLamMoi.setEnabled(!busy);}
+    private static class Owner {
+        final KhachHang k; Owner(KhachHang k){this.k=k;}
+        @Override public String toString(){return k.getHoTen()+" - "+k.getSoDienThoai()+" ("+k.getMaKH()+")"+(k.isTrangThai()?"":" [Ngừng hoạt động]");}
+    }
+    private void edit(Object[] old){
+        try{
+            JComboBox<Owner> owner=new JComboBox<>();
+            for(KhachHang k:customerDAO.getAllKhachHang()){
+                if("KH000000000".equals(k.getMaKH()))continue;
+                if(k.isTrangThai()||old!=null&&k.getMaKH().equals(old[7])){Owner item=new Owner(k);owner.addItem(item);if(old!=null&&k.getMaKH().equals(old[7]))owner.setSelectedItem(item);}
             }
-        }
-        if (indexXoa >= 0) {
-            Object[][] mangMoi = new Object[danhSachThuCungGoc.length - 1][];
-            System.arraycopy(danhSachThuCungGoc, 0, mangMoi, 0, indexXoa);
-            System.arraycopy(danhSachThuCungGoc, indexXoa + 1, mangMoi, indexXoa, danhSachThuCungGoc.length - indexXoa - 1);
-            danhSachThuCungGoc = mangMoi;
-        }
-    }
+            if(owner.getItemCount()==0){JOptionPane.showMessageDialog(this,"Hãy thêm khách hàng đang hoạt động trước.");return;}
+            JTextField name = new JTextField(old == null ? "" : str(old[1]), 24);
+            JTextField type = new JTextField(old == null ? "" : str(old[2]));
+            JTextField breed = new JTextField(old == null ? "" : str(old[3]));
+            LocalDate ngayCu = old == null ? null : parseBirth(birthText(old[5]));
+            java.util.Date homNay = java.sql.Date.valueOf(LocalDate.now());
+            JSpinner birth = new JSpinner(new SpinnerDateModel(
+                    ngayCu == null ? homNay : java.sql.Date.valueOf(ngayCu),
+                    null, homNay, java.util.Calendar.DAY_OF_MONTH));
+            JSpinner.DateEditor oNgay = new JSpinner.DateEditor(birth, "dd/MM/yyyy");
+            oNgay.getFormat().setLenient(false);
+            birth.setEditor(oNgay);
+            JCheckBox coNgaySinh = new JCheckBox("Có ngày sinh", ngayCu != null);
+            birth.setEnabled(coNgaySinh.isSelected());
+            coNgaySinh.addActionListener(e -> birth.setEnabled(coNgaySinh.isSelected()));
+            JPanel chonNgay = new JPanel(new BorderLayout(5, 0));
+            chonNgay.add(birth, BorderLayout.CENTER);
+            chonNgay.add(coNgaySinh, BorderLayout.EAST);
+            JTextField weight = new JTextField(old == null ? "" : str(old[6]));
+            JComboBox<String> gender = new JComboBox<>(new String[]{"", "Đực", "Cái", "Khác"});
+            if (old != null) gender.setSelectedItem(str(old[4]));
 
-    private void thietLapLaiCotBang() {
-        if (bangThuCung.getColumnCount() > 0) {
-            DefaultTableCellRenderer canLeTrai = new DefaultTableCellRenderer();
-            canLeTrai.setBorder(new EmptyBorder(0, 12, 0, 12));
-            
-            DefaultTableCellRenderer canLeGiua = new DefaultTableCellRenderer();
-            canLeGiua.setHorizontalAlignment(SwingConstants.CENTER);
+            weight.setToolTipText("Ví dụ: 4.5");
+            JPanel form = new JPanel(new GridLayout(0, 2, 12, 8));
+            form.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+            themDongNhap(form, "Mã thú cưng", new JLabel(old == null ? "Tự động khi lưu" : str(old[0])));
+            themDongNhap(form, "Tên thú cưng *", name);
+            themDongNhap(form, "Loài *", type);
+            themDongNhap(form, "Giống", breed);
+            themDongNhap(form, "Giới tính", gender);
+            themDongNhap(form, "Ngày sinh", chonNgay);
+            themDongNhap(form, "Cân nặng (kg)", weight);
+            themDongNhap(form, "Chủ sở hữu *", owner);
+            form.add(new JLabel("(*) Thông tin bắt buộc"));
+            form.add(new JLabel(""));
 
-            bangThuCung.getColumnModel().getColumn(0).setPreferredWidth(120);
-            bangThuCung.getColumnModel().getColumn(0).setCellRenderer(canLeTrai);
-            bangThuCung.getColumnModel().getColumn(1).setPreferredWidth(130);
-            bangThuCung.getColumnModel().getColumn(1).setCellRenderer(canLeTrai);
-            bangThuCung.getColumnModel().getColumn(2).setPreferredWidth(110);
-            bangThuCung.getColumnModel().getColumn(2).setCellRenderer(canLeGiua);
-            bangThuCung.getColumnModel().getColumn(3).setPreferredWidth(90);
-            bangThuCung.getColumnModel().getColumn(3).setCellRenderer(canLeGiua);
-            bangThuCung.getColumnModel().getColumn(4).setPreferredWidth(170);
-            bangThuCung.getColumnModel().getColumn(4).setCellRenderer(canLeTrai);
-            bangThuCung.getColumnModel().getColumn(5).setPreferredWidth(120);
-            bangThuCung.getColumnModel().getColumn(5).setCellRenderer(canLeGiua);
-            bangThuCung.getColumnModel().getColumn(6).setPreferredWidth(140);
-            bangThuCung.getColumnModel().getColumn(6).setCellRenderer(new BoKetXuatTrangThai());
-            
-            // Cột Thao tác chỉ chứa nút Xóa
-            bangThuCung.getColumnModel().getColumn(7).setPreferredWidth(110);
-            bangThuCung.getColumnModel().getColumn(7).setCellRenderer(canLeGiua);
-        }
-    }
-
-    private void hienThiDialogThemThuCung() {
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Thêm thú cưng mới", true);
-        dialog.setSize(460, 380);
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout());
-
-        JPanel panelForm = new JPanel(new GridLayout(5, 2, 10, 15));
-        panelForm.setBorder(new EmptyBorder(20, 20, 20, 20));
-        panelForm.setBackground(mauTheTrang);
-
-        JTextField txtTenTC = new JTextField();
-        
-        JSpinner spinnerNgaySinh = new JSpinner(new SpinnerDateModel());
-        JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(spinnerNgaySinh, "dd/MM/yyyy");
-        spinnerNgaySinh.setEditor(dateEditor);
-
-        JTextField txtCanNang = new JTextField();
-        JTextField txtChuSoHuu = new JTextField();
-        JTextField txtSDT = new JTextField();
-
-        panelForm.add(new JLabel("Tên thú cưng:"));
-        panelForm.add(txtTenTC);
-        panelForm.add(new JLabel("Ngày sinh:"));
-        panelForm.add(spinnerNgaySinh);
-        panelForm.add(new JLabel("Cân nặng:"));
-        panelForm.add(txtCanNang);
-        panelForm.add(new JLabel("Chủ sở hữu:"));
-        panelForm.add(txtChuSoHuu);
-        panelForm.add(new JLabel("Số điện thoại:"));
-        panelForm.add(txtSDT);
-
-        JPanel panelNut = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        panelNut.setBackground(mauNenChinh);
-        JButton btnLuu = new JButton("Lưu thông tin");
-        JButton btnHuy = new JButton("Hủy");
-
-        btnLuu.setBackground(mauHongNutChinh);
-        btnLuu.setForeground(Color.WHITE);
-        btnLuu.setFocusPainted(false);
-        btnLuu.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnHuy.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-        btnLuu.addActionListener(e -> {
-            if(txtTenTC.getText().trim().isEmpty() || txtChuSoHuu.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Vui lòng nhập tên thú cưng và tên chủ sở hữu!", "Cảnh báo", JOptionPane.WARNING_MESSAGE);
-                return;
+            String tieuDe = old == null ? "Thêm thú cưng" : "Sửa thú cưng";
+            Object[] nut = {old == null ? "Thêm thú cưng" : "Lưu thay đổi", "Hủy"};
+            while (JOptionPane.showOptionDialog(this, form, tieuDe,
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                    null, nut, nut[0]) == 0) {
+                try{
+                    Owner chosen=(Owner)owner.getSelectedItem();if(chosen==null)throw new IllegalArgumentException("Chưa chọn chủ sở hữu.");
+                    String ten = name.getText().trim();
+                    String loai = type.getText().trim();
+                    String giong = breed.getText().trim();
+                    kiemTraThongTin(ten, loai, giong);
+                    LocalDate date = null;
+                    if (coNgaySinh.isSelected()) {
+                        try {
+                            birth.commitEdit();
+                        } catch (java.text.ParseException ex) {
+                            throw new IllegalArgumentException("Ngày sinh không hợp lệ.");
+                        }
+                        date = parseBirth(oNgay.getFormat().format(birth.getValue()));
+                    }
+                    BigDecimal w = PetData.weight(weight.getText(), false);
+                    dao.save(old == null ? null : str(old[0]), ten, loai, giong,
+                            PetData.text((String) gender.getSelectedItem(), 10, false),
+                            date, w, chosen.k.getMaKH(), old == null || active(old));
+                    JOptionPane.showMessageDialog(this,"Lưu thành công.");reload();return;
+                }catch(RuntimeException ex){error(ex);}
             }
-
-            Date ngayChon = (Date) spinnerNgaySinh.getValue();
-            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-            String ngaySinhStr = sdf.format(ngayChon);
-
-            String maMoi = String.format("TC261006%03d", danhSachThuCungGoc.length + 1);
-            Object[] thuCungMoi = new Object[]{
-                maMoi,
-                txtTenTC.getText().trim(),
-                ngaySinhStr,
-                txtCanNang.getText().trim() + (txtCanNang.getText().trim().endsWith("kg") ? "" : " kg"),
-                txtChuSoHuu.getText().trim(),
-                txtSDT.getText().trim(),
-                "Đang quản lý",
-                "🗑️ Xóa"
-            };
-
-            Object[][] mangMoi = new Object[danhSachThuCungGoc.length + 1][];
-            System.arraycopy(danhSachThuCungGoc, 0, mangMoi, 0, danhSachThuCungGoc.length);
-            mangMoi[danhSachThuCungGoc.length] = thuCungMoi;
-            danhSachThuCungGoc = mangMoi;
-
-            moHinhBang.addRow(thuCungMoi);
-            JOptionPane.showMessageDialog(dialog, "Thêm thú cưng mới thành công!");
-            dialog.dispose();
-        });
-
-        btnHuy.addActionListener(e -> dialog.dispose());
-
-        panelNut.add(btnLuu);
-        panelNut.add(btnHuy);
-
-        dialog.add(panelForm, BorderLayout.CENTER);
-        dialog.add(panelNut, BorderLayout.SOUTH);
-        dialog.setVisible(true);
+        }catch(RuntimeException ex){error(ex);}
+    }
+    private void kiemTraThongTin(String ten, String loai, String giong) {
+        if (ten.isEmpty()) throw new IllegalArgumentException("Chưa nhập tên thú cưng.");
+        if (loai.isEmpty()) throw new IllegalArgumentException("Chưa nhập loài thú cưng.");
+        if (ten.length() > 50) throw new IllegalArgumentException("Tên thú cưng tối đa 50 ký tự.");
+        if (loai.length() > 50) throw new IllegalArgumentException("Loài tối đa 50 ký tự.");
+        if (giong.length() > 50) throw new IllegalArgumentException("Giống tối đa 50 ký tự.");
     }
 
-    private class BoKetXuatTrangThai extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            String giaTri = value != null ? value.toString() : "";
-            boolean laDangQuanLy = giaTri.equalsIgnoreCase("Đang quản lý");
-
-            JPanel khungBadge = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 10));
-            khungBadge.setOpaque(false);
-
-            JLabel nhanBadge = new JLabel(giaTri, SwingConstants.CENTER) {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(laDangQuanLy ? mauNenXanhTrangThai : mauNenDoTrangThai);
-                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                    g2.dispose();
-                    super.paintComponent(g);
-                }
-            };
-            nhanBadge.setFont(phongBadgeNho);
-            nhanBadge.setForeground(laDangQuanLy ? mauXanhTrangThai : mauDoTrangThai);
-            nhanBadge.setPreferredSize(new Dimension(laDangQuanLy ? 115 : 125, 28));
-
-            khungBadge.add(nhanBadge);
-            return khungBadge;
-        }
+    private void themDongNhap(JPanel form, String tieuDe, JComponent input) {
+        JLabel label = new JLabel(tieuDe);
+        label.setFont(AppTheme.FONT_PLAIN);
+        label.setLabelFor(input);
+        input.setFont(AppTheme.FONT_PLAIN);
+        input.setPreferredSize(new Dimension(320, 32));
+        form.add(label);
+        form.add(input);
     }
+
+    private static LocalDate parseBirth(String s){if(s.trim().isEmpty())return null;try{LocalDate date=LocalDate.parse(s.trim(),DATE);if(date.isAfter(LocalDate.now()))throw new IllegalArgumentException("Ngày sinh không được ở tương lai.");return date;}catch(java.time.format.DateTimeParseException ex){throw new IllegalArgumentException("Ngày sinh không hợp lệ. Nhập dd/MM/yyyy.");}}
+    private void changeStatus(){Object[] r=selected();if(r==null)return;boolean target=!active(r);if(JOptionPane.showConfirmDialog(this,target?"Quản lý lại thú cưng?":"Ngừng quản lý thú cưng?","Xác nhận",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
+        try{dao.save(str(r[0]),str(r[1]),str(r[2]),str(r[3]),r[4]==null?null:str(r[4]),r[5]==null?null:LocalDate.parse(r[5].toString()),r[6]==null?null:new BigDecimal(r[6].toString()),str(r[7]),target);reload();}catch(RuntimeException ex){error(ex);}}
+    private void delete(){Object[] r=selected();if(r==null)return;if(JOptionPane.showConfirmDialog(this,"Xóa thú cưng "+r[0]+"? Chỉ xóa được nếu chưa có lịch hẹn.","Xác nhận xóa",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION)return;try{if(!dao.deleteThuCung(str(r[0])))throw new IllegalStateException("Không tìm thấy thú cưng.");reload();}catch(RuntimeException ex){error(ex);}}
+    private void error(Throwable ex){Throwable t=ex instanceof java.util.concurrent.ExecutionException&&ex.getCause()!=null?ex.getCause():ex;JOptionPane.showMessageDialog(this,t.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE);}
 }
+

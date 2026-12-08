@@ -12,6 +12,8 @@ public class LichHen {
 
     private KhachHang khachHang;
     private ThuCung thuCung;
+    private NhanVien nhanVien;
+    private int tongThoiGianDuKien;
     private ArrayList<ChiTietLichHen> dsChiTietLichHen;
 
     public LichHen() {
@@ -52,6 +54,14 @@ public class LichHen {
 
     public ThuCung getThuCung() { return thuCung; }
     public void setThuCung(ThuCung thuCung) { this.thuCung = thuCung; }
+
+    public NhanVien getNhanVien() { return nhanVien; }
+    public void setNhanVien(NhanVien nhanVien) { this.nhanVien = nhanVien; }
+    public int getTongThoiGianDuKien() { return tongThoiGianDuKien; }
+    public void setTongThoiGianDuKien(int value) {
+        if (value <= 0) throw new IllegalArgumentException("Thời gian dự kiến phải lớn hơn 0.");
+        this.tongThoiGianDuKien = value;
+    }
 
     public ArrayList<ChiTietLichHen> getDsChiTietLichHen() { return dsChiTietLichHen; }
 

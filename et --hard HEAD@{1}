@@ -1,0 +1,107 @@
+[33m7b9a6ac[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mPhuoc[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{0}: reset: moving to origin/main
+[33m7b9a6ac[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mPhuoc[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{1}: pull origin main: Fast-forward
+[33m28890ab[m[33m ([m[1;31morigin/Phuoc[m[33m)[m HEAD@{2}: commit: code: toi uu UI lap hoa don
+[33m420724b[m HEAD@{3}: pull origin main: Fast-forward
+[33m3196d0e[m HEAD@{4}: pull origin main: Merge made by the 'ort' strategy.
+[33m3d2f65a[m HEAD@{5}: commit: code: toi ưu UI thong ke + cap nhat file markdown cho du an
+[33mcdce396[m HEAD@{6}: commit: code: fix doanh thu theo phieu tra hang
+[33mad9fd15[m HEAD@{7}: commit: code: toi uu lap hoa don + chuc nang tra hang va hoan tien
+[33m22acf17[m HEAD@{8}: reset: moving to HEAD
+[33m22acf17[m HEAD@{9}: commit: code: hoan thien thanh toan QR
+[33mc0723cc[m HEAD@{10}: commit: code: tich hop thanh toan QR (Done)
+[33m3fc5e73[m HEAD@{11}: pull origin main: Fast-forward
+[33m5057d13[m HEAD@{12}: commit: code: lap hoa don v2: tich hop thanh toan QR (50%)
+[33m113e2dc[m HEAD@{13}: commit: code: fix tra cuu hoa don + fix lap hoa don V1
+[33mf0eaa4d[m HEAD@{14}: commit (merge): commit
+[33m689d10f[m HEAD@{15}: commit: fix: cmt
+[33m0dca0bc[m HEAD@{16}: pull origin main: Fast-forward
+[33m76305b9[m HEAD@{17}: commit: fix: btn them
+[33m1db66a6[m HEAD@{18}: pull origin main: Fast-forward
+[33md3bfa54[m HEAD@{19}: commit: fix: tum lum
+[33md51b68f[m[33m ([m[1;31morigin/xuanmai-pr[m[33m)[m HEAD@{20}: pull origin main: Fast-forward
+[33mf0c02fa[m HEAD@{21}: commit: fix: giao dien thong ke
+[33m95f2ea1[m HEAD@{22}: commit (merge): merge code to Phuoc
+[33m6feed42[m HEAD@{23}: commit: Resolve merge conflicts
+[33ma1ca3d0[m HEAD@{24}: checkout: moving from Phuoc to Phuoc
+[33ma1ca3d0[m HEAD@{25}: commit: feat: chuc nang thong ke & ban hang v2.5
+[33m7ac8665[m HEAD@{26}: commit: feat: Ban hang & thanh toan v2
+[33m2045c16[m HEAD@{27}: commit (merge): upd: file sql v2
+[33m5da64fb[m HEAD@{28}: commit: upd: file sql v2
+[33md6de767[m HEAD@{29}: commit: upd: file SQL
+[33macc8e5c[m HEAD@{30}: commit: docs: upd thue VAT, ...
+[33m3e90bda[m HEAD@{31}: commit: feat: Ban Hang & Thanh toan ver1
+[33m7e1715b[m HEAD@{32}: checkout: moving from Phuoc to Phuoc
+[33m7e1715b[m HEAD@{33}: commit: feat: Chuc nang tra cuu hoa don
+[33m366d1fa[m HEAD@{34}: checkout: moving from Phuoc to Phuoc
+[33m366d1fa[m HEAD@{35}: checkout: moving from main to Phuoc
+[33m9701a2f[m[33m ([m[1;32mmain[m[33m)[m HEAD@{36}: pull: Fast-forward
+[33m069284b[m HEAD@{37}: checkout: moving from Phuoc to main
+[33m366d1fa[m HEAD@{38}: checkout: moving from Phuoc to Phuoc
+[33m366d1fa[m HEAD@{39}: commit: refactor: chinh sua lai mot so entity cho Chuc nang tra cuu hoa don
+[33m453212c[m HEAD@{40}: commit (merge): merge main
+[33me045022[m HEAD@{41}: checkout: moving from main to Phuoc
+[33m069284b[m HEAD@{42}: checkout: moving from Phuoc to main
+[33me045022[m HEAD@{43}: checkout: moving from main to Phuoc
+[33m069284b[m HEAD@{44}: commit (merge): refactor: upd 1 so entity
+[33m3425b97[m[33m ([m[1;32mbackup-main[m[33m, [m[1;32mbackup-before-merge[m[33m, [m[1;32mbackup-Phuoc-before-merge[m[33m)[m HEAD@{45}: checkout: moving from Phuoc to main
+[33me045022[m HEAD@{46}: checkout: moving from main to Phuoc
+[33m3425b97[m[33m ([m[1;32mbackup-main[m[33m, [m[1;32mbackup-before-merge[m[33m, [m[1;32mbackup-Phuoc-before-merge[m[33m)[m HEAD@{47}: commit: refactor: update lai MOT SO entity
+[33m3753441[m HEAD@{48}: pull: Fast-forward
+[33m21bfded[m HEAD@{49}: commit: docs: fix rang buoc sql + dac ta thuc the
+[33m8d9d7e2[m HEAD@{50}: commit: docs: small fix
+[33m284b87e[m HEAD@{51}: commit: docx: fix nghiep vu + class + rang buoc sql
+[33m4d6f01a[m HEAD@{52}: commit: Bat dau code
+[33mfc380aa[m HEAD@{53}: commit: Update hoan thien V3
+[33m14e4d10[m HEAD@{54}: commit: lay lam slide
+[33mcc67e5e[m HEAD@{55}: commit: upd danh sach usecase + hoan thien C1, mo hinh usecase, class diagram, eer
+[33mcf97f1a[m HEAD@{56}: commit: upd hoan chinh C1 + dac ta thuc the
+[33m3cc2bc7[m HEAD@{57}: commit: upd tam thoi
+[33m045243c[m HEAD@{58}: commit: upd report (1)
+[33m0d0496b[m HEAD@{59}: commit: chill
+[33m7b7df3f[m HEAD@{60}: commit: Demo layout App
+[33mc230bf7[m HEAD@{61}: checkout: moving from main to main
+[33mc230bf7[m HEAD@{62}: checkout: moving from main to main
+[33mc230bf7[m HEAD@{63}: checkout: moving from main to main
+[33mc230bf7[m HEAD@{64}: commit: upd C1
+[33m0cc61b8[m HEAD@{65}: commit: Update report C1
+[33m21d9eb9[m HEAD@{66}: pull: Fast-forward
+[33m350e055[m HEAD@{67}: checkout: moving from Phuoc to main
+[33me045022[m HEAD@{68}: commit: upd v3
+[33mc0f31ca[m HEAD@{69}: commit: cap nhat noi dung (class diagram, dac ta lop hoa don, ...)
+[33m4b89c2c[m HEAD@{70}: commit: upd Class diagram vfinale
+[33m7aac635[m HEAD@{71}: commit: update Class diagram + noi Dung chuong 1
+[33m8b94167[m HEAD@{72}: commit: upd name
+[33m0495ddc[m HEAD@{73}: commit: upd name
+[33m1e37594[m HEAD@{74}: checkout: moving from Phuoc to Phuoc
+[33m1e37594[m HEAD@{75}: commit: sua bang cau hoi v2
+[33m553e9e0[m HEAD@{76}: checkout: moving from Phuoc to Phuoc
+[33m553e9e0[m HEAD@{77}: pull origin main --rebase (finish): returning to refs/heads/Phuoc
+[33m553e9e0[m HEAD@{78}: pull origin main --rebase (pick): sua bang cau hoi
+[33m1446e8f[m HEAD@{79}: pull origin main --rebase (start): checkout 1446e8f62cd5a8830662d8e3d084a1ea769bf8dd
+[33mff43767[m HEAD@{80}: commit: sua bang cau hoi
+[33m2d7974a[m HEAD@{81}: checkout: moving from Phuoc to Phuoc
+[33m2d7974a[m HEAD@{82}: commit: modify size 13
+[33mf9f3ec2[m HEAD@{83}: commit: modify Phi chuc nang
+[33m89039c3[m HEAD@{84}: checkout: moving from main to Phuoc
+[33m350e055[m HEAD@{85}: pull origin main: Fast-forward
+[33m834491d[m HEAD@{86}: checkout: moving from Phuoc to main
+[33m89039c3[m HEAD@{87}: commit: modify report
+[33mddced66[m HEAD@{88}: checkout: moving from Phuoc to Phuoc
+[33mddced66[m HEAD@{89}: commit: rename project
+[33m834491d[m HEAD@{90}: checkout: moving from Phuoc to Phuoc
+[33m834491d[m HEAD@{91}: checkout: moving from main to Phuoc
+[33m834491d[m HEAD@{92}: checkout: moving from Phuoc to main
+[33m834491d[m HEAD@{93}: merge origin: Fast-forward
+[33m792311c[m HEAD@{94}: checkout: moving from main to Phuoc
+[33m834491d[m HEAD@{95}: checkout: moving from Phuoc to main
+[33m792311c[m HEAD@{96}: checkout: moving from main to Phuoc
+[33m834491d[m HEAD@{97}: checkout: moving from main to main
+[33m834491d[m HEAD@{98}: commit: .
+[33m792311c[m HEAD@{99}: checkout: moving from Phuoc to main
+[33m792311c[m HEAD@{100}: checkout: moving from main to Phuoc
+[33m792311c[m HEAD@{101}: merge Phuoc: Fast-forward
+[33meb946fb[m HEAD@{102}: checkout: moving from Phuoc to main
+[33m792311c[m HEAD@{103}: pull origin Phuoc --rebase (finish): returning to refs/heads/Phuoc
+[33m792311c[m HEAD@{104}: pull origin Phuoc --rebase (pick): Chuong 1 done
+[33meb946fb[m HEAD@{105}: pull origin Phuoc --rebase (start): checkout eb946fbb34c797d403c97716a070ff96c15c7655
+[33m5a71bd4[m HEAD@{106}: commit (initial): Chuong 1 done

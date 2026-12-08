@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import view.DashboardPanel;
 import view.HeaderPanel;
 import view.SidebarPanel;
 
@@ -13,6 +14,7 @@ public class NavigationController {
     private JPanel contentPanel;
     private SidebarPanel sidebarPanel;
     private HeaderPanel headerPanel;
+    private DashboardPanel dashboardPanel;
     private Map<String, String> screenTitles;
     private Map<String, String> screenSubtitles;
 
@@ -47,6 +49,10 @@ public class NavigationController {
         screenSubtitles.put("EMPLOYEES", "Thêm, cập nhật, tra cứu và quản lý trạng thái làm việc của nhân viên");
     }
 
+    public void setDashboardPanel(DashboardPanel dashboardPanel) {
+        this.dashboardPanel = dashboardPanel;
+    }
+
     public void switchScreen(String screenCode) {
         if (!UserSession.getInstance().coQuyenTruyCap(screenCode)) {
             JOptionPane.showMessageDialog(
@@ -59,6 +65,9 @@ public class NavigationController {
         }
         cardLayout.show(contentPanel, screenCode);
         sidebarPanel.setActiveMenu(screenCode);
+        if ("DASHBOARD".equals(screenCode) && dashboardPanel != null) {
+            dashboardPanel.taiDuLieuDashboard();
+        }
         if (screenTitles.containsKey(screenCode)) {
             String title = screenTitles.get(screenCode);
             String subtitle = screenSubtitles.getOrDefault(screenCode, "");

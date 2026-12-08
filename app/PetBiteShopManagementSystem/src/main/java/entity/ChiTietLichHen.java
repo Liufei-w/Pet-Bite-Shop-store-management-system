@@ -3,6 +3,7 @@ package entity;
 public class ChiTietLichHen {
     private String ghiChuRieng;
     private int thoiGianDuKien;
+    private boolean trangThaiThanhToan;
     
     private LichHen lichHen;
     private DichVu dichVu;
@@ -12,7 +13,7 @@ public class ChiTietLichHen {
 
     public ChiTietLichHen(String ghiChuRieng, int thoiGianDuKien, LichHen lichHen, DichVu dichVu) {
         this.ghiChuRieng = ghiChuRieng;
-        this.thoiGianDuKien = thoiGianDuKien;
+        setThoiGianDuKien(thoiGianDuKien);
         this.lichHen = lichHen;
         this.dichVu = dichVu;
     }
@@ -30,8 +31,12 @@ public class ChiTietLichHen {
     }
 
     public void setThoiGianDuKien(int thoiGianDuKien) {
+        if (thoiGianDuKien <= 0) throw new IllegalArgumentException("Thời gian dự kiến phải lớn hơn 0.");
         this.thoiGianDuKien = thoiGianDuKien;
     }
+
+    public boolean isTrangThaiThanhToan() { return trangThaiThanhToan; }
+    public void setTrangThaiThanhToan(boolean value) { this.trangThaiThanhToan = value; }
 
     public LichHen getLichHen() {
         return lichHen;

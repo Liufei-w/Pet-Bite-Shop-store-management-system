@@ -32,13 +32,14 @@
 | Database | Microsoft SQL Server | `SQLTablePetBite.sql`, driver `mssql-jdbc` |
 | JDBC driver | `com.microsoft.sqlserver:mssql-jdbc:12.10.0.jre11` | `pom.xml` |
 | Driver cục bộ | `libs/sqljdbc42.jar` | `.classpath`, thư mục `libs/` |
-| QR / Barcode | ZXing (`core-3.5.3.jar`) | `libs/core-3.5.3.jar`, import `com.google.zxing.*` trong `BanHangPanel` |
-| Thanh toán | Tích hợp **PayOS** qua HTTP (Java `HttpClient`) | `BanHangPanel.java` (endpoint `api-merchant.payos.vn`) |
+| QR / Barcode | ZXing (`core-3.5.3.jar`, `javase-3.5.2.jar`) | `libs/core-3.5.3.jar`, `libs/zxing-javase-3.5.3.jar`, import `com.google.zxing.*` trong `BanHangPanel`, `PayOSQrDialog` |
+| Thanh toán | Tích hợp **PayOS** qua **payOS Java SDK 2.0.1** (`vn.payos:payos-java`) | `view/PayOSQrDialog.java` (modal Swing), `view/BanHangPanel.java` dùng SDK tạo QR, `PayOS.paymentRequests().create()` + `.get(orderCode)` |
 | Xuất Excel | Tự cài đặt bằng Swing (không dùng thư viện POI) | `ThongKePanel` (nút "Xuất Excel") — **cơ chế cụ thể: Chưa xác định đầy đủ** |
 
 **Dependencies quan trọng:**
 - `mssql-jdbc` (khai báo trong `pom.xml`).
-- `sqljdbc42.jar`, `core-3.5.3.jar` (khai báo trong `.classpath`, **không** khai báo trong `pom.xml` → build bằng Maven thuần có thể thiếu 2 jar này; xem Known Issues).
+- `payos-java:2.0.1` + transitive: `okhttp:4.12.0`, `okio:2.10.0`, `kotlin-stdlib:1.9.25`, `logging-interceptor:4.12.0`, `jackson-databind:2.20.0`, `jackson-core:2.20.0`, `jackson-annotations:2.19.0` (khai báo trong `pom.xml` + JAR trong `libs/`).
+- `sqljdbc42.jar`, `core-3.5.3.jar`, `zxing-javase-3.5.3.jar` (khai báo trong `.classpath`/`run.bat`, **không** khai báo trong `pom.xml` → build bằng Maven thuần có thể thiếu 2 jar này; xem Known Issues).
 
 ---
 
@@ -55,7 +56,7 @@ D:\PTUD
 └─ app/PetBiteShopManagementSystem/
    ├─ pom.xml                        (Maven, Java 21, mssql-jdbc)
    ├─ .classpath / .project / .settings/   (cấu hình Eclipse)
-   ├─ libs/  (core-3.5.3.jar, sqljdbc42.jar)
+   ├─ libs/  (core-3.5.3.jar, sqljdbc42.jar, zxing-javase-3.5.3.jar, payos-java-2.0.1.jar, okhttp-4.12.0.jar, okio-2.10.0.jar, logging-interceptor-4.12.0.jar, jackson-databind-2.20.0.jar, jackson-core-2.20.0.jar, jackson-annotations-2.19.0.jar, kotlin-stdlib-1.9.25.jar)
    ├─ target/  (classes, jar đã build sẵn)
    └─ src/
       ├─ main/java/
@@ -80,7 +81,7 @@ D:\PTUD
   - `TaiKhoan_DAO` (đăng nhập, hash SHA-256, thêm/sửa tài khoản, có **fallback** tài khoản mẫu khi mất DB),
   - `NhanVien_DAO`, `KhachHang_DAO`, `SanPham_DAO`, `LoaiSanPham_DAO`, `LichHen_DAO`, `HoaDon_DAO`, `PhieuTraHang_DAO`, `ThongKe_DAO`.
 - **`entity`** — POJO tương ứng bảng DB, có kiểm tra ràng buộc trong setter (mã, SĐT, tuổi ≥ 18, giá > 0…).
-- **`view`** — toàn bộ giao diện Swing (panel/dialog/frame) + `AppTheme` (màu/font).
+- **`view`** — toàn bộ giao diện Swing (panel/dialog/frame) + `AppTheme` (màu/font) + `PayOSQrDialog` (modal QR VietQR).
 - **`database`** — 2 file SQL: tạo schema và seed dữ liệu mẫu.
 
 ---
@@ -184,9 +185,9 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 
 | Mã màn hình | Panel | Trạng thái |
 |---|---|---|
-| `DASHBOARD` | `DashboardPanel` | **UI tĩnh** — số liệu hard-code (124/12/48/5), chưa nối DB |
-| `CUSTOMERS` | `CustomerManagementPanel` | **UI tĩnh (mock)** — bảng dữ liệu mẫu cứng, chưa gọi `KhachHang_DAO` |
-| `PETS` | `PlaceholderPanel("QUẢN LÝ THÚ CƯNG")` | **Dang dở** — màn hình trống |
+| `DASHBOARD` | `DashboardPanel` | **Đã triển khai** (kết nối `Dashboard_DAO`, số liệu thực) |
+| `CUSTOMERS` | `CustomerManagementPanel` | **Đã triển khai** (gọi `KhachHang_DAO`) |
+| `PETS` | `PetManagementPanel` | **Đã triển khai** (CRUD thú cưng) |
 | `PRODUCT_TYPES` | `ProductTypeManagementPanel` (+ `AddProductTypeDialog`, `UpdateProductTypeDialog`) | **Đã triển khai** (gọi `LoaiSanPham_DAO`) |
 | `PRODUCTS` | `ProductManagementPanel` (+ `AddProductDialog`, `UpdateProductDialog`) | **Đã triển khai** (gọi `SanPham_DAO`) |
 | `SERVICES` | `ServiceManagementPanel` | **Đã triển khai** (quản lý dịch vụ) |
@@ -208,8 +209,6 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 - Thống kê: doanh thu (biểu đồ cột + KPI + phân trang 10 dòng), số lượng sản phẩm, lượt dịch vụ, tồn kho.
 
 **Chức năng dang dở / chưa nối:**
-- `PETS` (quản lý thú cưng) là `PlaceholderPanel` dù schema + entity đã có.
-- `CUSTOMERS` và `DASHBOARD`: chỉ hiển thị dữ liệu tĩnh/mock, chưa truy vấn DB.
 - Màn hình `PROFILE` ("Cá nhân" ở footer sidebar) **được gọi nhưng chưa đăng ký** trong `MainFrame` → bấm vào không chuyển màn hình (lỗi điều hướng).
 - `ACCOUNTS` có tiêu đề trong `NavigationController` nhưng **không có panel** đăng ký (không truy cập được từ menu chính).
 
@@ -232,11 +231,12 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 | `PhieuTraHang_DAO` | `themPhieuTraHang()`, `duyetPhieuTraHang()`, `tuChoiPhieuTraHang()`, `hoanTienPhieuTraHang()`, `conHanTra()`, `getSanPhamCoTheTra()` | Phiếu trả hàng & hoàn tiền (transaction) |
 | `ThongKe_DAO` | `getThongKeDoanhThu()`, `getThongKeSanPham()`, `getThongKeDichVu()`, `getBaoCaoTonKho()` | Báo cáo + biểu đồ doanh thu |
 
-- **Tích hợp API bên ngoài — PayOS (trong `BanHangPanel`):**
-  - Tạo link thanh toán: `POST https://api-merchant.payos.vn/v2/payment-requests` (header `x-client-id`, `x-api-key`, chữ ký HMAC-SHA256 checksum).
-  - Truy vấn trạng thái: `GET https://api-merchant.payos.vn/v2/payment-requests/{orderCode}`.
-  - Sinh mã QR bằng ZXing từ `qrCode`/`checkoutUrl` trả về.
-  - **Cấu hình hiện là placeholder** (`YOUR_CLIENT_ID`, `YOUR_API_KEY`, `YOUR_CHECKSUM_KEY`) → cần cấu hình thật để chạy.
+- **Tích hợp API bên ngoài — PayOS (qua `PayOSQrDialog` + `BanHangPanel`):**
+  - Thư viện: **payOS Java SDK 2.0.1** (`vn.payos:payos-java`), phụ thuộc: OkHttp 4.12, Okio 2.10, Kotlin stdlib 1.9.25, Jackson 2.20.
+  - Tạo yêu cầu thanh toán: `PayOS.paymentRequests().create(CreatePaymentLinkRequest)` → trả về raw `qrCode` (chuỗi VietQR, dạng `000201010212...`).
+  - Hiển thị QR: ZXing (`QRCodeWriter` + `MatrixToImageWriter`) vẽ `BufferedImage` → `ImageIcon` trên `JLabel` trong `JDialog` modal Swing.
+  - Kiểm tra trạng thái: `javax.swing.Timer` (3 giây) gọi `PayOS.paymentRequests().get(orderCode)` → khi `status == "PAID"` tự đóng dialog + `HoaDon_DAO.themHoaDon()`.
+  - **Không dùng ngrok / webhook / trình duyệt**; chạy hoàn toàn desktop. Cấu hình: `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` (biến môi trường, có fallback hard-code trong code).
 
 ---
 
@@ -267,16 +267,15 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
    - `src/main/java/database/SQLTablePetBite.sql` (tạo DB `PetBite` + bảng + index).
    - `src/main/java/database/PetBite_SeedData_Full.sql` (seed dữ liệu mẫu).
 3. Cấu hình kết nối DB trong `connectDB/ConnectDB.java` (URL host/port, tên database, user, password) cho khớp SQL Server cục bộ.
-4. (Nếu dùng PayOS) thay các hằng `PAYOS_CLIENT_ID/API_KEY/CHECKSUM_KEY` trong `BanHangPanel.java` bằng cấu hình thật.
-5. Build:
-   - Maven: `mvn clean package` (lưu ý: `core-3.5.3.jar`, `sqljdbc42.jar` chỉ khai báo trong `.classpath`; nếu Maven báo thiếu package ZXing, cần thêm dependency vào `pom.xml`).
-   - Eclipse: import project → Run `app.Main`.
-6. Chạy: thực thi `app.Main` (hoặc `target/PetBiteShopManagementSystem-0.0.1-SNAPSHOT.jar` nếu đã build).
+4. (Nếu dùng PayOS) Set biến môi trường `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` (hoặc sửa fallback trong `BanHangPanel.java`).
+5. Build & chạy:
+   - **Script run (khuyên dùng):** `run.bat` (Windows) hoặc `run.ps1` (PowerShell) — tự nạp tất cả JAR trong `libs/`.
+   - Maven: `mvn clean package` (cần thêm ZXing, sqljdbc vào `pom.xml` để build ổn định).
+   - Eclipse: import project → Run `app.Main` (đã add `libs/` vào Build Path).
 
 ### 9.3 Biến môi trường / cấu hình cần thiết
-- **Không dùng biến môi trường.** Cấu hình nằm cứng trong source:
-  - `ConnectDB.java`: URL JDBC, user, password (tên biến: `url`, `user`, `password` — **giá trị không nêu trong tài liệu**).
-  - `BanHangPanel.java`: `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` (hiện là placeholder).
+- **PayOS:** dùng biến môi trường `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` (code đọc qua `System.getenv()`).
+- **DB:** hard-code trong `ConnectDB.java` (URL, user, password — **giá trị không nêu trong tài liệu**).
 - Tài khoản đăng nhập mẫu: xem `PetBite_SeedData_Full.sql` (mật khẩu đã hash; **giá trị không nêu**).
 
 ---
@@ -304,11 +303,10 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 ## 11. Known Issues
 
 1. **Bí mật hard-code trong source:** `ConnectDB.java` chứa URL/user/password SQL Server dạng literal → rủi ro bảo mật; cần chuyển ra cấu hình ngoài.
-2. **PayOS:** cấu hình qua biến môi trường (`PAYOS_CLIENT_ID/API_KEY/CHECKSUM_KEY`), có fallback hard-code trong `BanHangPanel` cho đồ án; thanh toán chuyển khoản/QR hoạt động khi cấu hình đúng.
+2. **PayOS:** dùng **payOS Java SDK 2.0.1** (`vn.payos:payos-java`), cấu hình qua biến môi trường (`PAYOS_CLIENT_ID/API_KEY/CHECKSUM_KEY`), có fallback hard-code trong `BanHangPanel` cho đồ án. Luồng QR: `PayOSQrDialog` (modal Swing) + ZXing vẽ QR từ raw `qrCode` + poll 3s qua SDK. Không cần ngrok/webhook. Thanh toán chuyển khoản/QR hoạt động khi cấu hình đúng.
 3. **Build Maven thiếu jar:** `pom.xml` chỉ khai báo `mssql-jdbc`; `core-3.5.3.jar` (ZXing) và `sqljdbc42.jar` chỉ có trong `.classpath` → `mvn package` có thể lỗi biên dịch `BanHangPanel`.
 4. **Điều hướng hỏng:** `SidebarPanel` gọi `switchScreen("PROFILE")` nhưng `MainFrame` không đăng ký màn hình `PROFILE` → mục "Cá nhân" không hoạt động. Tương tự `ACCOUNTS` có tiêu đề nhưng không có panel.
-5. **Chức năng là mock/tĩnh:** `DashboardPanel` (số liệu cứng), `CustomerManagementPanel` (bảng dữ liệu mẫu) chưa nối DB.
-6. **Chức năng dang dở:** `PETS` là `PlaceholderPanel` dù schema + entity đã sẵn sàng.
+5. **Chức năng dang dở:** `PROFILE`/`ACCOUNTS` chưa có panel; các chức năng còn lại đã nối DB.
 7. **Không có test:** `src/test/java` trống → không có kiểm thử tự động.
 8. **Connection tĩnh dùng chung:** dễ phát sinh lỗi khi nhiều transaction/đa luồng; `autoCommit` bị thay đổi ở nhiều nơi.
 9. **Fallback đăng nhập** có thể gây nhầm lẫn giữa "sai mật khẩu" và "mất kết nối DB".
@@ -322,20 +320,21 @@ Các màn hình đăng ký trong `MainFrame` (mã screen → panel):
 - Nối `CustomerManagementPanel` và `DashboardPanel` với DAO (thay dữ liệu mock bằng truy vấn thật).
 - Thêm màn hình `PROFILE` (đổi mật khẩu/thông tin cá nhân) và `ACCOUNTS` (quản lý tài khoản hệ thống) hoặc gỡ tham chiếu chết.
 - Tách cấu hình DB/PayOS ra file ngoài/biến môi trường; không để secret trong source.
-- Bổ sung dependency ZXing (và sqljdbc) vào `pom.xml` để build Maven ổn định; thêm JUnit.
+- Bổ sung dependency ZXing (`com.google.zxing:core`, `javase`), sqljdbc vào `pom.xml` để build Maven ổn định; thêm JUnit.
 - Cân nhắc tách lớp Service khỏi DAO và dùng connection pool thay cho 1 `Connection` tĩnh.
 - Cân nhắc phân quyền chi tiết hơn theo vai trò (hiện `laChuCuaHang()` mới dừng ở mức cơ bản).
+- Hoàn thiện PayOS: xử lý webhook (nếu cần backend), lưu `orderCode` vào DB để đối soát, retry logic khi poll timeout.
 
 ---
 
 ## Phụ lục — Phạm vi & phần chưa xác minh
 
 **Đã đọc/phân tích trực tiếp:**
-- Toàn bộ `src/main/java` (app, connectDB, dao, database, entity, view) — 8 DAO, 15 entity, các view chính (Main, Navigation, Sidebar, Header, Login, Dashboard, Customer, ThongKe, BanHang, Placeholder, AppTheme) và cấu hình `.classpath/.project/pom.xml`.
-- `SQLTablePetBite.sql`, `PetBite_SeedData_Full.sql` (phần đầu), `README.md`, `.gitignore`, `.github`.
+- Toàn bộ `src/main/java` (app, connectDB, dao, database, entity, view) — 8 DAO, 15 entity, các view chính (Main, Navigation, Sidebar, Header, Login, Dashboard, Customer, ThongKe, BanHang, **PayOSQrDialog**, Placeholder, AppTheme) và cấu hình `.classpath/.project/pom.xml`.
+- `SQLTablePetBite.sql`, `PetBite_SeedData_Full.sql` (phần đầu), `README.md`, `.gitignore`, `.github`, `run.bat`, `run.ps1`.
 
 **Chưa xác minh / Chưa xác định:**
 - Nội dung chi tiết 2 file `.docx` (First Plan, REPORT V3) và `Others/File_tai_lieu`, `Others/IMG`.
 - Cơ chế "Xuất Excel" cụ thể trong `ThongKePanel` (chỉ xác nhận có nút, chưa đọc toàn bộ phần thực thi).
 - Chi tiết đầy đủ của các view lớn chưa đọc hết (VD `EmployeeManagementPanel`, `ProductManagementPanel`, `AppointmentManagementPanel`, phần còn lại của `BanHangPanel`) — chỉ xác nhận mục đích qua tên, import và điểm gọi DAO.
-- Cấu hình PayOS thật (đang là placeholder) và khả năng chạy thực tế của luồng thanh toán.
+- Cấu hình PayOS thật (đang dùng biến môi trường + fallback) và khả năng chạy thực tế của luồng thanh toán.
