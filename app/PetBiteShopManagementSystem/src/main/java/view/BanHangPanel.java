@@ -69,16 +69,16 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     // Thông tin cửa hàng & cấu hình PayOS (lấy trên my.payos.vn).
     private static final String TEN_CUA_HANG = "PET BITE SHOP";
-    private static final String PAYOS_CLIENT_ID = System.getenv().getOrDefault("PAYOS_CLIENT_ID",
-            "152f07fd-2ba6-4cbe-844f-635f361fc04a");
-    private static final String PAYOS_API_KEY = System.getenv().getOrDefault("PAYOS_API_KEY",
-            "c6c041c9-095c-4111-a1f9-c0fdb2256139");
-    private static final String PAYOS_CHECKSUM_KEY = System.getenv().getOrDefault("PAYOS_CHECKSUM_KEY",
-            "f1d8bee29b2ca3dbab6e95c3013d82ea0b68075772892929c5469db29f6b3a63");
-    private static final String PAYOS_CANCEL_URL = System.getenv().getOrDefault("PAYOS_CANCEL_URL",
-            "https://example.com/cancel");
-    private static final String PAYOS_RETURN_URL = System.getenv().getOrDefault("PAYOS_RETURN_URL",
-            "https://example.com/success");
+    private static final String PAYOS_CLIENT_ID =
+            System.getenv().getOrDefault("PAYOS_CLIENT_ID", "152f07fd-2ba6-4cbe-844f-635f361fc04a");
+    private static final String PAYOS_API_KEY =
+            System.getenv().getOrDefault("PAYOS_API_KEY", "c6c041c9-095c-4111-a1f9-c0fdb2256139");
+    private static final String PAYOS_CHECKSUM_KEY =
+            System.getenv().getOrDefault("PAYOS_CHECKSUM_KEY", "f1d8bee29b2ca3dbab6e95c3013d82ea0b68075772892929c5469db29f6b3a63");
+    private static final String PAYOS_CANCEL_URL =
+            System.getenv().getOrDefault("PAYOS_CANCEL_URL", "https://example.com/cancel");
+    private static final String PAYOS_RETURN_URL =
+            System.getenv().getOrDefault("PAYOS_RETURN_URL", "https://example.com/success");
 
     private final DecimalFormat dfTien = new DecimalFormat("#,##0");
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -209,8 +209,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
         blockTopLeft.setLayout(new BoxLayout(blockTopLeft, BoxLayout.Y_AXIS));
         blockTopLeft.setOpaque(false);
 
-        // ----- KHỐI CHỌN KHÁCH HÀNG (POPUP KHÁCH VÃNG LAI + 10 NGƯỜI ĐẦU / LỌC SĐT)
-        // -----
+        // ----- KHỐI CHỌN KHÁCH HÀNG (POPUP KHÁCH VÃNG LAI + 10 NGƯỜI ĐẦU / LỌC SĐT) -----
         JPanel cardKH = createCardPanel("Khách hàng (Bấm vào ô để chọn hoặc nhập SĐT để lọc)");
         txtSearchKH = new JTextField();
         apDungStyleInput(txtSearchKH);
@@ -228,8 +227,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
             public void mousePressed(MouseEvent e) {
                 thoiGianMoPopupKH = System.currentTimeMillis();
                 String kw = "Khách vãng lai".equalsIgnoreCase(txtSearchKH.getText().trim())
-                        ? ""
-                        : txtSearchKH.getText().trim();
+                        ? "" : txtSearchKH.getText().trim();
                 hienThiPopupKhachHang(kw);
             }
         });
@@ -240,42 +238,27 @@ public class BanHangPanel extends JPanel implements ActionListener {
                     return;
                 }
                 String kw = "Khách vãng lai".equalsIgnoreCase(txtSearchKH.getText().trim())
-                        ? ""
-                        : txtSearchKH.getText().trim();
+                        ? "" : txtSearchKH.getText().trim();
                 hienThiPopupKhachHang(kw);
             }
         });
         txtSearchKH.getDocument().addDocumentListener(new DocumentListener() {
             private void loc() {
-                if (dangCapNhatTextKH)
-                    return;
+                if (dangCapNhatTextKH) return;
                 String kw = txtSearchKH.getText().trim();
                 if ("Khách vãng lai".equalsIgnoreCase(kw)) {
                     kw = "";
                 }
                 hienThiPopupKhachHang(kw);
             }
-
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                loc();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                loc();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                loc();
-            }
+            @Override public void insertUpdate(DocumentEvent e) { loc(); }
+            @Override public void removeUpdate(DocumentEvent e) { loc(); }
+            @Override public void changedUpdate(DocumentEvent e) { loc(); }
         });
 
         cardKH.add(txtSearchKH);
 
-        lblInfoKH = new JLabel(
-                "<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn</font></html>");
+        lblInfoKH = new JLabel("<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn</font></html>");
         lblInfoKH.setFont(new Font("SansSerif", Font.PLAIN, 12));
         lblInfoKH.setForeground(MAU_CHU_CHINH);
         lblInfoKH.setBorder(new EmptyBorder(8, 0, 0, 0));
@@ -317,25 +300,12 @@ public class BanHangPanel extends JPanel implements ActionListener {
         });
         txtSearchDV.getDocument().addDocumentListener(new DocumentListener() {
             private void loc() {
-                if (dangCapNhatTextDV)
-                    return;
+                if (dangCapNhatTextDV) return;
                 hienThiPopupDichVu(txtSearchDV.getText().trim());
             }
-
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                loc();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                loc();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                loc();
-            }
+            @Override public void insertUpdate(DocumentEvent e) { loc(); }
+            @Override public void removeUpdate(DocumentEvent e) { loc(); }
+            @Override public void changedUpdate(DocumentEvent e) { loc(); }
         });
 
         JLabel lblDVTitle = new JLabel("Dịch vụ (Bấm vào ô để xem 10 dịch vụ đầu hoặc nhập để tìm):");
@@ -382,7 +352,6 @@ public class BanHangPanel extends JPanel implements ActionListener {
                     txtSearchSP.setForeground(MAU_CHU_CHINH);
                 }
             }
-
             @Override
             public void focusLost(FocusEvent e) {
                 if (txtSearchSP.getText().trim().isEmpty()) {
@@ -403,8 +372,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel cardLuoiSP = new JPanel(new BorderLayout(0, 8));
         cardLuoiSP.setBackground(MAU_THE_TRANG);
         cardLuoiSP.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(12, 12, 12, 12)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(12, 12, 12, 12)
+        ));
 
         JLabel lblGridTitle = new JLabel("Danh sách sản phẩm nhanh (Bấm thẻ để thêm vào hóa đơn tạm)");
         lblGridTitle.setFont(new Font("SansSerif", Font.BOLD, 13));
@@ -424,25 +394,11 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         txtSearchSP.getDocument().addDocumentListener(new DocumentListener() {
             @Override
-            public void insertUpdate(DocumentEvent e) {
-                if ("Tìm sản phẩm...".equals(txtSearchSP.getText()))
-                    return;
-                napLuoiSanPham(txtSearchSP.getText().trim());
-            }
-
+            public void insertUpdate(DocumentEvent e) { if ("Tìm sản phẩm...".equals(txtSearchSP.getText())) return; napLuoiSanPham(txtSearchSP.getText().trim()); }
             @Override
-            public void removeUpdate(DocumentEvent e) {
-                if ("Tìm sản phẩm...".equals(txtSearchSP.getText()))
-                    return;
-                napLuoiSanPham(txtSearchSP.getText().trim());
-            }
-
+            public void removeUpdate(DocumentEvent e) { if ("Tìm sản phẩm...".equals(txtSearchSP.getText())) return; napLuoiSanPham(txtSearchSP.getText().trim()); }
             @Override
-            public void changedUpdate(DocumentEvent e) {
-                if ("Tìm sản phẩm...".equals(txtSearchSP.getText()))
-                    return;
-                napLuoiSanPham(txtSearchSP.getText().trim());
-            }
+            public void changedUpdate(DocumentEvent e) { if ("Tìm sản phẩm...".equals(txtSearchSP.getText())) return; napLuoiSanPham(txtSearchSP.getText().trim()); }
         });
 
         cboLoaiSP.addActionListener(e -> napLuoiSanPham(txtSearchSP.getText().trim()));
@@ -491,8 +447,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
         if (kh != null) {
             this.khachHangHienTai = kh;
         } else {
-            // Khách vãng lai: tạo thực thể hợp lệ, không vi phạm ràng buộc mã/SĐT của
-            // KhachHang.
+            // Khách vãng lai: tạo thực thể hợp lệ, không vi phạm ràng buộc mã/SĐT của KhachHang.
             // Mã khách vãng lai sẽ được sinh ở tầng DAO (HoaDon_DAO) khi lưu hóa đơn.
             KhachHang khachVangLai = new KhachHang();
             khachVangLai.setHoTen("Khách vãng lai");
@@ -508,8 +463,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
                         + "</b> <font color='#7A8CA0'>• SĐT: " + sdt + "</font></html>");
             } else {
                 txtSearchKH.setText("Khách vãng lai");
-                lblInfoKH.setText(
-                        "<html><b>Đã chọn: Khách vãng lai</b> <font color='#7A8CA0'>• Khách lẻ (KH000000000)</font></html>");
+                lblInfoKH.setText("<html><b>Đã chọn: Khách vãng lai</b> <font color='#7A8CA0'>• Khách lẻ (KH000000000)</font></html>");
             }
         } finally {
             dangCapNhatTextKH = false;
@@ -520,15 +474,14 @@ public class BanHangPanel extends JPanel implements ActionListener {
     private List<KhachHang> truyVanTop10KhachHang(String keyword) {
         List<KhachHang> result = new ArrayList<>();
         Connection con = ConnectDB.getConnection();
-        if (con == null)
-            return result;
+        if (con == null) return result;
 
         boolean hasKeyword = keyword != null && !keyword.isEmpty();
         String sql = hasKeyword
                 ? "SELECT TOP 10 maKH, hoTen, soDienThoai, gioiTinh, diaChi, trangThai FROM KhachHang "
-                        + "WHERE (soDienThoai LIKE ? OR hoTen LIKE ? OR maKH LIKE ?) AND maKH <> 'KH000000000' ORDER BY maKH ASC"
+                  + "WHERE (soDienThoai LIKE ? OR hoTen LIKE ? OR maKH LIKE ?) AND maKH <> 'KH000000000' ORDER BY maKH ASC"
                 : "SELECT TOP 10 maKH, hoTen, soDienThoai, gioiTinh, diaChi, trangThai FROM KhachHang "
-                        + "WHERE maKH <> 'KH000000000' ORDER BY maKH ASC";
+                  + "WHERE maKH <> 'KH000000000' ORDER BY maKH ASC";
 
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
             if (hasKeyword) {
@@ -545,7 +498,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
                             rs.getString("soDienThoai"),
                             rs.getString("gioiTinh"),
                             rs.getString("diaChi"),
-                            rs.getBoolean("trangThai"));
+                            rs.getBoolean("trangThai")
+                    );
                     result.add(kh);
                 }
             }
@@ -556,8 +510,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private void hienThiPopupKhachHang(String keyword) {
-        if (!txtSearchKH.isShowing())
-            return;
+        if (!txtSearchKH.isShowing()) return;
         popupKhachHang.removeAll();
 
         JPanel listPanel = new JPanel();
@@ -566,7 +519,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         listPanel.add(taoDongPopup(
                 "<html><b>Khách vãng lai</b> <font color='#1D6CDB'>• Khách lẻ</font></html>",
-                () -> chonKhachHang(null)));
+                () -> chonKhachHang(null)
+        ));
 
         String cleanKeyword = "Khách vãng lai".equalsIgnoreCase(keyword) ? "" : keyword;
         List<KhachHang> dsKH = truyVanTop10KhachHang(cleanKeyword);
@@ -582,7 +536,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
                 String sdt = kh.getSoDienThoai() != null ? kh.getSoDienThoai() : "";
                 listPanel.add(taoDongPopup(
                         "<html><b>" + kh.getHoTen() + "</b> <font color='#7A8CA0'>" + sdt + "</font></html>",
-                        () -> chonKhachHang(kh)));
+                        () -> chonKhachHang(kh)
+                ));
             }
         }
 
@@ -597,8 +552,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     private List<DichVuItem> truyVanTop10DichVu(String keyword) {
         List<DichVuItem> result = new ArrayList<>();
         Connection con = ConnectDB.getConnection();
-        if (con == null)
-            return result;
+        if (con == null) return result;
 
         boolean hasKeyword = keyword != null && !keyword.isEmpty();
         String sql = hasKeyword
@@ -617,7 +571,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
                     result.add(new DichVuItem(
                             rs.getString("maDV"),
                             rs.getString("tenDV"),
-                            gia != null ? gia : BigDecimal.ZERO));
+                            gia != null ? gia : BigDecimal.ZERO
+                    ));
                 }
             }
         } catch (SQLException e) {
@@ -627,8 +582,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private void hienThiPopupDichVu(String keyword) {
-        if (!txtSearchDV.isShowing())
-            return;
+        if (!txtSearchDV.isShowing()) return;
         popupDichVu.removeAll();
 
         JPanel listPanel = new JPanel();
@@ -656,7 +610,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
                                 dangCapNhatTextDV = false;
                             }
                             popupDichVu.setVisible(false);
-                        }));
+                        }
+                ));
             }
         }
 
@@ -681,7 +636,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
             }
         }
         if (!daCo) {
-            Object[] row = { "DV", dv.maDV + " • " + dv.tenDV, 1, dv.donGia.toString(), dv.donGia.toString(), "🗑" };
+            Object[] row = {"DV", dv.maDV + " • " + dv.tenDV, 1, dv.donGia.toString(), dv.donGia.toString(), "🗑"};
             modelHoaDonTam.addRow(row);
         }
         tinhToanTienHoaDon();
@@ -692,11 +647,12 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel cardHD = new JPanel(new BorderLayout(0, 10));
         cardHD.setBackground(MAU_THE_TRANG);
         cardHD.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(14, 14, 14, 14)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(14, 14, 14, 14)
+        ));
 
-        String[] cols = { "Loại", "Mặt hàng / Dịch vụ", "Số lượng", "Đơn giá", "Tổng cộng", "Xóa" };
-        modelHoaDonTam = new DefaultTableModel(new Object[][] {}, cols) {
+        String[] cols = {"Loại", "Mặt hàng / Dịch vụ", "Số lượng", "Đơn giá", "Tổng cộng", "Xóa"};
+        modelHoaDonTam = new DefaultTableModel(new Object[][]{}, cols) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 return false;
@@ -739,8 +695,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
             public void mouseClicked(MouseEvent e) {
                 int row = tableHoaDonTam.rowAtPoint(e.getPoint());
                 int col = tableHoaDonTam.columnAtPoint(e.getPoint());
-                if (row < 0)
-                    return;
+                if (row < 0) return;
 
                 if (col == 2) {
                     Rectangle cellRect = tableHoaDonTam.getCellRect(row, col, false);
@@ -768,8 +723,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel pBottomPosnic = new JPanel(new GridLayout(1, 2, 14, 0));
         pBottomPosnic.setOpaque(false);
         pBottomPosnic.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, MAU_VIEN),
-                new EmptyBorder(12, 0, 0, 0)));
+            BorderFactory.createMatteBorder(1, 0, 0, 0, MAU_VIEN),
+            new EmptyBorder(12, 0, 0, 0)
+        ));
 
         JPanel pLeftSummary = new JPanel();
         pLeftSummary.setLayout(new BoxLayout(pLeftSummary, BoxLayout.Y_AXIS));
@@ -781,8 +737,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         lblThongKeGio.setOpaque(true);
         lblThongKeGio.setBackground(new Color(244, 247, 251));
         lblThongKeGio.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(6, 10, 6, 10)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(6, 10, 6, 10)
+        ));
         lblThongKeGio.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel pNutPosnic = new JPanel(new BorderLayout(8, 0));
@@ -815,8 +772,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel pRightSummary = new JPanel(new GridLayout(3, 2, 6, 8));
         pRightSummary.setBackground(new Color(250, 252, 255));
         pRightSummary.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(10, 12, 10, 12)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(10, 12, 10, 12)
+        ));
 
         JLabel lblTextTongPhu = new JLabel("Tổng phụ (chưa VAT):");
         lblTextTongPhu.setFont(new Font("SansSerif", Font.BOLD, 13));
@@ -874,8 +832,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel panelMenhGiaCard = new JPanel(new BorderLayout(0, 10));
         panelMenhGiaCard.setBackground(MAU_THE_TRANG);
         panelMenhGiaCard.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(14, 14, 14, 14)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(14, 14, 14, 14)
+        ));
 
         JLabel lblTitleDenom = new JLabel("CHỌN NHANH TIỀN KHÁCH ĐƯA", SwingConstants.CENTER);
         lblTitleDenom.setFont(new Font("SansSerif", Font.BOLD, 13));
@@ -885,7 +844,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         JPanel gridMenhGia = new JPanel(new GridLayout(0, 3, 8, 8));
         gridMenhGia.setOpaque(false);
-        long[] menhGiaVND = { 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000 };
+        long[] menhGiaVND = {1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000};
         dsNutMenhGia.clear();
 
         for (long mg : menhGiaVND) {
@@ -907,8 +866,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         cardTienThua.setLayout(new BoxLayout(cardTienThua, BoxLayout.Y_AXIS));
         cardTienThua.setBackground(MAU_THE_TRANG);
         cardTienThua.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(14, 14, 14, 14)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(14, 14, 14, 14)
+        ));
 
         JPanel pInputRow = new JPanel(new BorderLayout(6, 0));
         pInputRow.setOpaque(false);
@@ -967,8 +927,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel col2 = new JPanel(new BorderLayout(0, 10));
         col2.setBackground(MAU_THE_TRANG);
         col2.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(14, 14, 14, 14)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(14, 14, 14, 14)
+        ));
 
         JLabel lblTitleBill = new JLabel("HÓA ĐƠN TẠM THỜI", SwingConstants.CENTER);
         lblTitleBill.setFont(new Font("SansSerif", Font.BOLD, 13));
@@ -991,8 +952,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         cardPayment.setLayout(new BoxLayout(cardPayment, BoxLayout.Y_AXIS));
         cardPayment.setBackground(MAU_THE_TRANG);
         cardPayment.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(14, 16, 16, 16)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(14, 16, 16, 16)
+        ));
 
         JPanel pHeaderPay = new JPanel(new BorderLayout());
         pHeaderPay.setOpaque(false);
@@ -1050,8 +1012,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         panelCongThanhToanWrapper = new JPanel(new BorderLayout(0, 6));
         panelCongThanhToanWrapper.setBackground(new Color(245, 249, 255));
         panelCongThanhToanWrapper.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(new Color(191, 219, 254), 1, true),
-                new EmptyBorder(10, 10, 10, 10)));
+            new LineBorder(new Color(191, 219, 254), 1, true),
+            new EmptyBorder(10, 10, 10, 10)
+        ));
         panelCongThanhToanWrapper.setVisible(false);
         panelCongThanhToanWrapper.setMaximumSize(new Dimension(Integer.MAX_VALUE, 235));
 
@@ -1104,19 +1067,11 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         txtTienKhachDua.getDocument().addDocumentListener(new DocumentListener() {
             @Override
-            public void insertUpdate(DocumentEvent e) {
-                tinhTienThuaThoiGianThuc();
-            }
-
+            public void insertUpdate(DocumentEvent e) { tinhTienThuaThoiGianThuc(); }
             @Override
-            public void removeUpdate(DocumentEvent e) {
-                tinhTienThuaThoiGianThuc();
-            }
-
+            public void removeUpdate(DocumentEvent e) { tinhTienThuaThoiGianThuc(); }
             @Override
-            public void changedUpdate(DocumentEvent e) {
-                tinhTienThuaThoiGianThuc();
-            }
+            public void changedUpdate(DocumentEvent e) { tinhTienThuaThoiGianThuc(); }
         });
 
         chonPhuongThucThanhToan(HoaDon.TIEN_MAT);
@@ -1241,7 +1196,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
         long amount = tongTien.longValue();
         long orderCode = Long.parseLong(
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMddHHmmss"))
-                        + String.format("%02d", (int) (Math.random() * 90) + 10));
+                        + String.format("%02d", (int) (Math.random() * 90) + 10)
+        );
         String rawDesc = (maHDTam != null && !maHDTam.isEmpty()) ? maHDTam : ("ORD" + orderCode);
         String description = rawDesc.length() > 25 ? rawDesc.substring(0, 25) : rawDesc;
 
@@ -1268,7 +1224,8 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
                     String jsonBody = String.format(Locale.US,
                             "{\"orderCode\":%d,\"amount\":%d,\"description\":\"%s\",\"cancelUrl\":\"%s\",\"returnUrl\":\"%s\",\"signature\":\"%s\"}",
-                            orderCode, amount, description, cancelUrl, returnUrl, signature);
+                            orderCode, amount, description, cancelUrl, returnUrl, signature
+                    );
 
                     HttpRequest req = HttpRequest.newBuilder()
                             .uri(URI.create("https://api-merchant.payos.vn/v2/payment-requests"))
@@ -1331,10 +1288,10 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     private void batDauPollingTrangThaiPayOS(long orderCode) {
         dungTimerThanhToan();
-        final int[] lanQuet = { 0 };
-        final int[] loiLienTiep = { 0 };
-        final int TOI_DA_LAN = 300; // ~15 phút với chu kỳ 3 giây
-        final int TOI_DA_LOI = 5; // số lần lỗi mạng liên tiếp trước khi dừng
+        final int[] lanQuet = {0};
+        final int[] loiLienTiep = {0};
+        final int TOI_DA_LAN = 300;   // ~15 phút với chu kỳ 3 giây
+        final int TOI_DA_LOI = 5;     // số lần lỗi mạng liên tiếp trước khi dừng
         timerKiemTraThanhToan = new Timer(3000, evt -> {
             if (orderCode != orderCodeHienTai || !HoaDon.CHUYEN_KHOAN.equals(phuongThucDangChon)) {
                 dungTimerThanhToan();
@@ -1425,16 +1382,14 @@ public class BanHangPanel extends JPanel implements ActionListener {
         String tenKH = khachHangHienTai != null ? khachHangHienTai.getHoTen() : "Khách vãng lai";
         String sdtKH = (khachHangHienTai != null && khachHangHienTai.getSoDienThoai() != null
                 && !khachHangHienTai.getSoDienThoai().isEmpty())
-                        ? khachHangHienTai.getSoDienThoai()
-                        : "---";
+                ? khachHangHienTai.getSoDienThoai() : "---";
         String thoiGian = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
 
         StringBuilder sb = new StringBuilder();
         sb.append("<html><div style='width:250px; font-family:SansSerif; color:#123958; padding:8px;'>");
         sb.append("<center><b style='font-size:15px;'>").append(TEN_CUA_HANG).append("</b><br/>");
         sb.append("<span style='font-size:10px; color:#64748B;'>Mã dự kiến: ").append(maHDTam).append("</span><br/>");
-        sb.append("<span style='font-size:10px; color:#64748B;'>KH: ").append(tenKH).append(" (").append(sdtKH)
-                .append(")</span><br/>");
+        sb.append("<span style='font-size:10px; color:#64748B;'>KH: ").append(tenKH).append(" (").append(sdtKH).append(")</span><br/>");
         sb.append("<hr/><b>PHIẾU TẠM TÍNH</b><br/>");
         sb.append("<span style='font-size:10px;'>").append(thoiGian).append("</span></center><hr/>");
 
@@ -1449,22 +1404,20 @@ public class BanHangPanel extends JPanel implements ActionListener {
             tongSL += sl;
 
             sb.append("<tr>")
-                    .append("<td>").append(ten).append("</td>")
-                    .append("<td align='center'>").append(sl).append("</td>")
-                    .append("<td align='right'>").append(dfTien.format(tt)).append(" đ</td>")
-                    .append("</tr>");
+              .append("<td>").append(ten).append("</td>")
+              .append("<td align='center'>").append(sl).append("</td>")
+              .append("<td align='right'>").append(dfTien.format(tt)).append(" đ</td>")
+              .append("</tr>");
         }
         sb.append("</table><hr/>");
 
         sb.append("<table width='100%' style='font-size:11px;'>");
         sb.append("<tr><td>Tạm tính:</td><td align='right'>").append(dfTien.format(tienHang)).append(" đ</td></tr>");
-        sb.append("<tr><td>Thuế VAT (10%):</td><td align='right'>").append(dfTien.format(thueVAT))
-                .append(" đ</td></tr>");
+        sb.append("<tr><td>Thuế VAT (10%):</td><td align='right'>").append(dfTien.format(thueVAT)).append(" đ</td></tr>");
         sb.append("<tr><td><b style='font-size:13px;'>TỔNG CỘNG:</b></td><td align='right'><b style='font-size:14px;'>")
-                .append(dfTien.format(tongGomVAT)).append(" đ</b></td></tr>");
+          .append(dfTien.format(tongGomVAT)).append(" đ</b></td></tr>");
         sb.append("<tr><td>Tổng số lượng:</td><td align='right'>").append(tongSL).append("</td></tr>");
-        sb.append(
-                "</table><br/><center><i style='font-size:10px; color:#64748B;'>Cảm ơn quý khách đã mua sắm!</i></center>");
+        sb.append("</table><br/><center><i style='font-size:10px; color:#64748B;'>Cảm ơn quý khách đã mua sắm!</i></center>");
         sb.append("</div></html>");
 
         lblBillPreview.setText(sb.toString());
@@ -1473,8 +1426,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     private static class StepperSoLuongRenderer extends DefaultTableCellRenderer {
         @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
-                int row, int column) {
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JPanel panel = new JPanel(new GridLayout(1, 3, 2, 0));
             panel.setOpaque(true);
             panel.setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
@@ -1507,8 +1459,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     private static class TrashActionRenderer extends DefaultTableCellRenderer {
         @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
-                int row, int column) {
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JLabel lbl = new JLabel("🗑", SwingConstants.CENTER);
             lbl.setOpaque(true);
             lbl.setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
@@ -1520,8 +1471,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private JPanel taoPanelFooter() {
-        JLabel lblFooter = new JLabel(
-                "• Quy định: Hóa đơn tự động tính thuế VAT 10% và giảm tồn kho khi thanh toán thành công.");
+        JLabel lblFooter = new JLabel("• Quy định: Hóa đơn tự động tính thuế VAT 10% và giảm tồn kho khi thanh toán thành công.");
         lblFooter.setFont(new Font("SansSerif", Font.ITALIC, 12));
         lblFooter.setForeground(new Color(165, 115, 25));
 
@@ -1556,15 +1506,14 @@ public class BanHangPanel extends JPanel implements ActionListener {
         ArrayList<SanPham> ds = new ArrayList<>();
         String maLoai = (cboLoaiSP != null && cboLoaiSP.getSelectedIndex() > 0
                 && cboLoaiSP.getSelectedIndex() < dsMaLoaiSP.size())
-                        ? dsMaLoaiSP.get(cboLoaiSP.getSelectedIndex())
-                        : null;
+                ? dsMaLoaiSP.get(cboLoaiSP.getSelectedIndex()) : null;
         try {
             ArrayList<SanPham> all = sp_dao.getAllSanPham();
             if (all != null) {
                 for (SanPham sp : all) {
                     boolean khopLoai = (maLoai == null)
                             || (sp.getLoaiSanPham() != null
-                                    && maLoai.equals(sp.getLoaiSanPham().getMaLoaiSanPham()));
+                                && maLoai.equals(sp.getLoaiSanPham().getMaLoaiSanPham()));
                     boolean khopTuKhoa = filter.isEmpty()
                             || sp.getMaSP().toLowerCase().contains(filter.toLowerCase())
                             || sp.getTenSP().toLowerCase().contains(filter.toLowerCase());
@@ -1584,11 +1533,11 @@ public class BanHangPanel extends JPanel implements ActionListener {
         } else {
             panelGridSP.setLayout(new GridLayout(0, 3, 10, 10));
             Color[] badgeColors = {
-                    new Color(59, 130, 246),
-                    new Color(16, 185, 129),
-                    new Color(245, 158, 11),
-                    new Color(99, 102, 241),
-                    new Color(236, 72, 153)
+                new Color(59, 130, 246),
+                new Color(16, 185, 129),
+                new Color(245, 158, 11),
+                new Color(99, 102, 241),
+                new Color(236, 72, 153)
             };
 
             for (int i = 0; i < ds.size(); i++) {
@@ -1606,8 +1555,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(new Color(250, 251, 253));
         card.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(10, 10, 10, 10)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(10, 10, 10, 10)
+        ));
         card.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         JLabel lblTen = new JLabel(sp.getTenSP(), SwingConstants.CENTER);
@@ -1615,8 +1565,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
         lblTen.setForeground(MAU_CHU_CHINH);
 
         String chuCai = sp.getTenSP() != null && !sp.getTenSP().isEmpty()
-                ? sp.getTenSP().substring(0, 1).toUpperCase()
-                : "P";
+                ? sp.getTenSP().substring(0, 1).toUpperCase() : "P";
         JLabel lblAvatar = new JLabel(chuCai, SwingConstants.CENTER);
         lblAvatar.setFont(new Font("SansSerif", Font.BOLD, 16));
         lblAvatar.setForeground(Color.WHITE);
@@ -1651,16 +1600,18 @@ public class BanHangPanel extends JPanel implements ActionListener {
             public void mouseEntered(MouseEvent e) {
                 card.setBackground(new Color(255, 250, 240));
                 card.setBorder(BorderFactory.createCompoundBorder(
-                        new LineBorder(MAU_CAM, 1, true),
-                        new EmptyBorder(10, 10, 10, 10)));
+                    new LineBorder(MAU_CAM, 1, true),
+                    new EmptyBorder(10, 10, 10, 10)
+                ));
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
                 card.setBackground(new Color(250, 251, 253));
                 card.setBorder(BorderFactory.createCompoundBorder(
-                        new LineBorder(MAU_VIEN, 1, true),
-                        new EmptyBorder(10, 10, 10, 10)));
+                    new LineBorder(MAU_VIEN, 1, true),
+                    new EmptyBorder(10, 10, 10, 10)
+                ));
             }
 
             @Override
@@ -1674,8 +1625,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private void capNhatThongKeGio() {
-        if (lblThongKeGio == null || modelHoaDonTam == null)
-            return;
+        if (lblThongKeGio == null || modelHoaDonTam == null) return;
         int soDong = modelHoaDonTam.getRowCount();
         int tongMatHang = 0;
         for (int i = 0; i < soDong; i++) {
@@ -1690,8 +1640,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
         panel.setBackground(MAU_THE_TRANG);
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(MAU_VIEN, 1, true),
-                new EmptyBorder(10, 12, 10, 12)));
+            new LineBorder(MAU_VIEN, 1, true),
+            new EmptyBorder(10, 12, 10, 12)
+        ));
 
         JLabel lbl = new JLabel(title);
         lbl.setFont(new Font("SansSerif", Font.BOLD, 13));
@@ -1735,9 +1686,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
             tinhToanTienHoaDon();
             capNhatThongKeGio();
         } else {
-            int choice = JOptionPane.showConfirmDialog(this,
-                    "Số lượng là 1, bạn có muốn xóa mục này khỏi hóa đơn tạm không?", "Xác nhận",
-                    JOptionPane.YES_NO_OPTION);
+            int choice = JOptionPane.showConfirmDialog(this, "Số lượng là 1, bạn có muốn xóa mục này khỏi hóa đơn tạm không?", "Xác nhận", JOptionPane.YES_NO_OPTION);
             if (choice == JOptionPane.YES_OPTION) {
                 modelHoaDonTam.removeRow(row);
                 tinhToanTienHoaDon();
@@ -1774,8 +1723,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
             if ("SP".equals(loai) && maTrongBang.startsWith(spChon.getMaSP() + " • ")) {
                 int slCu = Integer.parseInt(modelHoaDonTam.getValueAt(i, 2).toString());
                 if (slCu + 1 > spChon.getSoLuongTon()) {
-                    JOptionPane.showMessageDialog(this,
-                            "Vượt quá số lượng tồn kho cho phép (" + spChon.getSoLuongTon() + ")!");
+                    JOptionPane.showMessageDialog(this, "Vượt quá số lượng tồn kho cho phép (" + spChon.getSoLuongTon() + ")!");
                     return;
                 }
                 modelHoaDonTam.setValueAt(slCu + 1, i, 2);
@@ -1788,8 +1736,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         if (!daCo) {
             BigDecimal donGia = spChon.getGiaBan();
-            Object[] row = { "SP", spChon.getMaSP() + " • " + spChon.getTenSP(), 1, donGia.toString(),
-                    donGia.toString(), "🗑" };
+            Object[] row = {"SP", spChon.getMaSP() + " • " + spChon.getTenSP(), 1, donGia.toString(), donGia.toString(), "🗑"};
             modelHoaDonTam.addRow(row);
         }
 
@@ -1816,8 +1763,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private void tinhTienThuaThoiGianThuc() {
-        if (txtTienKhachDua == null || lblTienThua == null)
-            return;
+        if (txtTienKhachDua == null || lblTienThua == null) return;
         try {
             BigDecimal tongTien = layTongTienTam();
             String sTienDua = txtTienKhachDua.getText().trim().replace(",", "");
@@ -1880,7 +1826,6 @@ public class BanHangPanel extends JPanel implements ActionListener {
             public void mouseEntered(MouseEvent e) {
                 btn.setBackground(bg.brighter());
             }
-
             @Override
             public void mouseExited(MouseEvent e) {
                 btn.setBackground(bg);
@@ -1917,8 +1862,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
         if (o.equals(btnLamMoiGio)) {
             if (modelHoaDonTam.getRowCount() > 0) {
-                int c = JOptionPane.showConfirmDialog(this, "Xóa toàn bộ mặt hàng trong hóa đơn tạm?", "Xác nhận",
-                        JOptionPane.YES_NO_OPTION);
+                int c = JOptionPane.showConfirmDialog(this, "Xóa toàn bộ mặt hàng trong hóa đơn tạm?", "Xác nhận", JOptionPane.YES_NO_OPTION);
                 if (c == JOptionPane.YES_OPTION) {
                     modelHoaDonTam.setRowCount(0);
                     tinhToanTienHoaDon();
@@ -1927,8 +1871,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
             }
         } else if (o.equals(btnMoThanhToan)) {
             if (khachHangHienTai == null && !daChonKhachVangLai) {
-                JOptionPane.showMessageDialog(this,
-                        "Vui lòng chọn khách hàng hoặc 'Khách vãng lai' trước khi thanh toán!");
+                JOptionPane.showMessageDialog(this, "Vui lòng chọn khách hàng hoặc 'Khách vãng lai' trước khi thanh toán!");
                 txtSearchKH.requestFocus();
                 return;
             }
@@ -1962,111 +1905,108 @@ public class BanHangPanel extends JPanel implements ActionListener {
         dangLuuHoaDon = true;
         btnLuuHoaDon.setEnabled(false);
         try {
-            // Chặn lưu thủ công khi đang chọn thanh toán QR: hóa đơn chỉ lưu sau khi
-            // PayOS xác nhận đã nhận tiền (luồng tự động, tuDongSauQR = true).
-            if (!tuDongSauQR && HoaDon.CHUYEN_KHOAN.equals(phuongThucDangChon)) {
-                JOptionPane.showMessageDialog(this,
-                        "Vui lòng quét mã QR để thanh toán.\nHóa đơn sẽ tự động lưu khi PayOS xác nhận đã nhận tiền.",
-                        "Chưa thanh toán", JOptionPane.WARNING_MESSAGE);
+        // Chặn lưu thủ công khi đang chọn thanh toán QR: hóa đơn chỉ lưu sau khi
+        // PayOS xác nhận đã nhận tiền (luồng tự động, tuDongSauQR = true).
+        if (!tuDongSauQR && HoaDon.CHUYEN_KHOAN.equals(phuongThucDangChon)) {
+            JOptionPane.showMessageDialog(this,
+                    "Vui lòng quét mã QR để thanh toán.\nHóa đơn sẽ tự động lưu khi PayOS xác nhận đã nhận tiền.",
+                    "Chưa thanh toán", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (khachHangHienTai == null && !daChonKhachVangLai) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn khách hàng hoặc 'Khách vãng lai' trước khi thanh toán!");
+            return;
+        }
+
+        if (HoaDon.TIEN_MAT.equals(phuongThucDangChon)) {
+            String sTienDua = txtTienKhachDua.getText().trim().replace(",", "");
+            if (sTienDua.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Vui lòng nhập hoặc chọn số tiền khách đưa!");
+                txtTienKhachDua.requestFocus();
                 return;
             }
-            if (khachHangHienTai == null && !daChonKhachVangLai) {
-                JOptionPane.showMessageDialog(this,
-                        "Vui lòng chọn khách hàng hoặc 'Khách vãng lai' trước khi thanh toán!");
+            try {
+                BigDecimal tienDua = new BigDecimal(sTienDua);
+                BigDecimal tongTien = layTongTienTamLamTron();
+                if (tienDua.compareTo(tongTien) < 0) {
+                    JOptionPane.showMessageDialog(this, "Số tiền khách đưa không đủ để thanh toán!");
+                    txtTienKhachDua.requestFocus();
+                    return;
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Số tiền khách đưa không hợp lệ!");
+                txtTienKhachDua.requestFocus();
                 return;
             }
+        }
+
+        String yyMMdd = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
+        String maHD = (maHDTam != null && !maHDTam.isEmpty())
+                ? maHDTam
+                : "HD" + yyMMdd + String.format("%03d", hd_dao.demSoLuongHoaDonTrongNgay(yyMMdd) + 1);
+
+        try {
+            dungTimerThanhToan();
+
+            LocalDateTime ngayLap = LocalDateTime.now();
+            NhanVien nv = new NhanVien();
+            nv.setMaNV(layMaNhanVienMacDinh());
+            HoaDon hd = new HoaDon();
+            hd.setMaHD(maHD);
+            hd.setNgayLap(ngayLap);
+            hd.setTrangThai("Đã thanh toán");
+            hd.setPhuongThucTT(phuongThucDangChon);
+            hd.setKhachHang(khachHangHienTai);
+            hd.setNhanVien(nv);
 
             if (HoaDon.TIEN_MAT.equals(phuongThucDangChon)) {
-                String sTienDua = txtTienKhachDua.getText().trim().replace(",", "");
-                if (sTienDua.isEmpty()) {
-                    JOptionPane.showMessageDialog(this, "Vui lòng nhập hoặc chọn số tiền khách đưa!");
-                    txtTienKhachDua.requestFocus();
-                    return;
-                }
-                try {
-                    BigDecimal tienDua = new BigDecimal(sTienDua);
-                    BigDecimal tongTien = layTongTienTamLamTron();
-                    if (tienDua.compareTo(tongTien) < 0) {
-                        JOptionPane.showMessageDialog(this, "Số tiền khách đưa không đủ để thanh toán!");
-                        txtTienKhachDua.requestFocus();
-                        return;
-                    }
-                } catch (NumberFormatException ex) {
-                    JOptionPane.showMessageDialog(this, "Số tiền khách đưa không hợp lệ!");
-                    txtTienKhachDua.requestFocus();
-                    return;
+                BigDecimal tienDua = new BigDecimal(txtTienKhachDua.getText().trim().replace(",", ""));
+                hd.setTienKhachDua(tienDua);
+                hd.setTienThua(tienDua.subtract(layTongTienTamLamTron()));
+            }
+
+            hd.setTongTien(layTongTienTamLamTron());
+
+            ArrayList<Object[]> dsChiTietSP = new ArrayList<>();
+            ArrayList<Object[]> dsChiTietDV = new ArrayList<>();
+
+            for (int i = 0; i < modelHoaDonTam.getRowCount(); i++) {
+                String loai = modelHoaDonTam.getValueAt(i, 0).toString();
+                String maVaTen = modelHoaDonTam.getValueAt(i, 1).toString();
+                String maItem = maVaTen.split(" • ")[0];
+                int soLuong = Integer.parseInt(modelHoaDonTam.getValueAt(i, 2).toString());
+                BigDecimal donGia = new BigDecimal(modelHoaDonTam.getValueAt(i, 3).toString());
+
+                if ("SP".equals(loai)) {
+                    dsChiTietSP.add(new Object[]{maItem, soLuong, donGia});
+                } else if ("DV".equals(loai)) {
+                    dsChiTietDV.add(new Object[]{maItem, soLuong, donGia});
                 }
             }
 
-            String yyMMdd = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
-            String maHD = (maHDTam != null && !maHDTam.isEmpty())
-                    ? maHDTam
-                    : "HD" + yyMMdd + String.format("%03d", hd_dao.demSoLuongHoaDonTrongNgay(yyMMdd) + 1);
+            boolean kq = hd_dao.themHoaDon(hd, dsChiTietSP, dsChiTietDV);
 
-            try {
-                dungTimerThanhToan();
-
-                LocalDateTime ngayLap = LocalDateTime.now();
-                NhanVien nv = new NhanVien();
-                nv.setMaNV(layMaNhanVienMacDinh());
-                HoaDon hd = new HoaDon();
-                hd.setMaHD(maHD);
-                hd.setNgayLap(ngayLap);
-                hd.setTrangThai("Đã thanh toán");
-                hd.setPhuongThucTT(phuongThucDangChon);
-                hd.setKhachHang(khachHangHienTai);
-                hd.setNhanVien(nv);
-
-                if (HoaDon.TIEN_MAT.equals(phuongThucDangChon)) {
-                    BigDecimal tienDua = new BigDecimal(txtTienKhachDua.getText().trim().replace(",", ""));
-                    hd.setTienKhachDua(tienDua);
-                    hd.setTienThua(tienDua.subtract(layTongTienTamLamTron()));
-                }
-
-                hd.setTongTien(layTongTienTamLamTron());
-
-                ArrayList<Object[]> dsChiTietSP = new ArrayList<>();
-                ArrayList<Object[]> dsChiTietDV = new ArrayList<>();
-
-                for (int i = 0; i < modelHoaDonTam.getRowCount(); i++) {
-                    String loai = modelHoaDonTam.getValueAt(i, 0).toString();
-                    String maVaTen = modelHoaDonTam.getValueAt(i, 1).toString();
-                    String maItem = maVaTen.split(" • ")[0];
-                    int soLuong = Integer.parseInt(modelHoaDonTam.getValueAt(i, 2).toString());
-                    BigDecimal donGia = new BigDecimal(modelHoaDonTam.getValueAt(i, 3).toString());
-
-                    if ("SP".equals(loai)) {
-                        dsChiTietSP.add(new Object[] { maItem, soLuong, donGia });
-                    } else if ("DV".equals(loai)) {
-                        dsChiTietDV.add(new Object[] { maItem, soLuong, donGia });
-                    }
-                }
-
-                boolean kq = hd_dao.themHoaDon(hd, dsChiTietSP, dsChiTietDV);
-
-                if (kq) {
-                    resetSauKhiThanhToan();
-                    hienThiPopupThanhCong(maHD);
-                } else {
-                    String canhBaoPayOS = tuDongSauQR
-                            ? "\n(Lưu ý: PayOS đã nhận tiền cho mã đơn " + orderCodeHienTai
-                                    + " - Hãy kiểm tra DB và bấm 'Lưu' lại!)"
-                            : "";
-                    JOptionPane.showMessageDialog(this,
-                            "Lưu hóa đơn " + maHD + " thất bại! Lỗi cơ sở dữ liệu." + canhBaoPayOS,
-                            "Lỗi lưu hóa đơn", JOptionPane.ERROR_MESSAGE);
-                }
-
-            } catch (Exception ex) {
-                ex.printStackTrace();
+            if (kq) {
+                resetSauKhiThanhToan();
+                hienThiPopupThanhCong(maHD);
+            } else {
                 String canhBaoPayOS = tuDongSauQR
-                        ? "\n(Lưu ý: PayOS đã nhận tiền cho mã đơn " + orderCodeHienTai
-                                + " - Không quét lại QR, hãy bấm 'Lưu' sau khi sửa lỗi!)"
+                        ? "\n(Lưu ý: PayOS đã nhận tiền cho mã đơn " + orderCodeHienTai + " - Hãy kiểm tra DB và bấm 'Lưu' lại!)"
                         : "";
                 JOptionPane.showMessageDialog(this,
-                        "Đã xảy ra lỗi trong quá trình thanh toán: " + ex.getMessage() + canhBaoPayOS,
-                        "Lỗi hệ thống", JOptionPane.ERROR_MESSAGE);
+                        "Lưu hóa đơn " + maHD + " thất bại! Lỗi cơ sở dữ liệu." + canhBaoPayOS,
+                        "Lỗi lưu hóa đơn", JOptionPane.ERROR_MESSAGE);
             }
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            String canhBaoPayOS = tuDongSauQR
+                    ? "\n(Lưu ý: PayOS đã nhận tiền cho mã đơn " + orderCodeHienTai + " - Không quét lại QR, hãy bấm 'Lưu' sau khi sửa lỗi!)"
+                    : "";
+            JOptionPane.showMessageDialog(this,
+                    "Đã xảy ra lỗi trong quá trình thanh toán: " + ex.getMessage() + canhBaoPayOS,
+                    "Lỗi hệ thống", JOptionPane.ERROR_MESSAGE);
+        }
         } finally {
             dangLuuHoaDon = false;
             btnLuuHoaDon.setEnabled(HoaDon.TIEN_MAT.equals(phuongThucDangChon));
@@ -2075,8 +2015,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     /** Popup báo thanh toán thành công, tự tắt sau 5 giây hoặc khi bấm "Đóng". */
     private void hienThiPopupThanhCong(String maHD) {
-        final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Thanh toán thành công",
-                Dialog.ModalityType.APPLICATION_MODAL);
+        final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Thanh toán thành công", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setUndecorated(true);
 
         JPanel panel = new JPanel();
@@ -2153,8 +2092,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
         if (lblTrangThaiQR != null) {
             lblTrangThaiQR.setForeground(MAU_CHU_CHINH);
         }
-        lblInfoKH.setText(
-                "<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn từ CSDL</font></html>");
+        lblInfoKH.setText("<html><b>Chưa chọn khách hàng nào</b> <font color='#7A8CA0'>• Bấm vào ô trên để chọn từ CSDL</font></html>");
         tinhToanTienHoaDon();
         capNhatThongKeGio();
         napLuoiSanPham(txtSearchSP.getText().trim());
