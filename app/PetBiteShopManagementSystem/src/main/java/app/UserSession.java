@@ -2,22 +2,30 @@ package app;
 
 import entity.NhanVien;
 import entity.TaiKhoan;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Quản lý phiên đăng nhập hiện tại của người dùng trong toàn ứng dụng.
  */
 public class UserSession {
-    private static UserSession instance;
+    private static final UserSession INSTANCE = new UserSession();
+
+    private static final Set<String> QUYEN_THU_NGAN = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "DASHBOARD", "HOADON_PARENT", "BANHANG", "INVOICES", "CUSTOMERS", "PETS", "RETURNS")));
+
+    private static final Set<String> QUYEN_CHAM_SOC = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "DASHBOARD", "CUSTOMERS", "PETS", "APPOINTMENTS", "HISTORY")));
+
     private TaiKhoan taiKhoanHienTai;
 
     private UserSession() {
     }
 
-    public static synchronized UserSession getInstance() {
-        if (instance == null) {
-            instance = new UserSession();
-        }
-        return instance;
+    public static UserSession getInstance() {
+        return INSTANCE;
     }
 
     public void setTaiKhoan(TaiKhoan taiKhoan) {
@@ -33,83 +41,42 @@ public class UserSession {
     }
 
     public String getTenNguoiDung() {
-        if (taiKhoanHienTai != null && taiKhoanHienTai.getNhanVien() != null) {
-            return taiKhoanHienTai.getNhanVien().getHoTen();
+        NhanVien nv = getNhanVien();
+        if (nv != null) {
+            return nv.getHoTen();
         }
-        if (taiKhoanHienTai != null) {
-            return taiKhoanHienTai.getTenDangNhap();
-        }
-        return "Khách";
+        return taiKhoanHienTai != null ? taiKhoanHienTai.getTenDangNhap() : "";
     }
 
     public String getVaiTro() {
-        if (taiKhoanHienTai != null && taiKhoanHienTai.getNhanVien() != null) {
-            return taiKhoanHienTai.getNhanVien().getVaiTro();
-        }
-        return "Nhân viên";
+        NhanVien nv = getNhanVien();
+        return nv != null && nv.getVaiTro() != null ? nv.getVaiTro() : "";
+    }
+
+    private boolean coVaiTro(String vaiTroCanKiemTra) {
+        return vaiTroCanKiemTra.equalsIgnoreCase(getVaiTro().trim());
     }
 
     /** Chủ cửa hàng được xem và sử dụng mọi chức năng trong ứng dụng. */
     public boolean laChuCuaHang() {
-        String vaiTro = getVaiTro();
-        return vaiTro != null && "Chủ cửa hàng".equalsIgnoreCase(vaiTro.trim());
-    }
-
-    /** Kiểm tra tài khoản hiện tại có vai trò Thu ngân hay không. */
-    public boolean laThuNgan() {
-        String vaiTro = getVaiTro();
-        return vaiTro != null && "Thu ngân".equalsIgnoreCase(vaiTro.trim());
-    }
-
-    /** Kiểm tra tài khoản hiện tại có vai trò Nhân viên chăm sóc hay không. */
-    public boolean laNhanVienChamSoc() {
-        String vaiTro = getVaiTro();
-        return vaiTro != null && "Chăm sóc".equalsIgnoreCase(vaiTro.trim());
+        return coVaiTro("Chủ cửa hàng");
     }
 
     /**
      * Kiểm tra quyền truy cập vào từng màn hình / tab theo vai trò đăng nhập.
-     * - Chủ cửa hàng: toàn quyền tất cả các tab.
-     * - Thu ngân: không thấy/dùng Dịch vụ, Nhân viên, Loại sản phẩm, Sản phẩm,
-     *   Thống kê & báo cáo, Lịch hẹn, Lịch sử chăm sóc.
-     * - Chăm sóc: không thấy/dùng Dịch vụ, Nhân viên, Loại sản phẩm, Sản phẩm,
-     *   Thống kê & báo cáo, Lập hóa đơn (Bán hàng), Tra cứu hóa đơn, Phiếu trả hàng.
      */
     public boolean coQuyenTruyCap(String screenCode) {
-        if (screenCode == null) {
+        if (screenCode == null || !isLoggedIn()) {
             return false;
-        }
-        if (!isLoggedIn()) {
-            return "DASHBOARD".equals(screenCode);
         }
         if (laChuCuaHang()) {
             return true;
         }
-        if (laThuNgan()) {
-            switch (screenCode) {
-                case "DASHBOARD":
-                case "HOADON_PARENT":
-                case "BANHANG":
-                case "INVOICES":
-                case "CUSTOMERS":
-                case "PETS":
-                case "RETURNS":
-                    return true;
-                default:
-                    return false;
-            }
+        if (coVaiTro("Thu ngân")) {
+            return QUYEN_THU_NGAN.contains(screenCode);
         }
-        if (laNhanVienChamSoc()) {
-            switch (screenCode) {
-                case "DASHBOARD":
-                case "CUSTOMERS":
-                case "PETS":
-                case "APPOINTMENTS":
-                case "HISTORY":
-                    return true;
-                default:
-                    return false;
-            }
+        if (coVaiTro("Chăm sóc")) {
+            return QUYEN_CHAM_SOC.contains(screenCode);
         }
         return "DASHBOARD".equals(screenCode);
     }
