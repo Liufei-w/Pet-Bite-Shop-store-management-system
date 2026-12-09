@@ -13,9 +13,6 @@ import java.util.Set;
 public class UserSession {
     private static final UserSession INSTANCE = new UserSession();
 
-    private static final Set<String> QUYEN_AN_CHU_CUA_HANG = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "BANHANG", "PETS", "APPOINTMENTS", "HISTORY")));
-
     private static final Set<String> QUYEN_THU_NGAN = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "DASHBOARD", "HOADON_PARENT", "BANHANG", "INVOICES", "CUSTOMERS", "PETS", "PRODUCT_TYPES", "PRODUCTS", "RETURNS")));
 
@@ -73,7 +70,7 @@ public class UserSession {
             return false;
         }
         if (laChuCuaHang()) {
-            return !QUYEN_AN_CHU_CUA_HANG.contains(screenCode);
+            return true;
         }
         if (coVaiTro("Thu ngân")) {
             return QUYEN_THU_NGAN.contains(screenCode);

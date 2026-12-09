@@ -1,6 +1,5 @@
 package view;
 
-import app.UserSession;
 import dao.KhachHang_DAO;
 import dao.PetData;
 import entity.KhachHang;
@@ -65,20 +64,7 @@ public class CustomerManagementPanel extends JPanel {
         add(taoPanelThongKe(), BorderLayout.NORTH);
         add(taoPanelDanhSach(), BorderLayout.CENTER);
         dangKySuKien();
-        apDungPhanQuyen();
         updateButtons();
-    }
-
-    private boolean laChuCuaHang() {
-        return UserSession.getInstance().laChuCuaHang();
-    }
-
-    private void apDungPhanQuyen() {
-        boolean chiXem = laChuCuaHang();
-        btnAdd.setVisible(!chiXem);
-        btnEdit.setVisible(!chiXem);
-        btnStatus.setVisible(!chiXem);
-        btnDelete.setVisible(!chiXem);
     }
 
     private JPanel taoPanelThongKe() {
@@ -248,7 +234,7 @@ public class CustomerManagementPanel extends JPanel {
             public void mouseClicked(MouseEvent e) {
                 if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e)
                         && table.rowAtPoint(e.getPoint()) >= 0) {
-                    if (!laChuCuaHang() && btnEdit.isEnabled()) {
+                    if (btnEdit.isEnabled()) {
                         btnEdit.doClick();
                     }
                 }
@@ -384,8 +370,8 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private void updateButtons() {
-        boolean choPhep = !laChuCuaHang() && coTheCapNhat() && editable(selected());
-        btnAdd.setEnabled(!laChuCuaHang() && coTheCapNhat());
+        boolean choPhep = coTheCapNhat() && editable(selected());
+        btnAdd.setEnabled(coTheCapNhat());
         btnRefresh.setEnabled(!busy);
         btnClear.setEnabled(!busy);
         btnEdit.setEnabled(choPhep);
@@ -395,7 +381,7 @@ public class CustomerManagementPanel extends JPanel {
 
     // Thêm và sửa khách hàng
     private void edit(KhachHang cu) {
-        if (laChuCuaHang() || !coTheCapNhat() || (cu != null && !editable(cu))) return;
+        if (!coTheCapNhat() || (cu != null && !editable(cu))) return;
         boolean themMoi = cu == null;
         JTextField ma = new JTextField(themMoi ? "Tự động khi lưu" : cu.getMaKH());
         ma.setEditable(false);
@@ -492,7 +478,6 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private void changeStatus() {
-        if (laChuCuaHang()) return;
         KhachHang kh = selected();
         if (!coTheCapNhat() || !editable(kh)) return;
         boolean trangThaiMoi = !kh.isTrangThai();
@@ -515,7 +500,6 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private void delete() {
-        if (laChuCuaHang()) return;
         KhachHang kh = selected();
         if (!coTheCapNhat() || !editable(kh)) return;
         String thongBao = "Bạn có chắc chắn muốn xóa khách hàng này?\n\n"

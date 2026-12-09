@@ -188,6 +188,8 @@ public class DashboardPanel extends JPanel {
             lblRoleBadge.setForeground(Color.WHITE);
             lblThongTinCa.setText("Hôm nay " + ngayHomNay + " • Điều hành doanh thu, sản phẩm, nhân sự & kho hàng");
 
+            pnlQuickActions.add(taoNutTacVuNhanh("+ Lập hóa đơn (POS)", AppTheme.SIDEBAR_BG, Color.WHITE, "BANHANG"));
+            pnlQuickActions.add(taoNutTacVuNhanh("+ Đặt lịch hẹn", Color.WHITE, AppTheme.SIDEBAR_BG, "APPOINTMENTS"));
             pnlQuickActions.add(taoNutTacVuNhanh("Duyệt trả hàng", AppTheme.STATUS_WARNING_BG, AppTheme.STATUS_WARNING, "RETURNS"));
 
             lblChartTitle.setText("Doanh thu thuần (Sản phẩm vs Dịch vụ)");
@@ -196,9 +198,9 @@ public class DashboardPanel extends JPanel {
             lblBreakdownSubtitle.setText("Tỷ trọng nguồn thu và mặt hàng/dịch vụ dẫn đầu");
 
             lblTableTitle.setText("Lịch hẹn trong kỳ");
-            lblTableSubtitle.setText("Theo dõi tổng quan tiến độ lịch hẹn trong kỳ");
-            manHinhXemTatCa = null;
-            lblXemTatCa.setVisible(false);
+            lblTableSubtitle.setText("Theo dõi tiến độ chăm sóc & chuyển thanh toán POS");
+            manHinhXemTatCa = "APPOINTMENTS";
+            lblXemTatCa.setVisible(true);
 
             lblAlertTitle.setText("Cần xử lý ngay");
             lblAlertSubtitle.setText("Cảnh báo tồn kho, phiếu trả chờ xác nhận & hóa đơn mới");
@@ -676,7 +678,7 @@ public class DashboardPanel extends JPanel {
                     true,
                     "Đã hủy: " + huy + " lịch",
                     AppTheme.STATUS_INFO,
-                    null
+                    "APPOINTMENTS"
             );
         } else {
             String nhanKy = "Tháng này".equals(mocThoiGianHienTai) ? "tháng này" : "7 ngày";
@@ -687,7 +689,7 @@ public class DashboardPanel extends JPanel {
                     true,
                     "Xong: " + xong + " | Hủy: " + huy,
                     AppTheme.STATUS_INFO,
-                    null
+                    "APPOINTMENTS"
             );
         }
 
