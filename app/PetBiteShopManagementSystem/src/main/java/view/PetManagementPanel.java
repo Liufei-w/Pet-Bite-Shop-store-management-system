@@ -23,7 +23,11 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
 public class PetManagementPanel extends JPanel {
-    private final ThuCung_DAO dao=new ThuCung_DAO();
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private final ThuCung_DAO dao=new ThuCung_DAO();
     private final KhachHang_DAO customerDAO=new KhachHang_DAO();
     private final ArrayList<Object[]> danhSach=new ArrayList<>(), hienThi=new ArrayList<>();
     private final JTextField oNhapTimKiem=new JTextField(21);

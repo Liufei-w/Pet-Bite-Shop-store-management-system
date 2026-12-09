@@ -14,7 +14,12 @@ import app.NavigationController;
 import app.UserSession;
 
 public class SidebarPanel extends JPanel {
-    private static final String LOGO_PATH = "/Logo.png";
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+
+	private static final String LOGO_PATH = "/Logo.png";
 
     // Kích thước
     private static final int SIDEBAR_WIDTH = 260;
@@ -163,7 +168,12 @@ public class SidebarPanel extends JPanel {
 
     /** Logo vẽ tay khi không có file Logo.png: vòng tròn + dấu chân + "PET BITE" / "SHOP". */
     private static class FallbackLogo extends JPanel {
-        FallbackLogo() {
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		FallbackLogo() {
             setOpaque(false);
             setPreferredSize(new Dimension(210, 56));
         }

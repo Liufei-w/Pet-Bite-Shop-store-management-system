@@ -1438,7 +1438,11 @@ public class DashboardPanel extends JPanel {
 
     /** Card bo góc viền mảnh đồng bộ với phong cách HeaderPanel. */
     private static class RoundedCard extends JPanel {
-        private final int radius;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private final int radius;
         private final Color bgColor;
         private final Color borderColor;
 
@@ -1467,7 +1471,11 @@ public class DashboardPanel extends JPanel {
 
     /** Thẻ KPI có vạch nhấn bên trái, tiêu đề, giá trị lớn, trend và dòng meta. */
     private class KpiCard extends RoundedCard {
-        private Color accentColor = AppTheme.SIDEBAR_BG;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private Color accentColor = AppTheme.SIDEBAR_BG;
         private String targetScreen;
         private final JLabel lblTitle = new JLabel();
         private final JLabel lblValue = new JLabel();
@@ -1540,7 +1548,12 @@ public class DashboardPanel extends JPanel {
 
     /** Thanh tỷ trọng 2 phần (Sản phẩm / Dịch vụ, Tiền mặt / PayOS, Chó / Mèo). */
     private static class RatioBarBox extends RoundedCard {
-        RatioBarBox(String title, String leftLabel, int leftPct, String rightLabel, int rightPct) {
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		RatioBarBox(String title, String leftLabel, int leftPct, String rightLabel, int rightPct) {
             super(10, AppTheme.SOFT_BG, AppTheme.BORDER);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(new EmptyBorder(10, 12, 10, 12));
@@ -1606,7 +1619,12 @@ public class DashboardPanel extends JPanel {
 
     /** Dòng tiến độ Top mặt hàng / dịch vụ nổi bật. */
     private static class ProgressTopItem extends JPanel {
-        ProgressTopItem(String title, String sub, String rightVal, int pct) {
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		ProgressTopItem(String title, String sub, String rightVal, int pct) {
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
@@ -1658,7 +1676,11 @@ public class DashboardPanel extends JPanel {
 
     /** Biểu đồ cột xếp chồng bằng Graphics2D (chuỗi 1: Navy #123958, chuỗi 2: Cam #FFB14B). */
     private static class StackedBarChart extends JPanel {
-        private List<String> labels = new ArrayList<>();
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private List<String> labels = new ArrayList<>();
         private List<Double> s1 = new ArrayList<>();
         private List<Double> s2 = new ArrayList<>();
         private boolean integerAxis = false;
@@ -1763,7 +1785,12 @@ public class DashboardPanel extends JPanel {
 
     /** Renderer hiển thị cột trạng thái dạng badge màu semantic. */
     private static class StatusBadgeRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JPanel wrapper = new JPanel(new GridBagLayout());
             wrapper.setOpaque(true);

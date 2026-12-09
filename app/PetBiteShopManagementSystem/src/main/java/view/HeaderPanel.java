@@ -9,7 +9,11 @@ import javax.swing.*;
 import app.UserSession;
 
 public class HeaderPanel extends JPanel {
-    private static final int HEADER_HEIGHT  = 96;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private static final int HEADER_HEIGHT  = 96;
     private static final int LEFT_PADDING   = 36;
     private static final int RIGHT_PADDING  = 36;
 
@@ -155,7 +159,11 @@ public class HeaderPanel extends JPanel {
 
     /** Panel bo góc dùng chung cho nút "Hôm nay" và avatar tròn. */
     private static class RoundPanel extends JPanel {
-        private final Color fill;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private final Color fill;
         private final int arc;
 
         RoundPanel(Color fill, int arc) {

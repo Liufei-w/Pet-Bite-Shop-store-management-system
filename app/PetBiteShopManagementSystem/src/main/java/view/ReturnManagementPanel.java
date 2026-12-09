@@ -18,7 +18,6 @@ import javax.swing.event.TableModelEvent;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 
 /**
@@ -28,7 +27,12 @@ import javax.swing.table.TableCellRenderer;
  */
 public class ReturnManagementPanel extends JPanel implements ActionListener {
 
-    private final PhieuTraHang_DAO dao = new PhieuTraHang_DAO();
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+
+	private final PhieuTraHang_DAO dao = new PhieuTraHang_DAO();
 
     private final Color MAU_NEN = new Color(244, 246, 249);
     private final Color MAU_CHU_DAM = new Color(18, 57, 88);
@@ -726,7 +730,11 @@ public class ReturnManagementPanel extends JPanel implements ActionListener {
     }
 
     private class RoundPanel extends JPanel {
-        private final int radius;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private final int radius;
         private final Color bg;
 
         RoundPanel(int radius, Color bg) {
@@ -749,7 +757,11 @@ public class ReturnManagementPanel extends JPanel implements ActionListener {
     }
 
     private class RoundTextField extends JTextField {
-        private final String hint;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private final String hint;
         private final boolean coIcon;
 
         RoundTextField(int columns, String hint, boolean coIcon) {
@@ -787,7 +799,11 @@ public class ReturnManagementPanel extends JPanel implements ActionListener {
     }
 
     private class RoundButton extends JButton {
-        private final Color bg;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private final Color bg;
 
         RoundButton(String text, Color bg, Color fg) {
             super(text);
@@ -821,7 +837,12 @@ public class ReturnManagementPanel extends JPanel implements ActionListener {
     }
 
     private class PillRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
             super.getTableCellRendererComponent(table, value, isSelected, false, row, column);

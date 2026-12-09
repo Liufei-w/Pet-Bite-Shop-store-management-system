@@ -9,8 +9,6 @@ import java.awt.event.FocusEvent;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
-import java.time.Period;
-import java.time.YearMonth;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Properties;
@@ -27,7 +25,11 @@ import org.jdatepicker.impl.UtilDateModel;
  */
 public class EmployeeUpdatePanel extends JPanel {
 
-    private final Color mauNenChinh = Color.WHITE;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private final Color mauNenChinh = Color.WHITE;
     private final Color mauCamChinh = new Color(245, 158, 35);
     private final Color mauCamHover = new Color(230, 142, 25);
     private final Color mauChuTieuDe = new Color(30, 41, 59);
@@ -399,7 +401,11 @@ public class EmployeeUpdatePanel extends JPanel {
     }
 
     private static class DateLabelFormatter extends JFormattedTextField.AbstractFormatter {
-        private final SimpleDateFormat dateFormatter = new SimpleDateFormat("dd/MM/yyyy");
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private final SimpleDateFormat dateFormatter = new SimpleDateFormat("dd/MM/yyyy");
 
         @Override
         public Object stringToValue(String text) throws ParseException {

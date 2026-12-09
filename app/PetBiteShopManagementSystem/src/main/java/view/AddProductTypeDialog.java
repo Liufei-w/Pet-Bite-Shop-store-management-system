@@ -5,7 +5,6 @@ import app.UserSession;
 import dao.LoaiSanPham_DAO;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Frame;
 import java.awt.Graphics;
@@ -29,7 +28,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -38,7 +36,11 @@ import javax.swing.border.EmptyBorder;
  */
 public class AddProductTypeDialog extends JDialog {
 
-    // Bảng màu chuẩn trích xuất từ thiết kế Figma
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	// Bảng màu chuẩn trích xuất từ thiết kế Figma
     private final Color mauNenTheTrang        = Color.WHITE;
     private final Color mauChuTieuDe          = new Color(0x1C, 0x38, 0x4C);
     private final Color mauChuPhu             = new Color(0x7F, 0x90, 0x9E);
@@ -54,8 +56,8 @@ public class AddProductTypeDialog extends JDialog {
     private final Color mauCamChinh           = new Color(0xF4, 0xA3, 0x2C);
     private final Color mauNutDong            = new Color(0x69, 0x80, 0x8F);
     private final Color mauNenNutDong         = new Color(0xF7, 0xFA, 0xFD);
-    private final Color mauXanhThuongHieu     = new Color(0x14, 0x39, 0x58);
-    private final Color mauVangShop           = new Color(0xF8, 0xB4, 0x4A);
+//    private final Color mauXanhThuongHieu     = new Color(0x14, 0x39, 0x58);
+//    private final Color mauVangShop           = new Color(0xF8, 0xB4, 0x4A);
 
     // Font chữ chuẩn thiết kế
     private final Font phongTieuDeChinh       = new Font("Segoe UI", Font.BOLD, 28);

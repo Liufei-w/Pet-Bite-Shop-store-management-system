@@ -21,7 +21,11 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 public class CustomerManagementPanel extends JPanel {
-    private static final String MA_KHACH_VANG_LAI = "KH000000000";
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private static final String MA_KHACH_VANG_LAI = "KH000000000";
     private static final Color MAU_XANH = new Color(21, 128, 61);
     private static final Color MAU_XAM = new Color(100, 116, 139);
     private static final Color MAU_DO = new Color(185, 28, 28);

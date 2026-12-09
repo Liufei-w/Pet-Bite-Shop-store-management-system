@@ -13,7 +13,6 @@ import java.awt.Frame;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
-import java.awt.Insets;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
@@ -48,7 +47,11 @@ import javax.swing.border.EmptyBorder;
  */
 public class UpdateProductDialog extends JDialog {
 
-    // Bảng màu chuẩn trích xuất từ thiết kế Figma
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	// Bảng màu chuẩn trích xuất từ thiết kế Figma
     private final Color mauNenTheTrang        = Color.WHITE;
     private final Color mauChuTieuDe          = new Color(0x1C, 0x38, 0x4C);
     private final Color mauChuPhu             = new Color(0x7F, 0x90, 0x9E);
@@ -628,7 +631,7 @@ public class UpdateProductDialog extends JDialog {
     }
 
     private static DecimalFormat taoDinhDangGia() {
-        DecimalFormatSymbols kyHieu = DecimalFormatSymbols.getInstance(new Locale("vi", "VN"));
+        DecimalFormatSymbols kyHieu = DecimalFormatSymbols.getInstance(Locale.forLanguageTag("vi-VN"));
         return new DecimalFormat("#,##0.##", kyHieu);
     }
 }

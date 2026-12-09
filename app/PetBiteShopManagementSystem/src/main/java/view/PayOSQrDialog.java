@@ -13,11 +13,13 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 public class PayOSQrDialog extends JDialog {
-    private final PayOS payOS;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private final PayOS payOS;
     private final long orderCode;
     private final BigDecimal amount;
     private final String description;

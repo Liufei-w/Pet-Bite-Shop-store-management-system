@@ -38,7 +38,11 @@ import org.jdatepicker.impl.JDatePickerImpl;
  */
 public class EmployeeManagementPanel extends JPanel {
 
-    private static final Preferences EMAIL_PREFS = Preferences.userNodeForPackage(EmployeeManagementPanel.class);
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private static final Preferences EMAIL_PREFS = Preferences.userNodeForPackage(EmployeeManagementPanel.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final Color mauNenChinh = new Color(244, 246, 249);
@@ -630,7 +634,12 @@ public class EmployeeManagementPanel extends JPanel {
     }
 
     private class BadgeTrangThaiRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean isSelected, boolean hasFocus, int row, int col) {
             final String text = value != null ? value.toString() : "";
@@ -656,7 +665,12 @@ public class EmployeeManagementPanel extends JPanel {
     }
 
     private class ThaoTacNhanVienRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean isSelected, boolean hasFocus, int row, int col) {
             JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 8));

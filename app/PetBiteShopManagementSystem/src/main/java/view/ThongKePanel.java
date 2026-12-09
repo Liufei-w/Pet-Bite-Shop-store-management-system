@@ -19,7 +19,11 @@ import entity.SanPham;
 
 public class ThongKePanel extends JPanel implements ActionListener {
 
-    private String currentScreenCode;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private String currentScreenCode;
     private ThongKe_DAO thongKeDAO = new ThongKe_DAO();
 
     // Components lọc dữ liệu & Panel chứa thanh lọc
@@ -483,7 +487,11 @@ public class ThongKePanel extends JPanel implements ActionListener {
         return card;
     }
     static class RevenueChart extends JPanel {
-        private Map<String, Double> data = new LinkedHashMap<>();
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private Map<String, Double> data = new LinkedHashMap<>();
         private String title = "";
         private String unit = "";
         void setData(Map<String, Double> d, String t, String u) { data = (d == null) ? new LinkedHashMap<>() : d; title = t == null ? "" : t; unit = u == null ? "" : u; repaint(); }

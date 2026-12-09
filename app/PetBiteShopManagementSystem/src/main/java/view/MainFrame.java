@@ -13,7 +13,11 @@ import javax.swing.JPanel;
 import app.NavigationController;
 
 public class MainFrame extends JFrame {
-    private CardLayout cardLayout;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private CardLayout cardLayout;
     private JPanel contentPanel;
     private SidebarPanel sidebarPanel;
     private HeaderPanel headerPanel;

@@ -12,7 +12,11 @@ import javax.swing.border.EmptyBorder;
  */
 public class ChangePasswordPanel extends JPanel {
 
-    private static final Color TEXT_DARK = new Color(0x1E, 0x29, 0x3B);
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private static final Color TEXT_DARK = new Color(0x1E, 0x29, 0x3B);
     private static final Color TEXT_MUTED = new Color(0x64, 0x74, 0x8B);
 
     private final TaiKhoan_DAO taiKhoanDAO;

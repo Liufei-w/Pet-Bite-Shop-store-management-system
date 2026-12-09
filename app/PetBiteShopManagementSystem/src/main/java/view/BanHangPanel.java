@@ -10,7 +10,6 @@ import entity.ChiTietHoaDon_DichVu;
 import entity.ChiTietHoaDon_SanPham;
 import entity.HoaDon;
 import entity.KhachHang;
-import entity.LoaiSanPham;
 import entity.NhanVien;
 import entity.SanPham;
 import entity.DichVu;
@@ -24,32 +23,22 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
-import javax.swing.border.CompoundBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -72,7 +61,11 @@ import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeWriter;
 
 public class BanHangPanel extends JPanel implements ActionListener {
-    private static final Color MAU_NEN_CHINH = new Color(244, 246, 249);
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private static final Color MAU_NEN_CHINH = new Color(244, 246, 249);
     private static final Color MAU_THE_TRANG = Color.WHITE;
     private static final Color MAU_CHU_CHINH = new Color(18, 57, 88);
     private static final Color MAU_CHU_PHU = new Color(122, 140, 160);

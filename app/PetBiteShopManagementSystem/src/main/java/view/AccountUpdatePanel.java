@@ -14,7 +14,11 @@ import javax.swing.border.EmptyBorder;
  */
 public class AccountUpdatePanel extends JPanel {
 
-    private final Color mauNenChinh = Color.WHITE;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private final Color mauNenChinh = Color.WHITE;
     private final Color mauCamChinh = new Color(245, 158, 35);
     private final Color mauCamHover = new Color(230, 142, 25);
     private final Color mauChuTieuDe = new Color(30, 41, 59);

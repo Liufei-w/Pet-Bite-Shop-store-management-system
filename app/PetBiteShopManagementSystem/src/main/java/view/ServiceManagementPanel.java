@@ -21,7 +21,11 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 
 public class ServiceManagementPanel extends JPanel {
-    private final DichVu_DAO dao = new DichVu_DAO();
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private final DichVu_DAO dao = new DichVu_DAO();
     private ArrayList<DichVu> danhSach = new ArrayList<>();
     private final ArrayList<DichVu> hienThi = new ArrayList<>();
     private final JButton btnSua = new JButton("Sửa");
@@ -353,7 +357,11 @@ public class ServiceManagementPanel extends JPanel {
 
     // Panel nền trắng bo góc
     private class RoundPanel extends JPanel {
-        private int radius;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private int radius;
         private Color bg;
 
         public RoundPanel(int radius, Color bg) {
@@ -377,7 +385,11 @@ public class ServiceManagementPanel extends JPanel {
 
     // Ô nhập bo tròn, có chữ gợi ý và biểu tượng tìm kiếm
     private class RoundTextField extends JTextField {
-        private String hint;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private String hint;
         private boolean coIcon;
 
         public RoundTextField(int columns, String hint, boolean coIcon) {
@@ -420,7 +432,11 @@ public class ServiceManagementPanel extends JPanel {
 
     // Nút bo góc, đổi màu nhẹ khi rê chuột / nhấn
     private class RoundButton extends JButton {
-        private Color bg;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private Color bg;
 
         public RoundButton(String text, Color bg, Color fg) {
             super(text);
@@ -453,7 +469,11 @@ public class ServiceManagementPanel extends JPanel {
 
     // Nhãn dạng viên thuốc (bo tròn hoàn toàn)
     private class PillLabel extends JLabel {
-        private Color bg = Color.LIGHT_GRAY;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private Color bg = Color.LIGHT_GRAY;
 
         public PillLabel() {
             setOpaque(false);
@@ -480,7 +500,12 @@ public class ServiceManagementPanel extends JPanel {
 
     // Renderer cho các cột chữ bình thường
     private class TextRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
             super.getTableCellRendererComponent(table, value, isSelected, false, row, column);

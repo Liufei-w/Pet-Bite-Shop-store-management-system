@@ -23,7 +23,11 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
 
 public class InvoiceManagementPanel extends JPanel implements ActionListener {
-    private JTable tableHDBody;
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private JTable tableHDBody;
     private DefaultTableModel modelHD;
     private JTextField txtSearch;
     private JComboBox<String> cbThoiGian;
@@ -455,7 +459,11 @@ public class InvoiceManagementPanel extends JPanel implements ActionListener {
 
     // Panel nền trắng bo góc
     private class RoundPanel extends JPanel {
-        private int radius;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private int radius;
         private Color bg;
 
         public RoundPanel(int radius, Color bg) {
@@ -479,7 +487,11 @@ public class InvoiceManagementPanel extends JPanel implements ActionListener {
 
     // Ô nhập bo tròn, có chữ gợi ý và biểu tượng tìm kiếm
     private class RoundTextField extends JTextField {
-        private String hint;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private String hint;
         private boolean coIcon;
 
         public RoundTextField(int columns, String hint, boolean coIcon) {
@@ -522,7 +534,11 @@ public class InvoiceManagementPanel extends JPanel implements ActionListener {
 
     // Nút bo góc, đổi màu nhẹ khi rê chuột / nhấn
     private class RoundButton extends JButton {
-        private Color bg;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private Color bg;
 
         public RoundButton(String text, Color bg, Color fg) {
             super(text);
@@ -555,7 +571,11 @@ public class InvoiceManagementPanel extends JPanel implements ActionListener {
 
     // Nhãn dạng viên thuốc (bo tròn hoàn toàn)
     private class PillLabel extends JLabel {
-        private Color bg = Color.LIGHT_GRAY;
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		private Color bg = Color.LIGHT_GRAY;
 
         public PillLabel() {
             setOpaque(false);
@@ -582,7 +602,12 @@ public class InvoiceManagementPanel extends JPanel implements ActionListener {
 
     // Renderer cho các cột chữ bình thường
     private class TextRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
             super.getTableCellRendererComponent(table, value, isSelected, false, row, column);

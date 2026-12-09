@@ -33,7 +33,8 @@ public class ThongKe_DAO {
                       "AND CAST(p.thoiDiemHoanTat AS DATE) BETWEEN ? AND ?";
 
         try {
-            Connection con = ConnectDB.getInstance().getConnection();
+            ConnectDB.getInstance();
+			Connection con = ConnectDB.getConnection();
             PreparedStatement pst = con.prepareStatement(sql);
             pst.setString(1, tuNgay);
             pst.setString(2, denNgay);
@@ -85,7 +86,8 @@ public class ThongKe_DAO {
                      ") sub_tra ON s.maSP = sub_tra.maSP";
 
         try {
-            Connection con = ConnectDB.getInstance().getConnection();
+            ConnectDB.getInstance();
+			Connection con = ConnectDB.getConnection();
             PreparedStatement pst = con.prepareStatement(sql);
         
             pst.setString(1, tuNgay);
@@ -139,7 +141,8 @@ public class ThongKe_DAO {
                      "ORDER BY dv.maDV";
 
         try {
-            Connection con = ConnectDB.getInstance().getConnection();
+            ConnectDB.getInstance();
+			Connection con = ConnectDB.getConnection();
             PreparedStatement pst = con.prepareStatement(sql);
             pst.setString(1, tuNgay);
             pst.setString(2, denNgay);
@@ -172,7 +175,8 @@ public class ThongKe_DAO {
                      "FROM SanPham s";
 
         try {
-            Connection con = ConnectDB.getInstance().getConnection();
+            ConnectDB.getInstance();
+			Connection con = ConnectDB.getConnection();
             Statement st = con.createStatement();
             ResultSet rs = st.executeQuery(sql);
 

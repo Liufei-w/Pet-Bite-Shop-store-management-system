@@ -56,7 +56,11 @@ import javax.swing.table.JTableHeader;
  */
 public class ProductManagementPanel extends JPanel {
 
-    // Bảng màu chuẩn trích xuất từ thiết kế Figma
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	// Bảng màu chuẩn trích xuất từ thiết kế Figma
     private final Color mauNenChinh        = new Color(0xF4, 0xF6, 0xFA);
     private final Color mauTheTrang        = Color.WHITE;
     private final Color mauChuTieuDe       = new Color(0x1C, 0x38, 0x4C);
@@ -455,7 +459,7 @@ public class ProductManagementPanel extends JPanel {
     }
 
     private static DecimalFormat taoDinhDangGia() {
-        DecimalFormatSymbols kyHieu = DecimalFormatSymbols.getInstance(new Locale("vi", "VN"));
+        DecimalFormatSymbols kyHieu = DecimalFormatSymbols.getInstance(Locale.forLanguageTag("vi-VN"));
         return new DecimalFormat("#,##0.##", kyHieu);
     }
 
@@ -578,7 +582,12 @@ public class ProductManagementPanel extends JPanel {
     }
 
     private class BoKetXuatTrangThai extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             String giaTri = value != null ? value.toString() : "";
             boolean laDangKinhDoanh = giaTri.equalsIgnoreCase("Đang kinh doanh");
@@ -607,7 +616,12 @@ public class ProductManagementPanel extends JPanel {
     }
 
     private class BoKetXuatThaoTac extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JPanel khungThaoTac = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 10));
             khungThaoTac.setOpaque(false);

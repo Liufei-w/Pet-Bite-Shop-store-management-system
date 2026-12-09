@@ -46,7 +46,11 @@ import javax.swing.table.JTableHeader;
  */
 public class ProductTypeManagementPanel extends JPanel {
 
-    // Bảng màu chuẩn trích xuất từ thiết kế Figma
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	// Bảng màu chuẩn trích xuất từ thiết kế Figma
     private final Color mauNenChinh        = new Color(0xF4, 0xF6, 0xFA);
     private final Color mauTheTrang        = Color.WHITE;
     private final Color mauChuTieuDe       = new Color(0x1C, 0x38, 0x4C);
@@ -74,8 +78,6 @@ public class ProductTypeManagementPanel extends JPanel {
     private final Font phongTieuDeBang     = new Font("Segoe UI", Font.BOLD, 13);
     private final Font phongBadgeNho       = new Font("Segoe UI", Font.BOLD, 12);
 
-    // Khai báo các thành phần giao diện
-    private JPanel khungChinh;
     private JPanel theChuaDanhSach;
     private JPanel khungTieuDeKhoi;
     private JLabel nhanTieuDeDanhSach;
@@ -501,7 +503,12 @@ public class ProductTypeManagementPanel extends JPanel {
      * Renderer hiển thị trạng thái dạng nhãn con nhộng (Pill Badge) bo tròn
      */
     private class BoKetXuatTrangThai extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             String giaTri = value != null ? value.toString() : "";
             boolean laDangSuDung = giaTri.equalsIgnoreCase("Đang hoạt động");
@@ -533,7 +540,12 @@ public class ProductTypeManagementPanel extends JPanel {
      * Renderer hiển thị nút "Sửa" bo góc màu cam nhạt
      */
     private class BoKetXuatThaoTac extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JPanel khungThaoTac = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 10));
             khungThaoTac.setOpaque(false);

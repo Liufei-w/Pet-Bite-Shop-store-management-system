@@ -4,7 +4,12 @@ import java.awt.*;
 import javax.swing.*;
 
 public class PlaceholderPanel extends JPanel {
-    public PlaceholderPanel(String title) {
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+
+	public PlaceholderPanel(String title) {
         setBackground(AppTheme.MAIN_BG);
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));

@@ -14,7 +14,11 @@ import javax.swing.border.EmptyBorder;
  */
 public class LoginFrame extends JFrame {
 
-    private static final Color TEAL_DARK = new Color(0x0C, 0x3A, 0x4A);
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private static final Color TEAL_DARK = new Color(0x0C, 0x3A, 0x4A);
     private static final Color TEAL_GRADIENT_BOT = new Color(0x07, 0x2A, 0x36);
     private static final Color TEAL_ACCENT = new Color(0x1B, 0x6E, 0x7C);
     private static final Color TEAL_LIGHT_TEXT = new Color(0x94, 0xB6, 0xC4);
