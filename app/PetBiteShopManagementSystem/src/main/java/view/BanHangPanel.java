@@ -50,15 +50,12 @@ import com.github.sarxos.webcam.WebcamResolution;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
-import com.google.zxing.EncodeHintType;
 import com.google.zxing.LuminanceSource;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.NotFoundException;
 import com.google.zxing.Result;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
-import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.HybridBinarizer;
-import com.google.zxing.qrcode.QRCodeWriter;
 
 public class BanHangPanel extends JPanel implements ActionListener {
     /**
@@ -94,7 +91,7 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     // Thành phần màn hình POS chính
     private JTextField txtSearchKH, txtSearchDV, txtSearchSP;
-    private JPopupMenu popupKhachHang, popupDichVu;
+    private JPopupMenu popupKhachHang;
     private JButton btnLamMoiGio, btnMoThanhToan;
     private JTable tableHoaDonTam;
     private DefaultTableModel modelHoaDonTam;
@@ -102,9 +99,9 @@ public class BanHangPanel extends JPanel implements ActionListener {
 
     // Cờ kiểm soát popup & cập nhật text
     private long thoiGianMoPopupKH = 0L;
-    private long thoiGianMoPopupDV = 0L;
+//    private long thoiGianMoPopupDV = 0L;
     private boolean dangCapNhatTextKH = false;
-    private boolean dangCapNhatTextDV = false;
+//    private boolean dangCapNhatTextDV = false;
 
     // Thành phần màn hình Thanh toán 3 cột
     private JTextField txtTienKhachDua;
@@ -122,18 +119,6 @@ public class BanHangPanel extends JPanel implements ActionListener {
     private ChiTietLichHen_DAO chiTietLichHenDAO;
     private KhachHang khachHangHienTai = null;
     private boolean daChonKhachVangLai = false;
-
-    private static class DichVuItem {
-        final String maDV;
-        final String tenDV;
-        final BigDecimal donGia;
-
-        DichVuItem(String maDV, String tenDV, BigDecimal donGia) {
-            this.maDV = maDV;
-            this.tenDV = tenDV;
-            this.donGia = donGia;
-        }
-    }
 
     public BanHangPanel() {
         try {
@@ -504,100 +489,6 @@ public class BanHangPanel extends JPanel implements ActionListener {
         popupKhachHang.setPopupSize(new Dimension(width, Math.min(totalRows * 34 + 8, 360)));
         popupKhachHang.show(txtSearchKH, 0, txtSearchKH.getHeight());
         txtSearchKH.requestFocusInWindow();
-    }
-
-    private List<DichVuItem> truyVanTop10DichVu(String keyword) {
-        List<DichVuItem> result = new ArrayList<>();
-        Connection con = ConnectDB.getConnection();
-        if (con == null) return result;
-
-        boolean hasKeyword = keyword != null && !keyword.isEmpty();
-        String sql = hasKeyword
-                ? "SELECT TOP 10 maDV, tenDV, giaDichVu FROM DichVu WHERE tenDV LIKE ? OR maDV LIKE ? ORDER BY maDV ASC"
-                : "SELECT TOP 10 maDV, tenDV, giaDichVu FROM DichVu ORDER BY maDV ASC";
-
-        try (PreparedStatement stmt = con.prepareStatement(sql)) {
-            if (hasKeyword) {
-                String pattern = "%" + keyword + "%";
-                stmt.setString(1, pattern);
-                stmt.setString(2, pattern);
-            }
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    BigDecimal gia = rs.getBigDecimal("giaDichVu");
-                    result.add(new DichVuItem(
-                            rs.getString("maDV"),
-                            rs.getString("tenDV"),
-                            gia != null ? gia : BigDecimal.ZERO
-                    ));
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return result;
-    }
-
-    private void hienThiPopupDichVu(String keyword) {
-        if (txtSearchDV == null || !txtSearchDV.isShowing()) return;
-        popupDichVu.removeAll();
-
-        JPanel listPanel = new JPanel();
-        listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
-        listPanel.setBackground(Color.WHITE);
-
-        List<DichVuItem> dsDV = truyVanTop10DichVu(keyword);
-        if (dsDV.isEmpty()) {
-            JLabel emptyLbl = new JLabel("  Không có dịch vụ (kiểm tra bảng/cột DichVu trong SQL Server)");
-            emptyLbl.setFont(new Font("SansSerif", Font.ITALIC, 12));
-            emptyLbl.setForeground(MAU_CHU_PHU);
-            emptyLbl.setBorder(new EmptyBorder(6, 10, 6, 10));
-            listPanel.add(emptyLbl);
-        } else {
-            for (DichVuItem dv : dsDV) {
-                listPanel.add(taoDongPopup(
-                        "<html><b>" + dv.tenDV + "</b> <font color='#1D6CDB'>• "
-                                + dfTien.format(dv.donGia) + " đ</font></html>",
-                        () -> {
-                            themDichVuVaoBangTam(dv);
-                            dangCapNhatTextDV = true;
-                            try {
-                                txtSearchDV.setText("");
-                            } finally {
-                                dangCapNhatTextDV = false;
-                            }
-                            popupDichVu.setVisible(false);
-                        }
-                ));
-            }
-        }
-
-        popupDichVu.add(listPanel);
-        int width = Math.max(txtSearchDV.getWidth(), 280);
-        popupDichVu.setPopupSize(new Dimension(width, Math.min(Math.max(1, dsDV.size()) * 34 + 8, 350)));
-        popupDichVu.show(txtSearchDV, 0, txtSearchDV.getHeight());
-        txtSearchDV.requestFocusInWindow();
-    }
-
-    private void themDichVuVaoBangTam(DichVuItem dv) {
-        boolean daCo = false;
-        for (int i = 0; i < modelHoaDonTam.getRowCount(); i++) {
-            String loai = modelHoaDonTam.getValueAt(i, 0).toString();
-            String maVaTen = modelHoaDonTam.getValueAt(i, 1).toString();
-            if ("DV".equals(loai) && maVaTen.startsWith(dv.maDV + " • ")) {
-                int slMoi = Integer.parseInt(modelHoaDonTam.getValueAt(i, 2).toString()) + 1;
-                modelHoaDonTam.setValueAt(slMoi, i, 2);
-                modelHoaDonTam.setValueAt(dv.donGia.multiply(BigDecimal.valueOf(slMoi)).toString(), i, 4);
-                daCo = true;
-                break;
-            }
-        }
-        if (!daCo) {
-            Object[] row = {"DV", dv.maDV + " • " + dv.tenDV, 1, dv.donGia.toString(), dv.donGia.toString(), "🗑"};
-            modelHoaDonTam.addRow(row);
-        }
-        tinhToanTienHoaDon();
-        capNhatThongKeGio();
     }
 
     private JPanel taoCotPhaiPOS() {
@@ -1087,39 +978,6 @@ public class BanHangPanel extends JPanel implements ActionListener {
         }
     }
 
-    // =========================================================================
-    // ZXING + PAYOS (TẠO MÃ QR & TỰ ĐỘNG KIỂM TRA TRẠNG THÁI PAID)
-    // =========================================================================
-    private BufferedImage taoAnhQRTuChuoi(String noiDungQR, int size) {
-        try {
-            Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
-            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-            hints.put(EncodeHintType.MARGIN, 1);
-
-            QRCodeWriter writer = new QRCodeWriter();
-            BitMatrix bitMatrix = writer.encode(noiDungQR, BarcodeFormat.QR_CODE, size, size, hints);
-
-            BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = image.createGraphics();
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, size, size);
-
-            g.setColor(Color.BLACK);
-            for (int x = 0; x < size; x++) {
-                for (int y = 0; y < size; y++) {
-                    if (bitMatrix.get(x, y)) {
-                        g.fillRect(x, y, 1, 1);
-                    }
-                }
-            }
-            g.dispose();
-            return image;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
     private void dungTimerThanhToan() {
         // No-op: QR payment now handled by PayOSQrDialog
     }
@@ -1188,7 +1046,12 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private static class StepperSoLuongRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JPanel panel = new JPanel(new GridLayout(1, 3, 2, 0));
             panel.setOpaque(true);
@@ -1221,7 +1084,12 @@ public class BanHangPanel extends JPanel implements ActionListener {
     }
 
     private static class TrashActionRenderer extends DefaultTableCellRenderer {
-        @Override
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+
+		@Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JLabel lbl = new JLabel("🗑", SwingConstants.CENTER);
             lbl.setOpaque(true);
@@ -1855,13 +1723,11 @@ public class BanHangPanel extends JPanel implements ActionListener {
         maHDTam = "";
 
         dangCapNhatTextKH = true;
-        dangCapNhatTextDV = true;
         try {
             if (txtSearchKH != null) txtSearchKH.setText("");
             if (txtSearchDV != null) txtSearchDV.setText("");
         } finally {
             dangCapNhatTextKH = false;
-            dangCapNhatTextDV = false;
         }
 
         txtTienKhachDua.setText("");
